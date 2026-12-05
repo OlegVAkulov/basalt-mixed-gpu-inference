@@ -8,6 +8,8 @@ Reproducible Windows setup and evidence for running Inkling 2 Mini NVFP4 in Basa
 
 I wrote up how I traced a numerical error on the two GPUs, what the patches changed, and how I checked the result against BF16. The article includes an aquarium scene you can run in your browser. [Engineering article in Russian](https://akumail.ru/ai/basalt-mixed-gpu-inference/) · [Discussion on LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7534878253870796800/)
 
+I run this local inference lab on my own hardware. For a company that uses 1C, I suggest taking one recurring task and agreeing with the team on how to measure time and check the result. My pilot guide uses a timesheet and two Word documents to make those checks concrete. [Planning an AI pilot in a company that uses 1C (Russian)](https://akumail.ru/vnedrenie-ii-v-kompanii-s-1c/) · [Oleg Akulov’s experience (Russian)](https://akumail.ru/experience/)
+
 ## Measured results
 
 | Test | Result |
