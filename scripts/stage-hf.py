@@ -69,13 +69,20 @@ def experiment_table(records):
         m = record["metrics"]
         name = escape(record["task"])
         links = [f'<a href="experiments/{identifier}/record.json">Record</a>']
+        evidence = next((check["evidence"] for check in record["checks"] if check.get("evidence")), None)
+        if record.get("outcome_summary") and evidence:
+            filename = escape(evidence["path"], quote=True)
+            links.append(f'<a href="experiments/{identifier}/{filename}">Verification</a>')
+        outcome = escape(record["status"])
+        if record.get("outcome_summary"):
+            outcome += f"<br><small>{escape(record['outcome_summary'])}</small>"
         artifact = record["artifact"]
         if artifact and artifact["path"].endswith(".html"):
             url = f'experiments/{identifier}/{escape(artifact["path"], quote=True)}'
             links.append(f'<details><summary>Open demo</summary><iframe src="{url}" '
                          f'title="{name}" loading="lazy" sandbox="allow-scripts"></iframe></details>')
         rows.append(f"<tr><th scope='row'>{name}<br><small>{identifier}</small></th>"
-                    f"<td>{escape(record['status'])}</td><td>{metric(m, 'elapsed_s', 1)}</td>"
+                    f"<td>{outcome}</td><td>{metric(m, 'elapsed_s', 1)}</td>"
                     f"<td>{metric(m, 'ttft_s', 3)}</td><td>{metric(m, 'prefill_tokens_per_s', 1)}</td>"
                     f"<td>{metric(m, 'decode_tokens_per_s', 1)}</td><td>{' · '.join(links)}</td></tr>")
     return "".join(rows)

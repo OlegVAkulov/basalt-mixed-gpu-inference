@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "id": "20261205t073155z-finance-reconciliation-peer",
+  "task": "Financial reconciliation",
+  "status": "partial",
+  "started_at": "2026-12-05T07:31:55.230Z",
+  "finished_at": "2026-12-05T07:48:19.929Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Match 32768 client budget to delegate to the remaining context, auxiliary explicit budgets remain in force"
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "Live trace confirms the continuing two-GPU Basalt profile. Per-run expert placement was unavailable. Earlier cold allocation for the same profile was 1673/1399/0."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 984.699,
+    "api_requests": 49,
+    "agent_steps_started": 47,
+    "agent_steps_completed": 47,
+    "tool_calls": 47,
+    "prefill_tokens_per_s": 2695.1,
+    "decode_tokens_per_s": 123.6,
+    "ttft_s": 0.501,
+    "prompt_tokens_total": 2988904,
+    "output_tokens_total": 110188,
+    "cached_tokens_total": 2796159,
+    "peak_prompt_tokens": 93092,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": null
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": null
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "32923e25becf4fd0c20e951634ff1fd4da0535bc3c0cdcf3fdf37deb5c2af6f3"
+  },
+  "artifact": {
+    "path": "reconcile.py",
+    "sha256": "f38033e0a1d993c12eb57fab47d7269d9fe579d0cecf912f70583d61b40bdae3"
+  },
+  "checks": [
+    {
+      "name": "baseline fixture and 29 model-authored tests",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "426e0caf2c015132690dc54b3fff591f5979aff9bb5abb8a19b57260d0ea9b09"
+      }
+    },
+    {
+      "name": "same-ID row with malformed amount",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "426e0caf2c015132690dc54b3fff591f5979aff9bb5abb8a19b57260d0ea9b09"
+      }
+    }
+  ],
+  "errors": [
+    "A malformed second row of a duplicate ID was dropped before conflict detection. The first 50 RUB was applied.",
+    "Earlier agent test attempts hit a sandbox temporary-directory error and a missing totals key; the final suite succeeded."
+  ],
+  "unfinished": [
+    "Quarantine malformed conflicting payments before posting.",
+    "Specify unknown-status, excessive-refund and cutoff precedence policies.",
+    "Correct the model's narrative report and specify approval of repayments."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Synthetic supplied fixture, 10 invoice rows and 17 payment rows. Exact original files are stored; model README has an archival filename.",
+    "Peer profile, Basalt server and engine were corroborated via local trace, live monitor and unchanged process start times. Memory sampling was unavailable for this run.",
+    "The reported prefill, decode and TTFT are request medians including warm and cold prefixes; the separate audit report identifies the larger-prefill median.",
+    "One alternate agent verification pooled currencies. The independent replay verifies separate currency totals.",
+    "The colleague's 8.5/10 assessment is qualitative."
+  ],
+  "outcome_summary": "Synthetic fixture and 29 tests passed. A malformed duplicate still posted 50 RUB.",
+  "supporting_files": [
+    {
+      "path": "agent-summary.json",
+      "sha256": "5c6f6125e4db803509a79fac4ebc68709b8afe235ab82504c422e2255111e80b"
+    },
+    {
+      "path": "exceptions.csv",
+      "sha256": "5f67c1d34a93a867f3a0d6644830840b20c13dd3af9cc5f0866b0c7ec05f07f0"
+    },
+    {
+      "path": "invoices.csv",
+      "sha256": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68"
+    },
+    {
+      "path": "model-readme.md",
+      "sha256": "5f367580ce029f1c9ff10d39fac59ba921df5ddbceb350f55c7a8c958e4c33e2"
+    },
+    {
+      "path": "payments.csv",
+      "sha256": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "4679a1323e7dc0575d4d3811e78fa31af1669257736b1edf8bfb414777f8c71b"
+    },
+    {
+      "path": "reconciliation.csv",
+      "sha256": "3f4e4305729767ce9906ed2c4ae77b02ee494a26bc456ccc34740b2febf3ac46"
+    },
+    {
+      "path": "report.md",
+      "sha256": "b5da2c6778d3ddf0cadf1da3552a6783b8c2673aa4df561f83a920ca70edab4e"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "9fa58f3b7b6cb16554ed92c675da59f440185cfa7dd2c85f4c2af2588b569845"
+    },
+    {
+      "path": "summary.json",
+      "sha256": "60b0122902a6a129a76a993cde8f40a6e9fb093624e49783130341c148ef2802"
+    },
+    {
+      "path": "test_reconcile.py",
+      "sha256": "f8af5936ecc818f9219f66a8011656c977df62e2fd25664a364cd0336553a9ba"
+    },
+    {
+      "path": "verify_finance.py",
+      "sha256": "4260819dda002a6a684dd8bc411865ee67384370cb08bdcaa50dce60cec7e573"
+    }
+  ]
+}

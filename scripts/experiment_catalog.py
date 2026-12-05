@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTS = ROOT / "benchmarks/experiments"
 ID = re.compile(r"[0-9]{8}t[0-9]{6}z-[a-z0-9]+(?:-[a-z0-9]+)*")
 STATES = {"passed", "partial", "failed", "cancelled"}
-PUBLIC_EXT = {".md", ".txt", ".json", ".jsonl", ".tsv", ".png", ".html"}
+PUBLIC_EXT = {".md", ".txt", ".json", ".jsonl", ".tsv", ".png", ".html", ".py", ".csv"}
 
 
 def sha256(path):

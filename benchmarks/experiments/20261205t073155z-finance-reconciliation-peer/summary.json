@@ -1,0 +1,142 @@
+{
+  "program": {
+    "name": "reconcile.py",
+    "version": "1.0.0"
+  },
+  "as_of_date": "2026-11-30",
+  "inputs": {
+    "invoices": {
+      "file": "invoices.csv",
+      "sha256": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68",
+      "rows": 10
+    },
+    "payments": {
+      "file": "payments.csv",
+      "sha256": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e",
+      "rows": 17
+    }
+  },
+  "counts": {
+    "invoices_total": 10,
+    "invoices_active": 9,
+    "invoices_cancelled": 1,
+    "payments_total": 17,
+    "payments_retained": 15,
+    "payments_duplicates": 1,
+    "payments_conflicts": 0,
+    "payments_after_cutoff": 1
+  },
+  "totals_by_currency": {
+    "EUR": {
+      "invoice_total": "4000",
+      "receipts_gross": "2000",
+      "receipts_refunds": "0",
+      "receipts_net": "2000",
+      "applied": "2000",
+      "receivable": "2000",
+      "overdue": "500",
+      "overpayment": "0",
+      "unapplied": "0",
+      "identity_invoice_vs_applied_receivable": true,
+      "identity_net_vs_applied_overpayment_unapplied": true,
+      "identity_invoice_vs_applied_receivable_diff": "0",
+      "identity_net_vs_applied_overpayment_unapplied_diff": "0"
+    },
+    "RUB": {
+      "invoice_total": "470000",
+      "receipts_gross": "535000",
+      "receipts_refunds": "-15000",
+      "receipts_net": "520000",
+      "applied": "365000",
+      "receivable": "105000",
+      "overdue": "45000",
+      "overpayment": "10000",
+      "unapplied": "145000",
+      "identity_invoice_vs_applied_receivable": true,
+      "identity_net_vs_applied_overpayment_unapplied": true,
+      "identity_invoice_vs_applied_receivable_diff": "0",
+      "identity_net_vs_applied_overpayment_unapplied_diff": "0"
+    }
+  },
+  "customer_totals": {
+    "ALFA": {
+      "RUB": {
+        "invoice_total": "200000",
+        "applied": "200000",
+        "receivable": "0",
+        "overdue": "0",
+        "overpayment": "10000",
+        "invoices_count": 2
+      }
+    },
+    "BETA": {
+      "RUB": {
+        "invoice_total": "135000",
+        "applied": "105000",
+        "receivable": "30000",
+        "overdue": "30000",
+        "overpayment": "0",
+        "invoices_count": 2
+      }
+    },
+    "GAMMA": {
+      "RUB": {
+        "invoice_total": "60000",
+        "applied": "45000",
+        "receivable": "15000",
+        "overdue": "15000",
+        "overpayment": "0",
+        "invoices_count": 1
+      }
+    },
+    "DELTA": {
+      "EUR": {
+        "invoice_total": "4000",
+        "applied": "2000",
+        "receivable": "2000",
+        "overdue": "500",
+        "overpayment": "0",
+        "invoices_count": 2
+      }
+    },
+    "EPSILON": {
+      "RUB": {
+        "invoice_total": "30000",
+        "applied": "0",
+        "receivable": "30000",
+        "overdue": "0",
+        "overpayment": "0",
+        "invoices_count": 1
+      }
+    },
+    "ZETA": {
+      "RUB": {
+        "invoice_total": "45000",
+        "applied": "15000",
+        "receivable": "30000",
+        "overdue": "0",
+        "overpayment": "0",
+        "invoices_count": 1
+      }
+    }
+  },
+  "exceptions": {
+    "total": 8,
+    "by_type": {
+      "duplicate": 1,
+      "after_cutoff": 1,
+      "missing_invoice_id": 1,
+      "cancelled_invoice": 1,
+      "currency_mismatch": 1,
+      "customer_mismatch": 1,
+      "unknown_invoice": 1,
+      "overpayment": 1
+    },
+    "by_severity": {
+      "low": 2,
+      "medium": 3,
+      "high": 3
+    }
+  },
+  "result_ok": true
+}
