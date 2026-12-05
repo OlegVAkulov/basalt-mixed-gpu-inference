@@ -43,4 +43,4 @@ The live task used two turns after a client output limit and passed Edge Canvas 
 
 On this Windows SM120 + SM86 setup, mean KLD was 0.00593 on the RTX 5060 Ti alone and 0.00589 with the RTX 3060 peer. The paired 95% confidence interval includes zero. Short-request median decode was 88.99 tokens/s with DSpark across six calls.
 
-[GitHub project](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference) · [Interactive lab (planned)](https://huggingface.co/spaces/__HF_NAMESPACE__/basalt-mixed-gpu-lab)
+[GitHub project](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference) · [Interactive lab](https://huggingface.co/spaces/__HF_NAMESPACE__/basalt-mixed-gpu-lab)

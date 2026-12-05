@@ -2,7 +2,7 @@
 title: Basalt Mixed-GPU Inference Lab
 emoji: 🐠
 colorFrom: blue
-colorTo: teal
+colorTo: indigo
 sdk: static
 app_file: index.html
 license: mit
