@@ -1,0 +1,7 @@
+{"run": 1, "prompt": "story", "ttft_s": 0.188, "generation_s": 5.046, "decode_tps": 79.07, "usage": {"prompt_tokens": 41, "completion_tokens": 400, "total_tokens": 441, "prompt_tokens_details": {"cached_tokens": 0}}}
+{"run": 1, "prompt": "code", "ttft_s": 0.235, "generation_s": 3.609, "decode_tps": 110.56, "usage": {"prompt_tokens": 47, "completion_tokens": 400, "total_tokens": 447, "prompt_tokens_details": {"cached_tokens": 10}}}
+{"run": 1, "prompt": "explain", "ttft_s": 0.235, "generation_s": 4.765, "decode_tps": 83.74, "usage": {"prompt_tokens": 45, "completion_tokens": 400, "total_tokens": 445, "prompt_tokens_details": {"cached_tokens": 10}}}
+{"run": 2, "prompt": "story", "ttft_s": 0.203, "generation_s": 4.891, "decode_tps": 81.58, "usage": {"prompt_tokens": 41, "completion_tokens": 400, "total_tokens": 441, "prompt_tokens_details": {"cached_tokens": 10}}}
+{"run": 2, "prompt": "code", "ttft_s": 0.219, "generation_s": 3.656, "decode_tps": 109.14, "usage": {"prompt_tokens": 47, "completion_tokens": 400, "total_tokens": 447, "prompt_tokens_details": {"cached_tokens": 10}}}
+{"run": 2, "prompt": "explain", "ttft_s": 0.219, "generation_s": 4.234, "decode_tps": 94.24, "usage": {"prompt_tokens": 45, "completion_tokens": 400, "total_tokens": 445, "prompt_tokens_details": {"cached_tokens": 10}}}
+{"median_decode_tps": 88.99, "median_ttft_s": 0.219}

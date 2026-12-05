@@ -1,0 +1,9 @@
+# Changelog
+
+## v0.1.0 · 2026-12-05
+
+- Pin the PR #442 source and publish the four-patch Windows replay for Inkling 2 Mini NVFP4.
+- Preserve the Ampere bring-up and the Inkling tool-protocol changes. Fix expert-slot stride, restrict sparse MMQ work to routed rows and join both transfer lanes on an error.
+- Include the separate, opt-in HTTP remaining-context budget used after the Aquarium run. Explicit auxiliary budgets still work.
+- Release sanitized quality and timing evidence, the first Aquarium benchmark and the local preparation materials for a Hugging Face Dataset and static Space.
+- Document the comparison limits, including the visualization quality and unrecorded run-wide memory peaks.

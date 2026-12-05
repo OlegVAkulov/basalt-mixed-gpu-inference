@@ -1,0 +1,6 @@
+* text=auto
+# Preserve the exact bytes used in the original benchmark.
+benchmarks/aquarium/prompt.md -text
+benchmarks/aquarium/aquarium.html -text
+patches/*.patch -text
+*.png binary

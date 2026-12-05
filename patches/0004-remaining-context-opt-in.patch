@@ -1,0 +1,50 @@
+diff --git a/serve/handler.py b/serve/handler.py
+index c33282f7..8dc52fa2 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -901,6 +901,9 @@ def make_handler(target: Service | Router):
+             self.svc.require_more_samplers(req)              # likewise a sampler the server was not started for
+             checked_return_progress(req)                      # and a return_progress that is not a boolean
+             max_new = _checked_max_tokens(req, "max_completion_tokens", "max_tokens")   # 0/-1: the rest of the context
++            # A client can reserve tokens for history accounting while delegating the generation cap to the engine.
++            if max_new > 0 and self.headers.get("X-Basalt-Use-Remaining-Context") == str(max_new):
++                max_new = 0
+             self._open_live("chatcmpl-" + uuid.uuid4().hex[:24], req)
+             req[LOGPROBS_KEY] = checked_logprobs(req)         # and a bad logprobs / top_logprobs
+             self._take_turn(bool(req.get("stream")))
+diff --git a/serve/tests/test_server.py b/serve/tests/test_server.py
+index b514e5d5..88b7b50c 100644
+--- a/serve/tests/test_server.py
++++ b/serve/tests/test_server.py
+@@ -57,9 +57,9 @@ class MaxTokens(unittest.TestCase):
+         cls.httpd.shutdown()
+         cls.httpd.server_close()
+ 
+-    def post(self, path, body):
++    def post(self, path, body, headers=None):
+         req = urllib.request.Request(self.base + path, data=json.dumps(body).encode(),
+-                                     headers={"Content-Type": "application/json"})
++                                     headers={"Content-Type": "application/json", **(headers or {})})
+         try:
+             with urllib.request.urlopen(req, timeout=30) as r:
+                 return r.status, json.loads(r.read())
+@@ -125,6 +125,19 @@ class MaxTokens(unittest.TestCase):
+                 self.assertEqual(self.engine.last_max_new, want)
+                 self.assertEqual(ct, want)
+ 
++    def test_context_output_header_delegates_only_the_matching_budget(self):
++        path = "/v1/chat/completions"
++        body = {"model": "basalt", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 50}
++        header = "X-Basalt-Use-Remaining-Context"
++        s, reply = self.post(path, body, {header: "50"})
++        self.assertEqual(s, 200, reply)
++        self.assertEqual(self.engine.last_max_new, CTX - CTX_SLACK - reply["usage"]["prompt_tokens"])
++        self.assertGreater(reply["usage"]["completion_tokens"], 1024)
++        s, reply = self.post(path, body, {header: "1500"})
++        self.assertEqual(s, 200, reply)
++        self.assertEqual(self.engine.last_max_new, 50)
++        self.assertEqual(reply["usage"]["completion_tokens"], 50)
++
+     def test_explicit_budget_over_the_context_is_rejected(self):
+         for api in ("openai", "anthropic"):
+             with self.subTest(api=api):

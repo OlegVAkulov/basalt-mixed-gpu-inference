@@ -1,0 +1,27 @@
+# Basalt Mixed-GPU Inference
+
+[English](README.md)
+
+Воспроизводимая сборка для Windows и результаты испытаний Inkling 2 Mini NVFP4 в Basalt Peer на GeForce RTX 5060 Ti 16 ГБ (SM120) и RTX 3060 12 ГБ (SM86). Измеренный профиль использует один слот на 131 072 токена, FP8 KV, DSpark и динамический GPU Vision. Это самостоятельный проект на базе [Basalt Хесуса Гульфо и контрибьюторов](https://github.com/jesdga95/basalt). Поддержка Ampere основана на [PR #442 от cooperdk](https://github.com/jesdga95/basalt/pull/442). [Пакет NVFP4](https://huggingface.co/nathaninline/Inkling-2-Mini-NVFP4-Basalt/tree/362d4b0db92b8f934cf0d0e317f4cb2180c035f2) подготовил nathaninline на базе [Inkling 2 Mini от Thinking Machines Lab](https://huggingface.co/thinkingmachines/Inkling-2-Mini).
+
+## Что измерили
+
+| Проверка | Результат |
+| --- | --- |
+| KLD по WikiText-2, 100 окон, одна карта и Peer | 0,00593 и 0,00589. Парный 95% интервал для разности [−0,000286, +0,000226] |
+| PPL и совпадение Top‑1 с BF16 | 7,0770 / 96,71% на одной карте и 7,0799 / 96,66% на Peer |
+| Декодирование на коротких API-запросах | Медиана 88,99 ток/с с DSpark и 65,82 ток/с без него, по шесть вызовов |
+| Поиск кода в длинном вводе | 129 447 токенов на входе, 67,60 с prefill, 68,86 с полный запрос |
+| «Аквариум» | Пользователь возобновил ход после лимита в 32 768 выходных токенов. Агент выдал автономный HTML, Edge подтвердил движение в 1440 × 900. |
+
+KLD измерена с teacher forcing на одном эталоне. [Материалы «Аквариума»](benchmarks/aquarium/README.md) содержат неизменённый промпт, итоговый HTML, отчёт, кадры и сокращённый журнал. Сцена осталась стилизованной. [Описание оборудования](docs/hardware.md) содержит данные о размещении и границы измерений памяти.
+
+## Воспроизведение
+
+1. [Инструкция для Windows](docs/build-windows.md) фиксирует исходную ревизию, порядок патчей, параметры сборки, SHA‑256 весов и эталона.
+2. [run-peer.ps1](scripts/run-peer.ps1) запускает сервер на loopback. [quality.ps1](scripts/quality.ps1) повторяет замер Single и Peer после освобождения GPU.
+3. `python scripts/verify-release.py` проверяет опубликованные артефакты без GPU. [Результаты измерений](benchmarks/README.md) содержат данные и методику.
+
+[Архитектура](docs/architecture.md), [оборудование](docs/hardware.md), [диагностика](docs/troubleshooting.md) и [история экспериментов](docs/experiment-history.md) описывают исправления, неудачные попытки и ограничения.
+
+[Состав v0.1.0](CHANGELOG.md) · [Проверки релиза](docs/release-verification.md) · [Подготовка Dataset и Space для Hugging Face](huggingface/README.md) · [Лицензии и авторство](NOTICE.md).

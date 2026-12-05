@@ -1,0 +1,23 @@
+# Build products, downloaded inputs and local experiment state
+/build/
+/out/
+/staging/
+__pycache__/
+.venv/
+*.pyc
+*.exe
+*.dll
+*.pdb
+*.lib
+*.zip
+*.log
+*.basalt
+*.gguf
+*.kld
+*.safetensors
+*.pt
+*.bin
+.env
+.env.*
+*.pem
+*.key

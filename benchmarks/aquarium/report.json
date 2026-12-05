@@ -1,0 +1,34 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsedMs": 17576,
+      "failures": [],
+      "screenshots": [
+        "viewport-1440x900-1.png"
+      ],
+      "assertions": {
+        "canvas-motion": "pass"
+      },
+      "timeline": {
+        "0": "viewport-1440x900-0s.png",
+        "7": "viewport-1440x900-7s.png",
+        "14": "viewport-1440x900-14s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "7": 7014,
+        "14": 14007
+      },
+      "measurements": {}
+    }
+  ],
+  "file_path": "aquarium.html",
+  "sha256": "897ea4dbea33af0ea065f5efb43fa7ab77fea4e6a3dbacd75d538b1df3b0b51f",
+  "report_path": "report.json"
+}

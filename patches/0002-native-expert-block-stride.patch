@@ -1,0 +1,71 @@
+diff --git a/include/basalt/kernels/iq_kernels.hpp b/include/basalt/kernels/iq_kernels.hpp
+index 030b5b5b..6bdec7b1 100644
+--- a/include/basalt/kernels/iq_kernels.hpp
++++ b/include/basalt/kernels/iq_kernels.hpp
+@@ -80,7 +80,7 @@ bool native_expert_supported(int gu_type, int d_type, int64_t n_embd, int64_t n_
+ 
+ /// A blob's stride on the card: `blob` bytes rounded up to whole blocks of its `type` (Q8_0, NVFP4, MXFP8) and 16 bytes,
+ /// so a kernel reads each expert's blocks in place.
+-uint64_t native_expert_stride(int type, uint64_t blob);
++uint64_t native_expert_stride(int type, uint64_t blob, uint64_t alignment = 16);
+ 
+ /// Bytes of scratch `native_expert_grouped` needs for `cap_entries` entries.
+ size_t native_expert_scratch_bytes(int64_t cap_entries, int64_t n_ff);
+diff --git a/src/kernels/cuda/iq_kernels.cu b/src/kernels/cuda/iq_kernels.cu
+index 05682d7c..42c784e7 100644
+--- a/src/kernels/cuda/iq_kernels.cu
++++ b/src/kernels/cuda/iq_kernels.cu
+@@ -3568,15 +3568,15 @@ NativeExpertLayout native_expert_layout(int gu_type, int d_type, int64_t n_embd,
+     return L;
+ }
+ 
+-uint64_t native_expert_stride(int type, uint64_t blob) {
++uint64_t native_expert_stride(int type, uint64_t blob, uint64_t alignment) {
+     const uint64_t block = type == 8 ? 34 : type == 40 ? 36 : type == 46 ? 132 : 1;   // Q8_0, NVFP4, MXFP8
+-    uint64_t a = block, b = 16;
++    uint64_t a = block, b = alignment;
+     while (b) {
+         const uint64_t t = a % b;
+         a = b;
+         b = t;
+     }
+-    const uint64_t unit = block / a * 16;
++    const uint64_t unit = block / a * alignment;
+     return (blob + unit - 1) / unit * unit;
+ }
+ 
+diff --git a/src/models/inkling2/model.cpp b/src/models/inkling2/model.cpp
+index bed6347c..2c357cba 100644
+--- a/src/models/inkling2/model.cpp
++++ b/src/models/inkling2/model.cpp
+@@ -895,10 +895,16 @@ constexpr uint64_t kPeerSpare = 1ull << 30;
+ 
+ uint64_t InklingModel::peer_room(size_t) const { return peer_->room(); }
+ 
++uint64_t InklingModel::peer_stride(int l) const {
++    const LayerWeights& w = layers_[(size_t) l];
++    // The slot allocator aligns to 256 bytes; MMQ addresses experts in whole quantization blocks.
++    return kernels::native_expert_stride(w.gu_type, w.expert_stride, 256);
++}
++
+ model::PeerSpec InklingModel::peer_spec() const {
+     model::PeerSpec s;
+     s.deal = model::PeerDeal::Experts;
+-    for (const auto& [l, e] : spill_.ram) s.unit.push_back((layers_[(size_t) l].expert_stride + 255) / 256 * 256);
++    for (const auto& [l, e] : spill_.ram) s.unit.push_back(peer_stride(l));
+     s.reserve = prompt_bytes(pack_.geo) + kPeerSpare;
+     return s;
+ }
+diff --git a/src/models/inkling2/model.hpp b/src/models/inkling2/model.hpp
+index f6a810f0..403a9801 100644
+--- a/src/models/inkling2/model.hpp
++++ b/src/models/inkling2/model.hpp
+@@ -239,7 +239,7 @@ public:
+     /// peer_map(l) (a device array on that card) giving each expert's j or -1.
+     int peer_n(int l) const { return peer_n_.empty() ? 0 : peer_n_[(size_t) l]; }
+     uint8_t* peer_base(int l) const { return peer_->slot_ptr(peer_first_[(size_t) l]); }
+-    uint64_t peer_stride(int l) const { return (layers_[(size_t) l].expert_stride + 255) / 256 * 256; }
++    uint64_t peer_stride(int l) const;
+     const int32_t* peer_map(int l) const { return peer_map_[(size_t) l]; }
+     /// The layer's experts in RAM that a prompt chunk stages and the CPU computes (the spilled ones less the second card's).
+     int ram_n(int l) const { return layers_[(size_t) l].n_spill - peer_n(l); }

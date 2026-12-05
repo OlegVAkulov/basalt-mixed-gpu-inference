@@ -1,0 +1,913 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b0956482..39f03ead 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -794,6 +794,8 @@ if(BASALT_PEER_ARCH_FLAGS)
+     src/prefill/mmq/instances/mmq_nvfp4.cu   # NVFP4 experts on the peer (integer per-16-scale dot, no FP4 tensor cores)
+     src/kernels/cuda/iq_kernels.cu
+     src/kernels/cuda/quantize_act.cu
++    src/kernels/cuda/expert_plan.cu
++    src/models/inkling2/kernels/prompt_ops.cu
+     src/kernels/cuda/wait_abort.cu
+     src/kernels/cuda/sampler.cu
+     src/kernels/cuda/elementwise.cu
+diff --git a/include/basalt/core/peer_experts.hpp b/include/basalt/core/peer_experts.hpp
+index a1058fd3..9122294b 100644
+--- a/include/basalt/core/peer_experts.hpp
++++ b/include/basalt/core/peer_experts.hpp
+@@ -249,6 +249,7 @@ private:
+     std::vector<int32_t> row_of_;                     ///< compact row -> original entry
+     int64_t launched_rows_ = 0;
+     bool launched_direct_ = false;
++    bool staged_layout_ = false;
+     int64_t n_embd_ = 0;                              ///< activation width of the launched shares
+     float* rows_map_ = nullptr;                       ///< open_plain's rows as this card addresses them
+     void* meta_map_ = nullptr;                        ///< open_plain: the plan staging as this card addresses it
+diff --git a/serve/handler.py b/serve/handler.py
+index 9949fffe..c33282f7 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -932,10 +932,14 @@ def make_handler(target: Service | Router):
+                 cancel.set()                                 # client left: stop the engine
+                 chunks.close()
+             except EngineDied as e:                          # mid-stream
+-                err = {"error": {"type": "server_error", "message": self._died(e)}}
++                message = self._died(e)
++                self.svc.monitor.stream_error(message)
++                err = {"error": {"type": "server_error", "message": message}}
+                 self.wfile.write(b"data: " + json.dumps(err).encode() + b"\n\ndata: [DONE]\n\n")
+             except ValueError as e:                          # engine ERR after the stream started: no 400 now
+-                err = {"error": {"type": "server_error", "message": str(e)}}
++                message = str(e)
++                self.svc.monitor.stream_error(message)
++                err = {"error": {"type": "server_error", "message": message}}
+                 self.wfile.write(b"data: " + json.dumps(err).encode() + b"\n\ndata: [DONE]\n\n")
+ 
+         def _responses(self, req):
+diff --git a/serve/models/__init__.py b/serve/models/__init__.py
+index a5f79294..4e65513e 100644
+--- a/serve/models/__init__.py
++++ b/serve/models/__init__.py
+@@ -14,6 +14,7 @@ class Dialect:
+     reasoning_ban = ""                      # token text banned via logit_bias after a forced close so thinking cannot reopen
+     forced_call_ends_reply = False          # a named tool_choice ends the reply after its one call
+     nothink_lead = ""                       # text between a no-thinking prompt and a forced call's opening
++    tool_retry_prompt = ""                  # correction and opening for a rejected tool call
+     call_newlines = 2                       # newlines the model writes between its thinking and a call
+     image_pad = "<|image_pad|>"             # the prompt token that stands for one row of an image's embeddings
+     image_start = "<|vision_start|>"        # the token an image's pad run follows ("" : every pad is an image row)
+diff --git a/serve/models/inkling2.py b/serve/models/inkling2.py
+index d8dab3b7..e405fb2e 100644
+--- a/serve/models/inkling2.py
++++ b/serve/models/inkling2.py
+@@ -41,7 +41,9 @@ class _Blocks:
+         self.state = "between"
+         self.buf = ""
+         self.stream_tools = stream_tools
+-        self.calls = bool(tools)        # no tools offered (none in the request, or tool_choice "none"): no calls
++        self.tool_names = frozenset(t["name"] for t in tools or []
++                                    if isinstance(t, dict) and isinstance(t.get("name"), str))
++        self.calls = bool(self.tool_names)
+         self.call: ToolCall | None = None
+         self.head = ""                  # the call's `{"name":...,"args":` prefix, once read
+         self.raw = ""                   # the call's JSON so far
+@@ -139,17 +141,19 @@ class _Blocks:
+         self._start(out)
+ 
+     def _start(self, out: list) -> None:
+-        """Sends "tool_start" once the call has a name: its header's, or the one its JSON opens with."""
++        """Only publish a streamed name after checking it against the offered functions and the block header."""
+         if self.started:
+             return
+-        if not self.call.name:
+-            m = _NAME.match(self.raw)
+-            if not m:
+-                return
+-            try:
+-                self.call.name = json.loads(m.group(1))
+-            except ValueError:
+-                return
++        m = _NAME.match(self.raw)
++        if not m:
++            return
++        try:
++            name = json.loads(m.group(1))
++        except ValueError:
++            return
++        if name not in self.tool_names or (self.call.name and self.call.name != name):
++            return
++        self.call.name = name
+         if not self.stream_tools:
+             return
+         self.started = True
+@@ -210,6 +214,12 @@ class _Blocks:
+             out.append(Event("content", TOOL_JSON + self.raw))      # a marker whose JSON names no function: text
+             self.call = None
+             return
++        if name not in self.tool_names or (self.call.name and name != self.call.name):
++            header = ascii(self.call.name[:96])
++            body = ascii(name[:96])
++            out.append(Event("tool_rejected", f"header={header} json_name={body}"))
++            self.call = None
++            return
+         self.call.name = name
+         if self.stream_tools:
+             if not self.started:      # the name came with the end: the call is told whole
+@@ -585,9 +595,14 @@ class _Renderer:
+         self.inner = frontend.ChatTemplate(source)
+         self.source = source
+ 
+-    def render(self, messages, tools=None, add_generation_prompt=True, **kwargs):
++    def render(self, messages, tools=None, add_generation_prompt=True, preserve_reasoning=True, **kwargs):
+         out, calls, n = [], [], 0
+-        for m in messages:
++        last_user = None
++        if not preserve_reasoning:
++            last_user = max((i for i, m in enumerate(messages) if m.get("role") == "user"), default=-1)
++        for i, m in enumerate(messages):
++            if last_user is not None and i < last_user and m.get("role") == "assistant" and "reasoning_content" in m:
++                m = {key: value for key, value in m.items() if key != "reasoning_content"}
+             if m.get("role") == "tool":
+                 if not m.get("name") and not m.get("tool_call_id") and n < len(calls):
+                     name = (calls[n].get("function") or {}).get("name")
+@@ -613,6 +628,12 @@ class Inkling2(Dialect):
+     thinks_in_blocks = True             # the grammar guard lets its thinking blocks through, unless thinking is off
+     minimal_effort = True               # the template's effort map has minimal (0.1)
+     none_effort = True                  # its none level (0.0) still opens a short thinking block: the level, not a ban
++    tool_retry_prompt = (
++        "<|message_system|><|content_text|>"
++        "The attempted tool call was rejected. Choose a tool from the declared catalog for the task. "
++        "Use its exact name in the call header and JSON name, and follow its argument schema."
++        "<|end_message|>" + HEADER
++    )
+     # chat_template.jinja: tools and several calls per turn, an effort level or number, system messages, and every
+     # assistant message's reasoning_content kept in the prompt
+     caps = {"supports_tool_calls": True, "supports_parallel_tool_calls": True, "supports_reasoning_effort": True,
+@@ -629,7 +650,6 @@ class Inkling2(Dialect):
+         out = dict(kwargs)
+         if out.pop("enable_thinking", True) is False:
+             out["reasoning_effort"] = "none"
+-        out.pop("preserve_reasoning", None)    # the template keeps every message's reasoning_content
+         return out
+ 
+     def template(self, source):
+diff --git a/serve/monitor.py b/serve/monitor.py
+index c1287a03..eb8e1b5e 100644
+--- a/serve/monitor.py
++++ b/serve/monitor.py
+@@ -277,6 +277,16 @@ class Monitor:
+                 if isinstance(obj.get("timings"), dict):
+                     record["timings"] = obj["timings"]
+ 
++    def stream_error(self, message: str) -> None:
++        """A failure after SSE headers were already sent. Preserve the actual HTTP status."""
++        record = getattr(self.trace, "record", None)
++        if record is None:
++            return
++        with self.lock:
++            record["http_status"] = 200
++            record["state"] = "error"
++            record["error"] = {"message": message}
++
+     @staticmethod
+     def _replied_calls(obj: dict):
+         """(id, name, arguments) of the tool calls in a finished reply of any of the three APIs."""
+diff --git a/serve/service.py b/serve/service.py
+index 57d528d2..d7a0869e 100644
+--- a/serve/service.py
++++ b/serve/service.py
+@@ -1549,6 +1549,8 @@ class Service:
+         answered = False                               # any content or tool event emitted (for block-structured dialects)
+         stop_list = stop_strings(sampling)
+         stops = StopMatcher(stop_list) if stop_list else None
++        rejected = tool_started = tool_completed = retried = False
++        final_events = None
+ 
+         def cut(evs):
+             """The events with the answer text cut at a stop string."""
+@@ -1568,6 +1570,19 @@ class Service:
+                     out.append(Event("content", held))
+                 out.append(ev)
+             return out
++
++        def checked(evs):
++            nonlocal rejected, tool_started, tool_completed
++            out = []
++            for ev in cut(evs):
++                if ev.kind == "tool_rejected":
++                    rejected = True
++                    print(f"[server] rejected tool call for {self.dialect.name}: {ev.text}", flush=True)
++                    continue
++                tool_started |= ev.kind == "tool_start"
++                tool_completed |= ev.kind == "tool_call"
++                out.append(ev)
++            return out
+         has_grammar = isinstance((sampling or {}).get(GRAMMAR_KEY), dict)
+         one_call = self.dialect.forced_call_ends_reply and bool(force) and force.rstrip().endswith(">")     # a named choice: the reply is that one call
+         opening = []                                    # without thinking the prompt ends with the forced opening:
+@@ -1805,7 +1820,7 @@ class Service:
+                                 piece = detok.push(t)
+                                 tail = (tail + piece)[-2:]
+                                 state0 = parser.state
+-                                evs = cut(parser.feed(piece))
++                                evs = checked(parser.feed(piece))
+                                 if not answered and any(ev.kind in ("content", "tool_start", "tool_call") for ev in evs):
+                                     answered = True
+                                 if lp_channels is not None:
+@@ -1934,7 +1949,39 @@ class Service:
+                                 asked = not over
+                             else:                       # a split tag or character, or the thinking ended meanwhile
+                                 resumed = True
+-                        if not (wrap or opens or ended_thinking or resumed or quoted) or cancel.is_set():
++                        if cancel.is_set():
++                            break
++                        if not (wrap or opens or ended_thinking or resumed or quoted):
++                            final_events = checked(parser.finish())
++                            if rejected and not tool_completed and not tool_started:
++                                prior = (sampling or {}).get(GRAMMAR_KEY)
++                                correction = self.dialect.tool_retry_prompt
++                                may_retry = (correction and self.grammar_engine and tools and not retried
++                                             and (prior is None or prior.get("kind") == "tools")
++                                             and not (stops is not None and stops.hit is not None))
++                                if may_retry:
++                                    extra = self.tok.encode(correction, parse_special=True)
++                                    retry_prompt = ids + extra
++                                    room = self.engine.max_context - CTX_SLACK - len(retry_prompt)
++                                    if min(max_new - n, room) > 0:
++                                        max_new = min(max_new, n + room)
++                                        spec = grammar_spec(True, tools, "required", tools, None)
++                                        sampling = {k: v for k, v in (sampling or {}).items()
++                                                    if k not in (GPROMPT_KEY, REPLY_KEY)}
++                                        sampling[GRAMMAR_KEY] = dict(spec, think=False)
++                                        parser = self.dialect.parser(False, tools, stream_tools=stream_tools)
++                                        parser.feed(self.dialect.forced_opening(None))
++                                        detok = Detokenizer(self.tok)
++                                        prompt, budget, finish = retry_prompt, None, "length"
++                                        final_events, retried = None, True
++                                        print("[server] retrying a rejected tool call with the declared tools", flush=True)
++                                        continue
++                                finish = "error"
++                                raise EngineError("The model could not produce a valid call to a declared tool. "
++                                                  "See the Basalt log for the rejected call.")
++                            if retried and not tool_completed:
++                                finish = "error"
++                                raise EngineError("The tool call retry ended without a complete call.")
+                             break
+                         # budget reached or turn ended in thinking: close it and continue; the next prompt extends this
+                         # one, so the engine keeps its prefix
+@@ -2002,7 +2049,7 @@ class Service:
+                             raw_ids.append(t)
+                             thinking_n += parser.state == "reasoning"
+                             state0 = parser.state
+-                            evs = cut(parser.feed(detok.push(t)))
++                            evs = checked(parser.feed(detok.push(t)))
+                             if not answered and any(ev.kind in ("content", "tool_start", "tool_call") for ev in evs):
+                                 answered = True
+                             if lp_channels is not None:       # written by the server: no entry of its own
+@@ -2140,7 +2187,7 @@ class Service:
+         finally:
+             if emb:
+                 Path(emb).unlink(missing_ok=True)
+-        last_evs = cut(parser.finish())
++        last_evs = final_events if final_events is not None else checked(parser.finish())
+         if stops is not None and stops.hit is not None and finish == "length":
+             finish = "stop"
+         if lp_channels is not None:
+diff --git a/serve/tests/test_inkling2_dialect.py b/serve/tests/test_inkling2_dialect.py
+index 7a85744e..0c41ea17 100644
+--- a/serve/tests/test_inkling2_dialect.py
++++ b/serve/tests/test_inkling2_dialect.py
+@@ -6,6 +6,8 @@ import threading
+ import unittest
+ from pathlib import Path
+ 
++from serve.api.openai import openai_chunks, openai_collect
++from serve.engine.errors import EngineError
+ from serve.engine.mock import MockEngine
+ from serve.frontend import openai_to_messages
+ from serve.models import dialect_for
+@@ -87,6 +89,23 @@ class Reference(unittest.TestCase):
+     def test_the_registry(self):
+         self.assertIsInstance(dialect_for("inkling2"), Inkling2)
+ 
++    def test_explicit_preserve_reasoning_policy_keeps_user_text_and_tool_results(self):
++        body = {"messages": [
++            {"role": "user", "content": "Inspect the workspace."},
++            {"role": "assistant", "reasoning_content": "stale diagnosis", "content": "I will check."},
++            {"role": "user", "content": "Read notes.md and follow the instructions."},
++            {"role": "assistant", "reasoning_content": "current reasoning", "tool_calls": [
++                {"id": "a", "function": {"name": "read", "arguments": '{"file_path":"notes.md"}'}}]},
++            {"role": "tool", "tool_call_id": "a", "content": "Результат чтения файла"},
++        ], "chat_template_kwargs": {"preserve_reasoning": False}}
++        messages, tools, kwargs = openai_to_messages(body)
++        prompt = service().render_prompt(messages, tools, kwargs)
++        self.assertNotIn("stale diagnosis", prompt)
++        self.assertIn("stale diagnosis", service().render_prompt(messages, tools, {}))
++        self.assertIn(THINK + "current reasoning" + END, prompt)
++        self.assertIn("Read notes.md and follow the instructions.", prompt)
++        self.assertIn("<|message_tool|>read" + TEXT + "Результат чтения файла" + END, prompt)
++
+ 
+ class Controls(unittest.TestCase):
+     def setUp(self):
+@@ -162,6 +181,18 @@ class Parse(unittest.TestCase):
+     def test_text_outside_a_block_is_content(self):
+         self.assertEqual(merged(parse("plain words")), [("content", "plain words")])
+ 
++    def test_native_unoffered_or_mismatched_names_never_become_calls(self):
++        for header, name in (("list_files", "list_files"), ("", "Bash"), ("f", "Bash"), ("Bash", "f"),
++                             ("f", "search")):
++            reply = HEADER + header + TOOL_JSON + json.dumps({"name": name, "args": {"value": 1}}) + END
++            valid = HEADER + "f" + TOOL_JSON + '{"name":"f","args":{"value":2}}' + END
++            for chunk in (None, 1, 7):
++                with self.subTest(header=header, name=name, chunk=chunk):
++                    events = parse(reply + valid, chunk)
++                    self.assertEqual(len([e for e in events if e.kind == "tool_rejected"]), 1)
++                    self.assertEqual([e.call.name for e in events if e.kind == "tool_start"], ["f"])
++                    self.assertEqual([e.call.arguments for e in events if e.kind == "tool_call"], [{"value": 2}])
++
+     def test_a_cut_off_call_is_not_a_call(self):
+         reply = HEADER + "search" + TOOL_JSON + '{"name":"search","args":{"q":"o'
+         self.assertFalse([e for e in parse(reply) if e.kind == "tool_call"])
+@@ -224,7 +255,7 @@ class Parse(unittest.TestCase):
+              {"city": "NYC"}),
+         ):
+             for chunk in (None, 1, 3, 7):
+-                events = parse(reply, chunk)
++                events = parse(reply, chunk, OFFERED + [{"name": "get_time"}])
+                 args_text = "".join(e.text for e in events if e.kind == "tool_args")
+                 self.assertEqual(json.loads(args_text), want, (reply, chunk, events))
+                 calls = [e.call for e in events if e.kind == "tool_call"]
+@@ -232,6 +263,46 @@ class Parse(unittest.TestCase):
+                 self.assertEqual(calls[0].arguments, want)
+ 
+ 
++class ToolRecovery(unittest.TestCase):
++    unavailable = HEADER + "list_files" + TOOL_JSON + '{"name":"list_files","args":{}}' + END
++    valid = HEADER + "f" + TOOL_JSON + '{"name":"f","args":{"value":2}}' + END
++
++    def run_scripts(self, first, second, *, stream):
++        svc = service()
++        svc.engine.scripts = [svc.tok.encode(x + END_TURN, parse_special=True) for x in (first, second)]
++        messages = [{"role": "user", "content": "Use the function to return the value."}]
++        ids, thinking, cap = svc.prepare(messages, OFFERED, {}, 1024)
++        return svc, openai_chunks(svc, {"stream": stream}, ids, thinking, OFFERED, cap, threading.Event())
++
++    def test_retry_uses_the_same_catalog_and_returns_a_real_wire_call(self):
++        for stream in (False, True):
++            with self.subTest(stream=stream):
++                svc, replies = self.run_scripts(self.unavailable, self.valid.removeprefix(HEADER), stream=stream)
++                response = openai_collect(replies)["choices"][0]
++                self.assertEqual(response["finish_reason"], "tool_calls")
++                call, = response["message"]["tool_calls"]
++                self.assertEqual(call["function"]["name"], "f")
++                self.assertEqual(json.loads(call["function"]["arguments"]), {"value": 2})
++                first, retry = svc.engine.requests
++                self.assertEqual(retry[0], first[0] + svc.tok.encode(Inkling2.tool_retry_prompt, parse_special=True))
++                grammar = retry[1]["_grammar"]
++                self.assertEqual(grammar["tool_choice"], "required")
++                self.assertFalse(grammar["think"])
++                self.assertEqual([x["function"]["name"] for x in grammar["tools"]], [x["name"] for x in OFFERED])
++
++    def test_retry_stops_on_second_rejection(self):
++        svc, replies = self.run_scripts(self.unavailable, self.unavailable.removeprefix(HEADER), stream=True)
++        with self.assertRaisesRegex(EngineError, "valid call"):
++            list(replies)
++        self.assertEqual(len(svc.engine.requests), 2)
++
++    def test_valid_call_in_same_reply_needs_no_retry(self):
++        svc, replies = self.run_scripts(self.unavailable + self.valid, "", stream=True)
++        response = openai_collect(replies)["choices"][0]
++        self.assertEqual(response["finish_reason"], "tool_calls")
++        self.assertEqual(len(svc.engine.requests), 1)
++
++
+ class Tokens(unittest.TestCase):
+     def test_the_markers(self):
+         d = Inkling2()
+diff --git a/serve/tests/test_monitor.py b/serve/tests/test_monitor.py
+index 112dbcdd..6a8402c3 100644
+--- a/serve/tests/test_monitor.py
++++ b/serve/tests/test_monitor.py
+@@ -81,6 +81,17 @@ class MonitorTest(unittest.TestCase):
+         self.assertEqual(rec["usage"], {"output_tokens": 3})
+         mon.finish()
+ 
++    def test_sse_error_is_not_reported_as_a_completed_request(self):
++        mon = _monitor()
++        rec = mon.begin("/v1/chat/completions", {"model": "test-model", "stream": True})
++        list(mon.capture(iter([{"choices": [{"delta": {"content": "partial reply"}}]}]), "openai"))
++        mon.stream_error("inkling2: the window failed")
++        mon.finish()
++        self.assertEqual(rec["output"], "partial reply")
++        self.assertEqual(rec["http_status"], 200)
++        self.assertEqual(rec["state"], "error")
++        self.assertEqual(rec["error"], {"message": "inkling2: the window failed"})
++
+     def test_json_reply_captures_body_usage_and_errors(self):
+         mon = _monitor()
+         rec = mon.begin("/v1/chat/completions", {"model": "test-model", "messages": []})
+diff --git a/src/core/peer_experts.cpp b/src/core/peer_experts.cpp
+index 5d343383..33e91276 100644
+--- a/src/core/peer_experts.cpp
++++ b/src/core/peer_experts.cpp
+@@ -97,6 +97,7 @@ void PeerExperts::close() {
+     marks_.clear();
+     marks_made_ = 0;
+     d_x_ = d_out_ = h_x_ = h_out_ = nullptr;
++    staged_layout_ = false;
+     d_meta_ = h_meta_ = d_scratch_ = nullptr;
+     d_q8_ = nullptr;
+     stream_ = refill_ = nullptr;
+@@ -216,6 +217,7 @@ bool PeerExperts::open_plain(int device, int64_t n_layers, int64_t n_expert, int
+     hold_.assign((size_t) (n_layers * n_expert), 0);
+     On on(device);
+     device_ = device;
++    staged_layout_ = rows == nullptr;
+     const size_t row_bytes = (size_t) n_embd * sizeof(float);
+     constexpr int kMarks = 256;   // marks outstanding at once: a few exchanges per layer of two windows
+     marks_.assign(kMarks, nullptr);
+@@ -226,6 +228,10 @@ bool PeerExperts::open_plain(int device, int64_t n_layers, int64_t n_expert, int
+         ck(cudaStreamCreateWithFlags(&stream_, cudaStreamNonBlocking), "stream", err) &&
+         ck(cudaStreamCreateWithFlags(&refill_, cudaStreamNonBlocking), "read stream", err) &&
+         ck(rows ? cudaHostGetDevicePointer((void**) &rows_map_, rows, 0) : cudaSuccess, "mapped rows", err) &&
++        ck(staged_layout_ ? cudaHostAlloc((void**) &h_x_, row_bytes * CAP, cudaHostAllocPortable) : cudaSuccess,
++           "layout input staging", err) &&
++        ck(staged_layout_ ? cudaHostAlloc((void**) &h_out_, row_bytes * CAP, cudaHostAllocPortable) : cudaSuccess,
++           "layout result staging", err) &&
+         ck(cudaHostAlloc(&h_meta_, sizeof(Meta), cudaHostAllocPortable | cudaHostAllocMapped), "plan staging", err) &&
+         ck(cudaHostGetDevicePointer(&meta_map_, h_meta_, 0), "mapped plan", err) &&
+         ck(cudaHostAlloc((void**) &go_, 64, cudaHostAllocPortable | cudaHostAllocMapped), "plan word", err) &&
+@@ -367,13 +373,20 @@ bool PeerExperts::plan(int64_t layer, const int32_t* ids, int64_t n_tok, int64_t
+                        int& rows, std::string& err) {
+     row_of_.clear();
+     groups = rows = 0;
++    if (layer < 0 || layer >= n_layers_ || n_tok < 0 || k <= 0 || n_tok > CAP / k || (n_tok && kind && !ids)) {
++        err = "peer experts: invalid window coordinates";
++        return false;
++    }
+     const int64_t n = n_tok * k;
+-    bool ok = n <= CAP;
+-    if (!ok) err = "peer experts: window too large";
++    bool ok = true;
+     Meta& m = *(Meta*) h_meta_;
+     // distinct experts in routing order; each one's entries become compact rows
+     for (int64_t i = 0; ok && kind && i < n; ++i) {
+         if (kind[i] != 2) continue;
++        if (ids[i] < 0 || ids[i] >= n_expert_) {
++            err = "peer experts: expert index is outside the residency table";
++            return false;
++        }
+         bool seen = false;
+         for (int64_t j = 0; j < i; ++j)
+             if (kind[j] == 2 && ids[j] == ids[i]) { seen = true; break; }
+@@ -554,16 +567,20 @@ bool PeerExperts::run_fetched(std::string& err) {
+ 
+ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout& L, const float* x, const int32_t* ids,
+                                 int64_t n_tok, int64_t k, const int32_t* kind, std::string& err, float* out) {
+-    const bool direct = out != nullptr;
++    const bool direct = out != nullptr && !staged_layout_;
+     launched_direct_ = false;
+     launched_rows_ = 0;
+     int groups = 0, rows = 0;
+     if (!plan(layer, ids, n_tok, k, kind, groups, rows, err)) return false;
+     if (groups == 0) return true;
++    if (!x || (!direct && (!h_x_ || !h_out_)) || L.n_embd != n_embd_) {
++        err = "peer experts: incompatible layout buffers";
++        return false;
++    }
+     launched_rows_ = rows;
+     On on(device_);
+     const cudaStream_t s = stream_;
+-    // direct: x is the verifier's pinned (portable) doorbell row block - copied from where it is
++    // A caller without persistent mapped output uses CUDA copies to the peer's own pinned staging.
+     if (!direct) std::memcpy(h_x_, x, (size_t) (n_tok * n_embd_) * sizeof(float));
+     if (!ck(cudaMemcpyAsync(d_x_, direct ? x : h_x_, (size_t) (n_tok * n_embd_) * sizeof(float), cudaMemcpyHostToDevice, s), "input", err) ||
+         !ck(cudaMemcpyAsync(d_meta_, h_meta_, sizeof(Meta), cudaMemcpyHostToDevice, s), "plan", err))
+@@ -578,6 +595,7 @@ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout
+         try {
+             basalt::kernels::scatter_rows_f32(d_out_, out, dm->out_row, rows, n_embd_, s);
+         } catch (const std::exception& e) { err = std::string("peer experts: scatter: ") + e.what(); return false; }
++        if (!ck(cudaGetLastError(), "scatter launch", err)) return false;
+         launched_direct_ = true;
+         return true;
+     }
+@@ -605,6 +623,10 @@ bool PeerExperts::finish(float* out, std::string& err) {
+     if (launched_rows_ == 0) return true;
+     if (!idle(err)) return false;
+     if (launched_direct_) { launched_rows_ = 0; return true; }
++    if (!out) {
++        err = "peer experts: staged results require an output buffer";
++        return false;
++    }
+     for (size_t r = 0; r < row_of_.size(); ++r)
+         std::memcpy(out + (size_t) row_of_[r] * n_embd_, h_out_ + r * n_embd_, (size_t) n_embd_ * sizeof(float));
+     launched_rows_ = 0;
+diff --git a/src/kernels/cuda/iq_kernels.cu b/src/kernels/cuda/iq_kernels.cu
+index 334a6d86..05682d7c 100644
+--- a/src/kernels/cuda/iq_kernels.cu
++++ b/src/kernels/cuda/iq_kernels.cu
+@@ -3343,6 +3343,19 @@ int sm_count() {
+     return sms[dev];
+ }
+ 
++// The persistent expert kernels use TMA and their dependent launches require SM90 or newer.
++bool has_expert_pipeline() {
++    static std::atomic<int> capability[64] = {};
++    int dev = 0;
++    if (cudaGetDevice(&dev) != cudaSuccess || dev < 0 || dev >= 64) return false;
++    int major = capability[dev].load(std::memory_order_relaxed);
++    if (major == 0) {
++        if (cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, dev) != cudaSuccess) return false;
++        capability[dev].store(major, std::memory_order_relaxed);
++    }
++    return major >= 9;
++}
++
+ // The shared memory the stream grids take beyond 48 KB, set once a device for every instantiation.
+ template<int TY, int CT>
+ bool stream_smem_one() {
+@@ -3686,7 +3699,8 @@ void grouped_impl(const NativeExpertLayout& L, const unsigned long long* grp_ptr
+     block_q8_1* hq = (block_q8_1*) ((uint8_t*) scratch + 3 * fa);
+     const auto* X = (const block_q8_1*) x_q8_1;
+     const bool v1 = g_grouped_v1;
+-    const bool chain = g_gu2 >= 2 && !v1 && !g_old_kernels;   // SwiGLU and down as dependents
++    const bool pipeline = !v1 && !g_old_kernels && has_expert_pipeline();
++    const bool chain = g_gu2 >= 2 && pipeline;   // SwiGLU and down as dependents
+     int64_t gy = (v1 || grid_groups <= 0 || grid_groups > cap_groups) ? cap_groups : grid_groups;
+     if (chain && grid_groups <= 0 && g_dec_gy > 0 && gy > g_dec_gy) gy = g_dec_gy;
+     const dim3 ggu((unsigned) ((2 * L.n_ff + GU_ROWS - 1) / GU_ROWS), (unsigned) gy);
+@@ -3705,10 +3719,10 @@ void grouped_impl(const NativeExpertLayout& L, const unsigned long long* grp_ptr
+ #undef GU_MIX_CASE
+             default: basalt::log::error("basalt", "native_expert_grouped: gate %d / up %d", L.gu_type, L.up_type); std::exit(1);
+         }
+-    } else if (!v1 && !g_old_kernels && L.gu_type == 40 && cap_entries >= kStreamWide && cap_groups <= kNvMaxGroups &&
++    } else if (pipeline && L.gu_type == 40 && cap_entries >= kStreamWide && cap_groups <= kNvMaxGroups &&
+                L.n_embd == 2304 && L.n_ff % 16 == 0) {
+         launch_gu_stream<40, 2>(s, grp_ptr, grp_start, n_groups, ent_tok, X, L, gate, up);
+-    } else if (!v1 && !g_old_kernels && L.gu_type == 46 && cap_groups <= kNvMaxGroups && L.n_embd == 2304 && L.n_ff % 16 == 0) {
++    } else if (pipeline && L.gu_type == 46 && cap_groups <= kNvMaxGroups && L.n_embd == 2304 && L.n_ff % 16 == 0) {
+         gu_stream<46>(cap_entries, s, grp_ptr, grp_start, n_groups, ent_tok, X, L, gate, up);   // every row count: its bits
+     } else
+     switch (L.gu_type) {
+@@ -3762,9 +3776,9 @@ void grouped_impl(const NativeExpertLayout& L, const unsigned long long* grp_ptr
+     if (g_exp_phase == 1) return;
+     const int d_rows = (!g_old_kernels && L.n_ff == 640) ? (kDown40Type(L.d_type) ? 32 : (L.d_type == 42 ? 16 : 8)) : 8;
+     const dim3 gd((unsigned) ((L.n_embd + d_rows - 1) / d_rows), (unsigned) gy);
+-    if (!v1 && !g_old_kernels && L.d_type == 40 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 32 == 0) {
++    if (pipeline && L.d_type == 40 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 32 == 0) {
+         down_stream<40>(cap_entries, s, chain, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out);   // every row count: its bits
+-    } else if (!v1 && !g_old_kernels && L.d_type == 46 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 16 == 0) {
++    } else if (pipeline && L.d_type == 46 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 16 == 0) {
+         down_stream<46>(cap_entries, s, chain, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out);   // every row count: its bits
+     } else switch (L.d_type) {
+ #define DOWN_CASE(T) case T: launch_down<T>(gd, s, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out, chain); break;
+diff --git a/src/models/inkling2/adapter.cpp b/src/models/inkling2/adapter.cpp
+index 35c8f31f..3904f86b 100644
+--- a/src/models/inkling2/adapter.cpp
++++ b/src/models/inkling2/adapter.cpp
+@@ -33,7 +33,8 @@ public:
+         f.call_close = "<|end_message|>";
+         f.json_args = true;
+         f.sorted_args = true;   // the template writes a call's arguments with dictsort
+-        f.trigger_pattern = "<\\|message_model\\|>[^<]";
++        // A bare JSON marker must also trigger validation. The grammar rejects it unless the name came first.
++        f.trigger_pattern = "<\\|message_model\\|>[^<]|<\\|content_invoke_tool_json\\|>";
+         return f;
+     }
+     // A reply is a list of blocks, each opened by <|message_model|> and ended by <|end_message|>: thinking blocks
+diff --git a/src/models/inkling2/kernels/ops.cu b/src/models/inkling2/kernels/ops.cu
+index a1b4db49..e35a4ad4 100644
+--- a/src/models/inkling2/kernels/ops.cu
++++ b/src/models/inkling2/kernels/ops.cu
+@@ -584,16 +584,6 @@ __global__ void __launch_bounds__(kPrefetchThreads) expert_prefetch_kernel(const
+     if (acc == 0x9e3779b9u) *sink = acc;   // so the loads are not dropped as unused
+ }
+ 
+-__global__ void moe_combine_kernel(const float* __restrict__ out, const float* __restrict__ w, int k, float* __restrict__ y,
+-                                   const int32_t* __restrict__ ids) {
+-    const int r = blockIdx.y, c = blockIdx.x * blockDim.x + threadIdx.x;
+-    if (c >= kWidth) return;
+-    float acc = 0.f;
+-    for (int s = 0; s < k; ++s)
+-        if (!ids || ids[r * k + s] >= 0) acc = fmaf(w[r * k + s], out[((size_t) r * k + s) * kWidth + c], acc);
+-    y[(size_t) r * kWidth + c] = acc;
+-}
+-
+ __global__ void softcap_kernel(float* __restrict__ x, int n, int64_t ld, float cap) {
+     bk::pdl_wait();
+     bk::pdl_launch_dependents();
+@@ -994,12 +984,6 @@ void router_select_plan(const float* logits, const float* bias, int rows, int k,
+     check("router_select_plan");
+ }
+ 
+-void moe_combine(const float* out, const float* w, int rows, int k, float* y, void* stream, const int32_t* ids) {
+-    if (rows <= 0) return;
+-    moe_combine_kernel<<<dim3((kWidth + 255) / 256, (unsigned) rows), 256, 0, (cudaStream_t) stream>>>(out, w, k, y, ids);
+-    check("moe_combine");
+-}
+-
+ void softcap(float* x, int rows, int n, int64_t ld, float cap, void* stream) {
+     if (rows <= 0 || n <= 0 || cap <= 0.f) return;
+     bk::launch_pdl(softcap_kernel, dim3(256, (unsigned) rows), dim3(256), 0, (cudaStream_t) stream, x, n, ld, cap);
+diff --git a/src/models/inkling2/kernels/prompt_ops.cu b/src/models/inkling2/kernels/prompt_ops.cu
+index 8373b324..9aa05387 100644
+--- a/src/models/inkling2/kernels/prompt_ops.cu
++++ b/src/models/inkling2/kernels/prompt_ops.cu
+@@ -58,6 +58,24 @@ void remap_ids(int32_t* ids, int n, const int32_t* map, void* stream) {
+     check("remap_ids");
+ }
+ 
++namespace {
++__global__ void moe_combine_kernel(const float* __restrict__ out, const float* __restrict__ w, int k, float* __restrict__ y,
++                                   const int32_t* __restrict__ ids) {
++    const int r = blockIdx.y, c = blockIdx.x * blockDim.x + threadIdx.x;
++    if (c >= kWidth) return;
++    float acc = 0.f;
++    for (int s = 0; s < k; ++s)
++        if (!ids || ids[r * k + s] >= 0) acc = fmaf(w[r * k + s], out[((size_t) r * k + s) * kWidth + c], acc);
++    y[(size_t) r * kWidth + c] = acc;
++}
++}  // namespace
++
++void moe_combine(const float* out, const float* w, int rows, int k, float* y, void* stream, const int32_t* ids) {
++    if (rows <= 0) return;
++    moe_combine_kernel<<<dim3((kWidth + 255) / 256, (unsigned) rows), 256, 0, (cudaStream_t) stream>>>(out, w, k, y, ids);
++    check("moe_combine");
++}
++
+ void stage_to_ring(const void* k_stage, const void* v_stage, int64_t stage_cap, void* k_ring, void* v_ring, int64_t ring_cap,
+                    int64_t pos0, int rows, int keep, int row_bytes, void* stream) {
+     const int64_t end = pos0 + rows, first = end - keep > pos0 ? end - keep : pos0;
+diff --git a/src/models/inkling2/kernels/prompt_parity.cpp b/src/models/inkling2/kernels/prompt_parity.cpp
+index db1ae75d..b4f96df2 100644
+--- a/src/models/inkling2/kernels/prompt_parity.cpp
++++ b/src/models/inkling2/kernels/prompt_parity.cpp
+@@ -769,8 +769,8 @@ struct Experts {
+     }
+ };
+ 
+-void test_experts(int type) {
+-    const int NE = 128, K = 8, F = 1152, R = 256, P = R * K;
++void test_experts(int type, bool peer_smoke = false) {
++    const int NE = peer_smoke ? 8 : 128, K = peer_smoke ? 4 : 8, F = 1152, R = peer_smoke ? 128 : 256, P = R * K;
+     Experts ex;
+     ex.make(type, NE, F);
+     std::vector<int32_t> ids((size_t) P);
+@@ -899,7 +899,7 @@ void test_experts(int type) {
+     std::printf("%-44s %s\n", "  rows 0..99 as a chunk of their own", same ? "bitwise" : "differ (MMQ's split of K follows the chunk)");
+     if (!same) report("    the difference", g2, std::vector<float>(got.begin(), got.begin() + 100 * E), 1e-5);
+     // timing at a 2,048-row chunk's shape: 16,384 pairs over the 128 experts
+-    {
++    if (!peer_smoke) {
+         const int RR = 2048, PP = RR * K;
+         std::vector<int32_t> big((size_t) PP);
+         for (int r = 0; r < RR; ++r) {
+@@ -1484,8 +1484,10 @@ void test_dense() {
+ 
+ int main(int argc, char** argv) {
+     bool attn_only = false;
++    bool nvfp4_peer_only = false;
+     for (int i = 1; i < argc; ++i)
+         if (std::string(argv[i]) == "--attention-only") attn_only = true;
++        else if (std::string(argv[i]) == "--nvfp4-peer-only") nvfp4_peer_only = true;
+         else if (std::string(argv[i]) == "--no-bench") g_no_bench = true;
+     int n = 0;
+     if (cudaGetDeviceCount(&n) != cudaSuccess || n == 0) {
+@@ -1493,6 +1495,28 @@ int main(int argc, char** argv) {
+         return 77;
+     }
+     cudaStreamCreate(&S);
++    if (nvfp4_peer_only) {
++        std::setvbuf(stdout, nullptr, _IONBF, 0);
++        try {
++            int32_t* ids = dev(std::vector<int32_t>{2, 0, 1, 2});
++            int32_t* map = dev(std::vector<int32_t>{1, -1, 0});
++            remap_ids(ids, 4, map, S);
++            const auto mapped = host(ids, 4);
++            cudaFree(map);
++            cudaFree(ids);
++            if (mapped != std::vector<int32_t>{0, 1, -1, 0}) {
++                std::fprintf(stderr, "inkling2 peer: incorrect expert slot remap\n");
++                return 1;
++            }
++            std::puts("inkling2 peer: expert slot remap passed");
++            test_experts(40, true);
++        } catch (const std::exception& e) {
++            std::fprintf(stderr, "inkling2 peer: %s\n", e.what());
++            return 1;
++        }
++        std::printf("inkling2_prompt_parity (NVFP4 peer): %d failures\n", failures);
++        return failures ? 1 : 0;
++    }
+     if (attn_only) {
+         test_attention_prompt();
+         std::printf("inkling2_prompt_parity (attention): %d failures\n", failures);
+diff --git a/src/models/inkling2/prompt.cpp b/src/models/inkling2/prompt.cpp
+index c1ee1fd3..09a84181 100644
+--- a/src/models/inkling2/prompt.cpp
++++ b/src/models/inkling2/prompt.cpp
+@@ -147,6 +147,7 @@ void carve(Carve& c, Bufs& b, const Geometry& g, int chunk, bool has_tap = false
+ // One card's side of the prompt path: its chunk buffers, products and stream (the first card's: the reading session's).
+ struct Lane {
+     int device = 0;
++    bool block_scaled_tensor_cores = false;
+     Bufs b;
+     void* mem = nullptr;
+     mmq::Context mmq;
+@@ -355,6 +356,12 @@ public:
+ 
+     // The current card's chunk buffers and products.
+     bool init_lane(std::string& err) {
++        int major = 0;
++        if (cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, lane().device) != cudaSuccess) {
++            err = "cannot read the prompt card's compute capability";
++            return false;
++        }
++        lane().block_scaled_tensor_cores = major >= 12;
+         const bool has_tap = cur_ == 0 && m_.dspark() != nullptr;
+         Carve c;
+         carve(c, b(), g_, chunk_, has_tap);
+@@ -396,7 +403,8 @@ public:
+         for (int l = 0; l < g_.n_layers; ++l) {
+             const LayerWeights& w = m_.layer(l);
+             if (!lane_runs(l)) continue;
+-            if (w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) continue;
++            if (lane().block_scaled_tensor_cores &&
++                w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) continue;
+             if (!ready(w.gu_type, 2 * (int64_t) F) || !ready(w.d_type, E)) {
+                 (void) cudaStreamSynchronize(strm());
+                 return false;
+@@ -868,10 +876,10 @@ private:
+     bool local_experts(const LayerWeights& w, int n, int rows) {
+         const int E = g_.n_embd, F = g_.n_ff_exp, k = g_.n_used, pairs = rows * k;
+         bk::moe_sort(b().ids, rows, k, n, b().sort_scr, b().bounds, b().tok, b().dst, b().exp, strm());
+-        if (w.gu_type == kTypeNvfp4 && w.d_type == kTypeNvfp4 && fp4_shape()) {
++        if (lane().block_scaled_tensor_cores && w.gu_type == kTypeNvfp4 && w.d_type == kTypeNvfp4 && fp4_shape()) {
+             return experts_fp4(w, n, rows);
+         }
+-        if (w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) {
++        if (lane().block_scaled_tensor_cores && w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) {
+             return experts_mxfp8(w, n, rows);
+         }
+         mmq::quantize(b().nrm, b().tok, b().xq, w.gu_type, E, E, pairs, strm());
+diff --git a/src/program/grammar/guard.cpp b/src/program/grammar/guard.cpp
+index aca1a4f0..449df0f6 100644
+--- a/src/program/grammar/guard.cpp
++++ b/src/program/grammar/guard.cpp
+@@ -211,7 +211,7 @@ bool Guard::feed(int32_t token) {
+         }
+     }
+     auto accept_ok = [&]() {
+-        if (ban_think_) after_header_ = next_after;
++        after_header_ = next_after;
+         return true;
+     };
+     if (thinking_) {
+@@ -291,7 +291,8 @@ int Guard::scan(const int32_t* out, int rows, int first) {
+ 
+ bool Guard::mask_bias(const std::vector<float>& user_bias, bool use_cache, std::vector<float>& bias) {
+     const size_t n = pv_.vocab->size();
+-    if (!ban_think_ && !blocks_) {
++    const bool choose_block = after_header_ && !call_names_.empty() && !st_.active();
++    if (!ban_think_ && !blocks_ && !choose_block) {
+         const uint8_t* m = st_.fill_mask_view(*pv_.vocab, mask_, use_cache);
+         bias.resize(n);
+         bool any = false;
+@@ -314,16 +315,17 @@ bool Guard::mask_bias(const std::vector<float>& user_bias, bool use_cache, std::
+         return any;
+     }
+     const auto allow = [&](int32_t t) { if (t >= 0 && (size_t) t < n) mask_[(size_t) t] = 1; };
+-    if (ban_think_) {
++    if (choose_block) {
++        build_first_mask();
++        mask_ = first_mask_;
++        if (!must_call_) allow(pv_.answer_open);
++        if (!ban_think_ && allow_think_) allow(pv_.think_open);
++    } else if (ban_think_) {
+         if (has_grammar_) st_.fill_mask(*pv_.vocab, mask_, use_cache);
+         else mask_.assign(n, (uint8_t) 1);
+-        if (after_header_ && (text_only_ || !call_names_.empty()) && !(has_grammar_ && st_.active())) {
++        if (after_header_ && text_only_ && !(has_grammar_ && st_.active())) {
+             mask_.assign(n, (uint8_t) 0);
+             if (!must_call_) allow(pv_.answer_open);
+-            if (!text_only_) {
+-                build_first_mask();
+-                for (size_t i = 0; i < n; ++i) if (first_mask_[i]) mask_[i] = 1;
+-            }
+         }
+         if (pv_.think_open >= 0 && (size_t) pv_.think_open < n) mask_[(size_t) pv_.think_open] = 0;
+     } else if (blocks_ && thinking_) {
+diff --git a/tests/core/peer_reassign_test.cpp b/tests/core/peer_reassign_test.cpp
+index c87517f6..7af17a9e 100644
+--- a/tests/core/peer_reassign_test.cpp
++++ b/tests/core/peer_reassign_test.cpp
+@@ -2,12 +2,15 @@
+ #include "basalt/core/peer_experts.hpp"
+ #include "basalt/ggml/ggml.h"
+ #include "basalt/kernels/cpu/expert_layout.hpp"
++#include "basalt/kernels/native_mmvq.hpp"
+ 
+ #include <cuda_runtime.h>
+ 
+ #include <algorithm>
+ #include <chrono>
++#include <cmath>
+ #include <cstdio>
++#include <cstring>
+ #include <filesystem>
+ #include <fstream>
+ #include <stdexcept>
+@@ -16,12 +19,84 @@
+ 
+ namespace {
+ using namespace basalt::core;
++namespace kernels = basalt::kernels;
+ constexpr int dim = 256, layers = 2, experts = 5;
+ 
+ void check(bool ok, const std::string& error) {
+     if (!ok) throw std::runtime_error(error);
+ }
+ 
++void test_staged_nvfp4() {
++    constexpr int width = 2304, ff = 1152, resident = 4, routes = 8, max_rows = 16;
++    constexpr float sentinel = -123.0f;
++    const auto type = GGML_TYPE_NVFP4;
++    const auto* traits = ggml_get_type_traits(type);
++    auto layout = kernels::native_expert_layout(type, type, width, ff);
++    layout.gate_softcap = 4.0f;
++    layout.up_softcap = 25.0f;
++    std::string err;
++    PeerExperts peer;
++    check(peer.open_plain(1, 1, resident, width, ff, nullptr, err), err);
++    std::vector<int64_t> slots(resident, (int64_t) layout.bytes);
++    slots.push_back(8192);   // read-past guard at the end of the expert slab
++    check(peer.open_slots(slots, err), err);
++    std::vector<std::vector<uint8_t>> blobs(resident, std::vector<uint8_t>(layout.bytes));
++    std::vector<float> gate_sum(resident), up_sum(resident), down_sum(resident);
++    constexpr float tail[] = {0.8f, 1.2f, 0.9f, 0.0f};
++    for (int e = 0; e < resident; ++e) {
++        auto fill = [&](size_t offset, size_t stride, int cols, int rows, float value) {
++            std::vector<float> data((size_t) cols, value), dequant((size_t) cols);
++            uint8_t* base = blobs[e].data() + offset;
++            traits->from_float_ref(data.data(), base, cols);
++            traits->to_float(base, dequant.data(), cols);
++            for (int row = 1; row < rows; ++row) std::memcpy(base + row * stride, base, stride);
++            float sum = 0;
++            for (float v : dequant) sum += v;
++            return sum;
++        };
++        gate_sum[e] = fill(0, layout.gu_row, width, ff, 0.001f * (e + 1));
++        up_sum[e] = fill(layout.up_off, layout.up_row, width, ff, 0.0015f);
++        down_sum[e] = fill(layout.down_off, layout.d_row, ff, width, 0.002f);
++        std::memcpy(blobs[e].data() + layout.bytes - sizeof(tail), tail, sizeof(tail));
++        peer.admit(0, e, e);
++        peer.slot_in(e, blobs[e].data(), 0, layout.bytes);
++    }
++    check(peer.read_wait(err), err);
++    std::vector<int32_t> ids(max_rows * routes), kind(ids.size());
++    std::vector<float> input(max_rows * width), result((max_rows * routes + 2) * width);
++    for (int i = 0; i < 256; ++i) {
++        const int rows = 1 + i % max_rows;
++        for (int row = 0; row < rows; ++row)
++            std::fill_n(input.data() + row * width, width, (row % 4 + 1) * 0.25f);
++        for (int pair = 0; pair < rows * routes; ++pair) {
++            kind[pair] = (pair + i) % 3 == 0 ? 0 : 2;
++            ids[pair] = kind[pair] == 2 ? (pair / 3 + i) % resident : -1;
++        }
++        std::fill(result.begin(), result.end(), sentinel);
++        float* output = result.data() + width;
++        check(peer.launch_layout(0, layout, input.data(), ids.data(), rows, routes, kind.data(), err, output), err);
++        check(peer.finish(output, err), err);
++        for (int pair = 0; pair < rows * routes; ++pair) {
++            float want = sentinel;
++            if (kind[pair] == 2) {
++                const int e = ids[pair];
++                const float v = input[(pair / routes) * width];
++                const float gate = gate_sum[e] * v * tail[0], up = up_sum[e] * v * tail[1];
++                want = 4 * std::tanh(gate / 4) * 25 * std::tanh(up / 25) * down_sum[e] * tail[2] /
++                       (1 + std::exp(-gate));
++            }
++            const float tolerance = kind[pair] == 2 ? std::abs(want) * 0.025f + 1e-5f : 0;
++            for (int col = 0; col < width; ++col)
++                check(std::abs(output[pair * width + col] - want) <= tolerance, "incorrect staged NVFP4 result");
++        }
++        check(result[width - 1] == sentinel && output[rows * routes * width] == sentinel, "result overwrote an adjacent row");
++    }
++    const int32_t bad_id = resident, selected = 2;
++    check(!peer.launch_layout(0, layout, input.data(), &bad_id, 1, 1, &selected, err, result.data()),
++          "out-of-range routed expert was accepted");
++    std::puts("staged NVFP4 peer: 256 sparse shares, 1-16 rows, PASS");
++}
++
+ struct FixtureFile {
+     std::filesystem::path path = std::filesystem::temp_directory_path() /
+         ("basalt-peer-reassign-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+@@ -123,6 +198,7 @@ void run(const FixtureFile& file, size_t bytes, bool exclusive) {
+ int main() {
+     int n = 0;
+     if (cudaGetDeviceCount(&n) != cudaSuccess || n < 2) return 77;
++    test_staged_nvfp4();
+     try {
+         using namespace basalt::kernels::cpu;
+         NativeFmt fmt;

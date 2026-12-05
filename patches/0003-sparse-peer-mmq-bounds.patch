@@ -1,0 +1,341 @@
+diff --git a/include/basalt/prefill/moe_mmq.hpp b/include/basalt/prefill/moe_mmq.hpp
+index 5c0544b9..c52d3850 100644
+--- a/include/basalt/prefill/moe_mmq.hpp
++++ b/include/basalt/prefill/moe_mmq.hpp
+@@ -35,9 +35,9 @@ size_t q8_bytes(int64_t rows, int64_t cols);
+ int64_t q8_blocks(int64_t cols);
+ 
+ /// q8_1 activations for MMQ against weights of `ggml_type`: row i of the output is row ids[i] of x (or row i when
+-/// ids is null); `x` has `ld` floats per row.
++/// ids is null); `x` has `ld` floats per row. `valid_rows`, when given, is a device pointer to the number of sorted rows.
+ void quantize(const float* x, const int32_t* ids, void* xq, int ggml_type, int64_t cols, int64_t ld, int64_t rows,
+-              void* stream);
++              void* stream, const int32_t* valid_rows = nullptr);
+ 
+ /// Rows ids[0..rows) of `xq` (`src_rows` rows quantized for MMQ, `cols` values each) into `dst` as `rows` rows: the same
+ /// bytes `quantize` writes when given those ids.
+@@ -134,6 +134,7 @@ struct SwigluForm {
+     float gate_softcap = 0.0f, up_softcap = 0.0f;
+     const int32_t* row_expert = nullptr;
+     size_t tail_stride = 0;
++    const int32_t* valid_rows = nullptr;  ///< device count for a compacted expert plan
+ };
+ void swiglu(const float* gu, float* h, int64_t rows, int64_t n_ff, bool interleaved, void* stream,
+             const float* tail = nullptr, const int32_t* bounds = nullptr, int n = 0, const SwigluForm& form = {});
+diff --git a/src/models/inkling2/kernels/prompt_parity.cpp b/src/models/inkling2/kernels/prompt_parity.cpp
+index b4f96df2..a4721d8e 100644
+--- a/src/models/inkling2/kernels/prompt_parity.cpp
++++ b/src/models/inkling2/kernels/prompt_parity.cpp
+@@ -33,6 +33,7 @@
+ #include <functional>
+ #include <numeric>
+ #include <random>
++#include <stdexcept>
+ #include <vector>
+ 
+ using namespace basalt::models::inkling2;
+@@ -75,6 +76,10 @@ template <class T> T* zeros(size_t n) {
+ void report(const char* what, const std::vector<float>& got, const std::vector<double>& ref, double tol) {
+     double max_abs = 0, max_ref = 0;
+     for (size_t i = 0; i < got.size(); ++i) {
++        if (!std::isfinite(got[i]) || !std::isfinite(ref[i])) {
++            max_abs = INFINITY;
++            break;
++        }
+         max_abs = std::max(max_abs, std::fabs(got[i] - ref[i]));
+         max_ref = std::max(max_ref, std::fabs(ref[i]));
+     }
+@@ -732,13 +737,12 @@ struct Experts {
+     std::vector<uint8_t> blobs;
+     std::vector<std::vector<float>> wg, wu, wd;
+     std::vector<float> tail;   // [n][4]
+-    void make(int type, int n, int F) {
++    void make(int type, int n, int F, bool peer = false) {
+         const auto* tr = ggml_get_type_traits((ggml_type) type);
+         L = bk::native_expert_layout(type, type, E, F);
+         L.gate_softcap = 4.f;
+         L.up_softcap = 25.f;
+-        const size_t unit = type == 40 ? 144 : 272;
+-        stride = (L.bytes + unit - 1) / unit * unit;
++        stride = bk::native_expert_stride(type, L.bytes, peer ? 256 : 16);
+         blobs.assign((size_t) n * stride, 0);
+         wg.resize(n);
+         wu.resize(n);
+@@ -772,7 +776,7 @@ struct Experts {
+ void test_experts(int type, bool peer_smoke = false) {
+     const int NE = peer_smoke ? 8 : 128, K = peer_smoke ? 4 : 8, F = 1152, R = peer_smoke ? 128 : 256, P = R * K;
+     Experts ex;
+-    ex.make(type, NE, F);
++    ex.make(type, NE, F, peer_smoke);
+     std::vector<int32_t> ids((size_t) P);
+     std::vector<int> perm(NE);
+     std::iota(perm.begin(), perm.end(), 0);
+@@ -793,10 +797,11 @@ void test_experts(int type, bool peer_smoke = false) {
+     mmq::load(type, 2 * F);
+     mmq::load(type, E);
+     mmq::Context ctx;
+-    const auto prompt = [&](int rows, const int32_t* ids_r, const float* x_r, const float* w_r, float* y_r) {
++    const auto prompt = [&](int rows, const int32_t* ids_r, const float* x_r, const float* w_r, float* y_r, bool sparse = false) {
+         const int pairs = rows * K;
+         bk::moe_sort(ids_r, rows, K, NE, scr, bounds, tok, dst, rexp, S);
+-        mmq::quantize(x_r, tok, xq, type, E, E, pairs, S);
++        const int32_t* valid = sparse ? bounds + NE : nullptr;
++        mmq::quantize(x_r, tok, xq, type, E, E, pairs, S, valid);
+         mmq::Product p;
+         p.w = blobs;
+         p.type = type;
+@@ -818,8 +823,9 @@ void test_experts(int type, bool peer_smoke = false) {
+         form.up_softcap = 25.f;
+         form.row_expert = rexp;
+         form.tail_stride = ex.stride;   // the tails read in the blobs, as the engine reads them
++        form.valid_rows = valid;
+         mmq::swiglu(gu, h, pairs, F, false, S, type == 40 ? (const float*) (blobs + ex.L.bytes - 16) : nullptr, nullptr, 0, form);
+-        mmq::quantize(h, nullptr, xq, type, F, F, pairs, S);
++        mmq::quantize(h, nullptr, xq, type, F, F, pairs, S, valid);
+         mmq::Product d = p;
+         d.w = blobs + ex.L.down_off;
+         d.w_rows = E;
+@@ -828,10 +834,26 @@ void test_experts(int type, bool peer_smoke = false) {
+         d.dst = gu;
+         d.ld_dst = E;
+         ctx.run(d, S);
+-        moe_combine(gu, w_r, rows, K, y_r, S);
++        moe_combine(gu, w_r, rows, K, y_r, S, ids_r);
+     };
+     prompt(R, dids, dx, dw, y);
+     const std::vector<float> got = host(y, (size_t) R * E);
++    if (peer_smoke) {
++        std::vector<float> sum(got.size(), 0.f);
++        for (int share = 0; share < 2; ++share) {
++            std::vector<int32_t> masked = ids;
++            for (int32_t& e : masked) if (e % 2 != share) e = -1;
++            int32_t* masked_ids = dev(masked);
++            if (cudaMemsetAsync(tok, 0x7f, (size_t) P * sizeof(*tok), S) != cudaSuccess ||
++                cudaMemsetAsync(rexp, 0x7f, (size_t) P * sizeof(*rexp), S) != cudaSuccess)
++                throw std::runtime_error("cannot initialize unused MMQ indices");
++            prompt(R, masked_ids, dx, dw, y, true);
++            const auto part = host(y, got.size());
++            for (size_t i = 0; i < sum.size(); ++i) sum[i] += part[i];
++            cudaFree(masked_ids);
++        }
++        report("  two sparse MMQ shares vs dense MMQ", sum, got, 1e-5);
++    }
+     // the decode path, 8 rows a window: moe_plan, native_expert_grouped, moe_combine
+     std::vector<float> dec;
+     {
+diff --git a/src/models/inkling2/prompt.cpp b/src/models/inkling2/prompt.cpp
+index 09a84181..f4236e71 100644
+--- a/src/models/inkling2/prompt.cpp
++++ b/src/models/inkling2/prompt.cpp
+@@ -571,7 +571,7 @@ private:
+     // (core::gpu_left_running).
+     bool drain() noexcept {
+         bool out = true;
+-        for (int i = m_.cards() - 1; i >= 0; --i) {
++        for (int i = lanes() - 1; i >= 0; --i) {
+             Lane& k = lane_[i];
+             if (cudaSetDevice(k.device) != cudaSuccess) {
+                 out = false;
+@@ -817,6 +817,7 @@ private:
+         bk::router_select(b().rlog, w.router_bias, rows, ra, b().ids, b().rw, strm());
+         const bool peer = m_.peer_runs(l);
+         const int on_peer = peer ? peer_send(w, l, rows) : 0;   // the second card's rows run beside the main card's
++        if (on_peer < 0) return false;
+         if (w.slot_map) {   // a layer with experts in RAM (spill.hpp): its pairs by slot (the second card's left out), its RAM experts copied into the staging
+             remap_ids(b().ids, pairs, peer ? w.slot_map : w.slot_full, strm());
+             if (!ahead_) {   // else the copy stream stages it (stage_ahead) and the first product waits (staged_ready)
+@@ -828,47 +829,45 @@ private:
+             }
+         }
+         if (!local_experts(w, g_.n_expert, rows)) return false;
+-        if (on_peer > 0) peer_join(on_peer);
+-        return true;
++        return on_peer == 0 || peer_join(on_peer);
+     }
+ 
+     // The rows with a choice on the second card, their normed rows, choices and weights to it (the main card's kernel writes them
+     // to page-locked memory), which runs its experts' pairs over the same kernels into its own partial sums (the choices it has
+     // no expert for are left out) and sends them back (peer_join). The rows are counted first: the plan is one small launch and
+-    // the host waits for it. Returns the rows sent.
++    // the host waits for it. Returns the rows sent, or -1 on failure.
+     int peer_send(const LayerWeights& w, int l, int rows) {
+         const int k = g_.n_used;
+         const Lane& m = lane_[0];
+         peer_rows_plan(b().ids, rows, k, w.slot_map, row_ix_, px_cnt_, strm());
+-        cudaStreamSynchronize(strm());
++        if (!ok(cudaStreamSynchronize(strm()))) return -1;
+         const int n = *static_cast<volatile int32_t*>(px_cnt_);
+         if (n == 0) return 0;
+         peer_rows_gather(b().nrm, b().ids, b().rw, k, row_ix_, n, px_nrm_, px_ids_, px_rw_, strm());
+-        cudaEventRecord(m.hand, strm());
++        if (!ok(cudaEventRecord(m.hand, strm()))) return -1;
+         const size_t pairs = (size_t) n * k;
+         cur_ = 1;
+-        cudaSetDevice(lane().device);
+-        cudaStreamWaitEvent(strm(), m.hand, 0);
+-        cudaMemcpyAsync(b().nrm, px_nrm_, (size_t) n * g_.n_embd * 4, cudaMemcpyHostToDevice, strm());
+-        cudaMemcpyAsync(b().ids, px_ids_, pairs * 4, cudaMemcpyHostToDevice, strm());
+-        cudaMemcpyAsync(b().rw, px_rw_, pairs * 4, cudaMemcpyHostToDevice, strm());
++        if (!ok(cudaSetDevice(lane().device)) || !ok(cudaStreamWaitEvent(strm(), m.hand, 0)) ||
++            !ok(cudaMemcpyAsync(b().nrm, px_nrm_, (size_t) n * g_.n_embd * 4, cudaMemcpyHostToDevice, strm())) ||
++            !ok(cudaMemcpyAsync(b().ids, px_ids_, pairs * 4, cudaMemcpyHostToDevice, strm())) ||
++            !ok(cudaMemcpyAsync(b().rw, px_rw_, pairs * 4, cudaMemcpyHostToDevice, strm()))) return -1;
+         LayerWeights pw = w;   // the layer's experts on this card: its own run of blobs, no staging
+         pw.experts = m_.peer_base(l);
+         pw.expert_stride = m_.peer_stride(l);
+         pw.slot_map = nullptr;
+         pw.n_spill = 0;
+         remap_ids(b().ids, pairs, m_.peer_map(l), strm());
+-        local_experts(pw, m_.peer_n(l), n);   // no staging on this card (slot_map null): always true
+-        cudaMemcpyAsync(px_out_, b().moe, (size_t) n * g_.n_embd * 4, cudaMemcpyDeviceToHost, strm());
+-        cudaEventRecord(lane().hand, strm());
++        if (!local_experts(pw, m_.peer_n(l), n) ||
++            !ok(cudaMemcpyAsync(px_out_, b().moe, (size_t) n * g_.n_embd * 4, cudaMemcpyDeviceToHost, strm())) ||
++            !ok(cudaEventRecord(lane().hand, strm()))) return -1;
+         cur_ = 0;
+-        cudaSetDevice(lane().device);
+-        return n;
++        return ok(cudaSetDevice(lane().device)) ? n : -1;
+     }
+-    void peer_join(int n) {
+-        cudaStreamWaitEvent(strm(), lane_[1].hand, 0);
+-        cudaMemcpyAsync(b().gu, px_out_, (size_t) n * g_.n_embd * 4, cudaMemcpyHostToDevice, strm());   // gu is spent
++    bool peer_join(int n) {
++        if (!ok(cudaStreamWaitEvent(strm(), lane_[1].hand, 0)) ||
++            !ok(cudaMemcpyAsync(b().gu, px_out_, (size_t) n * g_.n_embd * 4, cudaMemcpyHostToDevice, strm()))) return false;
+         peer_rows_add(b().gu, row_ix_, n, b().moe, strm());
++        return true;
+     }
+ 
+     // The pairs of b().ids (expert slots 0..n-1, or -1 for a pair another card computes) over the experts of `w`, combined into moe.
+@@ -882,7 +881,9 @@ private:
+         if (lane().block_scaled_tensor_cores && w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) {
+             return experts_mxfp8(w, n, rows);
+         }
+-        mmq::quantize(b().nrm, b().tok, b().xq, w.gu_type, E, E, pairs, strm());
++        // In peer mode the plan omits experts on the other card, leaving the suffix of tok and exp unwritten.
++        const int32_t* valid_rows = m_.peer_device() >= 0 && (w.slot_map || cur_ == 1) ? b().bounds + n : nullptr;
++        mmq::quantize(b().nrm, b().tok, b().xq, w.gu_type, E, E, pairs, strm(), valid_rows);
+         mmq::Product p;
+         p.w = w.experts;
+         p.type = w.gu_type;
+@@ -907,10 +908,11 @@ private:
+         form.up_softcap = g_.up_softcap;
+         form.row_expert = b().exp;
+         form.tail_stride = w.expert_stride;
++        form.valid_rows = valid_rows;
+         const bool nvfp4 = w.gu_type == kTypeNvfp4;
+         mmq::swiglu(b().gu, b().h, pairs, F, false, strm(), nvfp4 ? (const float*) (w.experts + L.bytes - 16) : nullptr, nullptr, 0,
+                     form);
+-        mmq::quantize(b().h, nullptr, b().xq, w.d_type, F, F, pairs, strm());
++        mmq::quantize(b().h, nullptr, b().xq, w.d_type, F, F, pairs, strm(), valid_rows);
+         mmq::Product d = p;
+         d.w = w.experts + L.down_off;
+         d.type = w.d_type;
+diff --git a/src/prefill/mmq/quantize.cu b/src/prefill/mmq/quantize.cu
+index 639d6269..9f87d5d7 100644
+--- a/src/prefill/mmq/quantize.cu
++++ b/src/prefill/mmq/quantize.cu
+@@ -19,7 +19,7 @@ template <mmq_q8_1_ds_layout ds_layout>
+ static __global__ void quantize_mmq_q8_1(
+         const float * __restrict__ x, const int32_t * __restrict__ ids, void * __restrict__ vy,
+         const int64_t ne00, const int64_t s01, const int64_t s02, const int64_t s03,
+-        const int64_t ne0, const int ne1, const int ne2) {
++        const int64_t ne0, const int ne1, const int ne2, const int32_t * __restrict__ valid_rows) {
+ 
+     constexpr int vals_per_scale = ds_layout == MMQ_Q8_1_DS_LAYOUT_D2S6 ? 64 : 32;
+     constexpr int vals_per_sum   = ds_layout == MMQ_Q8_1_DS_LAYOUT_D2S6 ? 16 : 32;
+@@ -32,6 +32,7 @@ static __global__ void quantize_mmq_q8_1(
+ 
+     const int64_t i00 = i0;
+     ggml_cuda_pdl_sync();
++    if (valid_rows && blockIdx.x >= static_cast<unsigned>(*valid_rows)) return;
+ 
+     const int64_t i2  = blockIdx.z % ne2;
+     const int64_t i3  = blockIdx.z / ne2;
+@@ -111,7 +112,7 @@ static __global__ void quantize_mmq_q8_1(
+ void quantize_mmq_q8_1_cuda(
+         const float * x, const int32_t * ids, void * vy, const ggml_type type_x,
+         const int64_t ne00, const int64_t s01, const int64_t s02, const int64_t s03,
+-        const int64_t ne0, const int64_t ne1, const int64_t ne2, const int64_t ne3, cudaStream_t stream) {
++        const int64_t ne0, const int64_t ne1, const int64_t ne2, const int64_t ne3, cudaStream_t stream, const int32_t * valid_rows) {
+     GGML_ASSERT(ne00 % 4 == 0);
+     GGML_ASSERT(ne0 % QK8_1_MMQ == 0);
+ 
+@@ -122,15 +123,15 @@ void quantize_mmq_q8_1_cuda(
+     switch (mmq_get_q8_1_ds_layout(type_x)) {
+         case MMQ_Q8_1_DS_LAYOUT_D4:
+             quantize_mmq_q8_1<MMQ_Q8_1_DS_LAYOUT_D4><<<num_blocks, block_size, 0, stream>>>(
+-                x, ids, vy, ne00, s01, s02, s03, ne0, ne1, ne2);
++                x, ids, vy, ne00, s01, s02, s03, ne0, ne1, ne2, valid_rows);
+             break;
+         case MMQ_Q8_1_DS_LAYOUT_DS4:
+             quantize_mmq_q8_1<MMQ_Q8_1_DS_LAYOUT_DS4><<<num_blocks, block_size, 0, stream>>>(
+-                x, ids, vy, ne00, s01, s02, s03, ne0, ne1, ne2);
++                x, ids, vy, ne00, s01, s02, s03, ne0, ne1, ne2, valid_rows);
+             break;
+         case MMQ_Q8_1_DS_LAYOUT_D2S6:
+             quantize_mmq_q8_1<MMQ_Q8_1_DS_LAYOUT_D2S6><<<num_blocks, block_size, 0, stream>>>(
+-                x, ids, vy, ne00, s01, s02, s03, ne0, ne1, ne2);
++                x, ids, vy, ne00, s01, s02, s03, ne0, ne1, ne2, valid_rows);
+             break;
+     }
+ }
+diff --git a/src/prefill/mmq/quantize.cuh b/src/prefill/mmq/quantize.cuh
+index 0e6d0882..90b1c359 100644
+--- a/src/prefill/mmq/quantize.cuh
++++ b/src/prefill/mmq/quantize.cuh
+@@ -17,7 +17,7 @@ static_assert(MATRIX_ROW_PADDING % (4*CUDA_QUANTIZE_BLOCK_SIZE_MMQ) == 0, "Risk
+ void quantize_mmq_q8_1_cuda(
+         const float * x, const int32_t * ids, void * vy, ggml_type type_x,
+         int64_t ne00, int64_t s01, int64_t s02, int64_t s03,
+-        int64_t ne0, int64_t ne1, int64_t ne2, int64_t ne3, cudaStream_t stream);
++        int64_t ne0, int64_t ne1, int64_t ne2, int64_t ne3, cudaStream_t stream, const int32_t * valid_rows);
+ 
+ // Fused clamped SwiGLU + block_q8_1_mmq quantization (requires ne00 % 4 == 0): if up == nullptr, gate is split
+ // [r][2*ne00] (gate then up); otherwise gate and up are separate [r][ne00] matrices. Optional per-expert NVFP4 scale
+diff --git a/src/prefill/moe_mmq.cu b/src/prefill/moe_mmq.cu
+index 6b7da19b..db8dcdbe 100644
+--- a/src/prefill/moe_mmq.cu
++++ b/src/prefill/moe_mmq.cu
+@@ -95,10 +95,12 @@ __global__ void q2_kernel(const uint8_t* __restrict__ blob, uint16_t* __restrict
+ template <bool CAP>
+ __global__ void swiglu_kernel(const float* __restrict__ gu, float* __restrict__ h, int64_t rows, int64_t n_ff,
+                               bool interleaved, const float4* __restrict__ tail, const int32_t* __restrict__ bounds, int n,
+-                              float cg, float cu, const int32_t* __restrict__ row_expert, size_t tail_stride) {
++                              float cg, float cu, const int32_t* __restrict__ row_expert, size_t tail_stride,
++                              const int32_t* __restrict__ valid_rows) {
+     const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+     if (i >= rows * n_ff) return;
+     const int64_t r = i / n_ff, k = i % n_ff;
++    if (valid_rows && r >= *valid_rows) return;
+     const float* row = gu + r * 2 * n_ff;
+     float g = interleaved ? row[2 * k] : row[k], u = interleaved ? row[2 * k + 1] : row[n_ff + k];
+     if (tail == nullptr) {
+@@ -255,10 +257,11 @@ size_t q8_bytes(int64_t rows, int64_t cols) {
+ 
+ int64_t q8_blocks(int64_t cols) { return pad512(cols) / (4 * QK8_1); }
+ 
+-void quantize(const float* x, const int32_t* ids, void* xq, int t, int64_t cols, int64_t ld, int64_t rows, void* stream) {
++void quantize(const float* x, const int32_t* ids, void* xq, int t, int64_t cols, int64_t ld, int64_t rows, void* stream,
++              const int32_t* valid_rows) {
+     if (rows <= 0) return;
+     quantize_mmq_q8_1_cuda(x, ids, xq, (ggml_type) t, cols, ld, rows * ld, rows * ld, pad512(cols), rows, 1, 1,
+-                           (cudaStream_t) stream);
++                           (cudaStream_t) stream, valid_rows);
+     ck(cudaGetLastError(), "quantize");
+ }
+ 
+@@ -358,10 +361,10 @@ void swiglu(const float* gu, float* h, int64_t rows, int64_t n_ff, bool interlea
+     const size_t ts = form.tail_stride ? form.tail_stride : sizeof(float4);
+     if (form.gate_softcap > 0.0f || form.up_softcap > 0.0f)
+         swiglu_kernel<true><<<blocks(rows * n_ff), 256, 0, s>>>(gu, h, rows, n_ff, interleaved, (const float4*) tail, bounds, n,
+-                                                                form.gate_softcap, form.up_softcap, form.row_expert, ts);
++                                                                form.gate_softcap, form.up_softcap, form.row_expert, ts, form.valid_rows);
+     else
+         swiglu_kernel<false><<<blocks(rows * n_ff), 256, 0, s>>>(gu, h, rows, n_ff, interleaved, (const float4*) tail, bounds, n,
+-                                                                 0.0f, 0.0f, form.row_expert, ts);
++                                                                 0.0f, 0.0f, form.row_expert, ts, form.valid_rows);
+     ck(cudaGetLastError(), "swiglu");
+ }
+ 
