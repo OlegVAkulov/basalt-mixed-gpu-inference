@@ -5,21 +5,42 @@ language:
 - ru
 - en
 tags:
-- benchmark
-- inference
+- basalt
+- inkling
+- nvfp4
+- blackwell
+- ampere
+- multi-gpu
+- heterogeneous-computing
+- local-llm
+- llm-inference
 - cuda
-- mixture-of-experts
+- moe
+- benchmarks
+- agentic-ai
 configs:
 - config_name: default
   data_files:
   - split: test
-    path: data/*.jsonl
+    path: data/aquarium.jsonl
+- config_name: quality
+  data_files:
+  - split: test
+    path: data/quality.jsonl
+- config_name: performance
+  data_files:
+  - split: test
+    path: data/performance.jsonl
 ---
 
 # Basalt Mixed-GPU Benchmarks
 
-One application result from Inkling 2 Mini NVFP4 on Basalt Peer with an RTX 5060 Ti and RTX 3060. The structured test split indexes the Aquarium task, its exact prompt, HTML, render report and numerical execution exports. Supporting files include the control quality comparison and the short DSpark timing samples.
+*Blackwell + Ampere. One model. Two different GPUs.*
+
+One application result from Inkling 2 Mini NVFP4 on Basalt Peer with an RTX 5060 Ti and RTX 3060. The structured test split indexes the Aquarium task, its exact prompt, HTML, render report and numerical execution exports. The `quality` viewer has the Single and Peer summaries, and `performance` has the 12 short DSpark timing samples. Supporting files include all 25,500 matched rows per mode and the paired bootstrap result.
 
 The live task used two turns after a client output limit and passed Edge Canvas motion at 1440 × 900. The result remains stylized. The quality rows describe a separate teacher-forced WikiText-2 gate. Artifacts have the attribution listed in NOTICE.md.
 
-[GitHub project](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference) · [Interactive lab](https://huggingface.co/spaces/__HF_NAMESPACE__/basalt-mixed-gpu-lab)
+On this Windows SM120 + SM86 setup, mean KLD was 0.00593 on the RTX 5060 Ti alone and 0.00589 with the RTX 3060 peer. The paired 95% confidence interval includes zero. Short-request median decode was 88.99 tokens/s with DSpark across six calls.
+
+[GitHub project](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference) · [Interactive lab (planned)](https://huggingface.co/spaces/__HF_NAMESPACE__/basalt-mixed-gpu-lab)

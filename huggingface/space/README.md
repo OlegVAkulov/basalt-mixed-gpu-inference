@@ -1,14 +1,30 @@
 ---
-title: Basalt Mixed-GPU Lab
+title: Basalt Mixed-GPU Inference Lab
 emoji: 🐠
 colorFrom: blue
 colorTo: teal
 sdk: static
 app_file: index.html
 license: mit
+tags:
+- basalt
+- inkling
+- nvfp4
+- blackwell
+- ampere
+- multi-gpu
+- heterogeneous-computing
+- local-llm
+- llm-inference
+- cuda
+- moe
+- benchmarks
+- agentic-ai
 ---
 
-# Basalt Mixed-GPU Lab
+# Basalt Mixed-GPU Inference Lab
+
+*Blackwell + Ampere. One model. Two different GPUs.*
 
 View the Aquarium animation and the reference comparison measured on Windows. The Space serves the original benchmark artifact and numerical evidence as static files.
 

@@ -1,10 +1,13 @@
 """Prepare a Hugging Face Dataset and static Space in a new local directory."""
 
 import argparse
+import csv
 import json
+import math
 from pathlib import Path
 import re
 import shutil
+import statistics
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +24,35 @@ def template(kind, filename, destination, namespace):
     original = ROOT / "huggingface" / kind / filename
     text = original.read_text(encoding="utf-8").replace("__HF_NAMESPACE__", namespace)
     (destination / filename).write_text(text, encoding="utf-8", newline="\n")
+
+
+def write_rows(path, rows):
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        for row in rows:
+            stream.write(json.dumps(row) + "\n")
+
+
+def quality_results():
+    comparison = ROOT / "benchmarks/quality"
+    for mode in ("single", "peer"):
+        with (comparison / f"{mode}.tsv").open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        nll = statistics.fmean(float(row["nll"]) for row in rows)
+        ref_nll = statistics.fmean(float(row["reference_nll"]) for row in rows)
+        yield {
+            "mode": mode, "windows": 100, "scored_rows": len(rows),
+            "ppl": math.exp(nll), "reference_ppl": math.exp(ref_nll),
+            "mean_kld": statistics.fmean(float(row["kld"]) for row in rows),
+            "top1_match_fraction": statistics.fmean(int(row["top1_matches_reference"]) for row in rows),
+        }
+
+
+def performance_results():
+    for spec in (1, 16):
+        path = ROOT / "benchmarks/performance" / f"spec{spec}.jsonl"
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        for row in rows[:-1]:
+            yield {"spec": spec, "dspark": spec > 1, **row}
 
 
 def main():
@@ -73,7 +105,9 @@ def main():
         "client_turns": 2, "agent_steps": 46, "api_requests": 49, "context_window": 131072,
         "max_observed_input": 94567,
     }
-    (data / "test.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8", newline="\n")
+    write_rows(data / "aquarium.jsonl", [row])
+    write_rows(data / "quality.jsonl", quality_results())
+    write_rows(data / "performance.jsonl", performance_results())
     links = (
         f"[Hugging Face Dataset](https://huggingface.co/datasets/{args.namespace}/{DATASET})"
         f" · [Hugging Face Space](https://huggingface.co/spaces/{args.namespace}/{SPACE})\n"

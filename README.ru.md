@@ -1,4 +1,6 @@
-# Basalt Mixed-GPU Inference
+# Basalt Mixed-GPU Inference Lab
+
+*Blackwell + Ampere. One model. Two different GPUs.*
 
 [English](README.md)
 
@@ -8,13 +10,13 @@
 
 | Проверка | Результат |
 | --- | --- |
-| KLD по WikiText-2, 100 окон, одна карта и Peer | 0,00593 и 0,00589. Парный 95% интервал для разности [−0,000286, +0,000226] |
+| KLD по WikiText-2, 100 окон, 25 500 сопоставимых строк, одна карта и Peer | 0,00593 и 0,00589. Парный 95% интервал для разности [−0,000286, +0,000226] |
 | PPL и совпадение Top‑1 с BF16 | 7,0770 / 96,71% на одной карте и 7,0799 / 96,66% на Peer |
 | Декодирование на коротких API-запросах | Медиана 88,99 ток/с с DSpark и 65,82 ток/с без него, по шесть вызовов |
 | Поиск кода в длинном вводе | 129 447 токенов на входе, 67,60 с prefill, 68,86 с полный запрос |
 | «Аквариум» | Пользователь возобновил ход после лимита в 32 768 выходных токенов. Агент выдал автономный HTML, Edge подтвердил движение в 1440 × 900. |
 
-KLD измерена с teacher forcing на одном эталоне. [Материалы «Аквариума»](benchmarks/aquarium/README.md) содержат неизменённый промпт, итоговый HTML, отчёт, кадры и сокращённый журнал. Сцена осталась стилизованной. [Описание оборудования](docs/hardware.md) содержит данные о размещении и границы измерений памяти.
+KLD измерена с teacher forcing на одном эталоне. Парный 95% доверительный интервал разности включает ноль. [Материалы «Аквариума»](benchmarks/aquarium/README.md) содержат неизменённый промпт, итоговый HTML, отчёт, кадры и сокращённый журнал. Сцена осталась стилизованной. [Описание оборудования](docs/hardware.md) содержит данные о размещении и границы измерений памяти.
 
 ## Воспроизведение
 
@@ -23,5 +25,7 @@ KLD измерена с teacher forcing на одном эталоне. [Мат�
 3. `python scripts/verify-release.py` проверяет опубликованные артефакты без GPU. [Результаты измерений](benchmarks/README.md) содержат данные и методику.
 
 [Архитектура](docs/architecture.md), [оборудование](docs/hardware.md), [диагностика](docs/troubleshooting.md) и [история экспериментов](docs/experiment-history.md) описывают исправления, неудачные попытки и ограничения.
+
+[GitHub Release v0.1.0](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.1.0) · [Hugging Face Dataset](https://huggingface.co/datasets/OlegAkulov/basalt-mixed-gpu-benchmarks) · [Hugging Face Space (планируется)](https://huggingface.co/spaces/OlegAkulov/basalt-mixed-gpu-lab)
 
 [Состав v0.1.0](CHANGELOG.md) · [Проверки релиза](docs/release-verification.md) · [Подготовка Dataset и Space для Hugging Face](huggingface/README.md) · [Лицензии и авторство](NOTICE.md).

@@ -1,4 +1,6 @@
-# Basalt Mixed-GPU Inference
+# Basalt Mixed-GPU Inference Lab
+
+*Blackwell + Ampere. One model. Two different GPUs.*
 
 [Русская версия](README.ru.md)
 
@@ -8,13 +10,13 @@ Reproducible Windows setup and evidence for running Inkling 2 Mini NVFP4 in Basa
 
 | Test | Result |
 | --- | --- |
-| WikiText-2 KLD, 100 windows, Single vs Peer | 0.00593 vs 0.00589. Paired 95% interval for Peer minus Single [−0.000286, +0.000226] |
+| WikiText-2 KLD, 100 windows, 25,500 matched rows, Single vs Peer | 0.00593 vs 0.00589. Paired 95% interval for Peer minus Single [−0.000286, +0.000226] |
 | PPL and Top-1 agreement with the BF16 reference | 7.0770 / 96.71% Single, 7.0799 / 96.66% Peer |
 | Short API decode, DSpark on vs off | Median 88.99 vs 65.82 tok/s across six calls per mode |
 | Near-window-limit text recall | 129,447 input tokens, 67.60 s prefill, 68.86 s end to end |
 | Aquarium agent test | User continued after the client's 32,768-output cap. Agent delivered a self-contained HTML and Edge verified animation at 1440 × 900. |
 
-The KLD comparison covers one reference and a fixed set of teacher-forced tokens. It does not establish general model equivalence. The [Aquarium benchmark](benchmarks/aquarium/README.md) includes the exact Russian prompt, HTML, report, screenshots and a reduced execution journal. Its result is visibly stylized. The [hardware notes](docs/hardware.md) document allocation and the limits of the memory measurements.
+The KLD comparison covers a fixed set of teacher-forced tokens against one reference. Its paired 95% confidence interval includes zero. The [Aquarium benchmark](benchmarks/aquarium/README.md) includes the exact Russian prompt, HTML, report, screenshots and a reduced execution journal. Its result is visibly stylized. The [hardware notes](docs/hardware.md) document allocation and the limits of the memory measurements.
 
 ## Run it
 
@@ -26,4 +28,6 @@ Read [architecture](docs/architecture.md), [hardware](docs/hardware.md), [troubl
 
 ## Release and Hugging Face
 
-See [v0.1.0 release notes](CHANGELOG.md) and [release verification](docs/release-verification.md). The [Hugging Face preparation](huggingface/README.md) provides the Dataset and static Space payloads and the steps for wiring up the reciprocal links when their namespace is available. The [license and third-party notices](NOTICE.md) describe what the release includes.
+[GitHub Release v0.1.0](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.1.0) · [Hugging Face Dataset](https://huggingface.co/datasets/OlegAkulov/basalt-mixed-gpu-benchmarks) · [Hugging Face Space (planned)](https://huggingface.co/spaces/OlegAkulov/basalt-mixed-gpu-lab)
+
+See the [changelog](CHANGELOG.md), [release verification](docs/release-verification.md), [Hugging Face payloads](huggingface/README.md) and [license and third-party notices](NOTICE.md).
