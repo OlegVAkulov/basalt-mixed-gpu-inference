@@ -6,6 +6,8 @@
 
 Воспроизводимая сборка для Windows и результаты испытаний Inkling 2 Mini NVFP4 в Basalt Peer на GeForce RTX 5060 Ti 16 ГБ (SM120) и RTX 3060 12 ГБ (SM86). Измеренный профиль использует один слот на 131 072 токена, FP8 KV, DSpark и динамический GPU Vision. Это самостоятельный проект на базе [Basalt Хесуса Гульфо и контрибьюторов](https://github.com/jesdga95/basalt). Поддержка Ampere основана на [PR #442 от cooperdk](https://github.com/jesdga95/basalt/pull/442). [Пакет NVFP4](https://huggingface.co/nathaninline/Inkling-2-Mini-NVFP4-Basalt/tree/362d4b0db92b8f934cf0d0e317f4cb2180c035f2) подготовил nathaninline на базе [Inkling 2 Mini от Thinking Machines Lab](https://huggingface.co/thinkingmachines/Inkling-2-Mini).
 
+В статье я разбираю, откуда взялась численная ошибка при совместной работе двух карт, что изменили патчи и как я сверял результат с эталоном BF16. Там же можно запустить «Аквариум» в браузере. [Инженерный разбор](https://akumail.ru/ai/basalt-mixed-gpu-inference/) · [Публикация в LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7534878253870796800/)
+
 ## Что измерили
 
 | Проверка | Результат |
