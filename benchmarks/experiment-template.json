@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "20261205t070022z-example",
+  "task": "Example",
+  "status": "failed",
+  "started_at": "2026-12-05T07:00:22Z",
+  "finished_at": "2026-12-05T07:05:22Z",
+  "runtime": {
+    "basalt_upstream_revision": null,
+    "gpu_source_revision": null,
+    "server_source_revision": null,
+    "gpu_binary_sha256": null,
+    "patches": [],
+    "model": {
+      "repository": null,
+      "revision": null,
+      "quantization": null,
+      "weights_sha256": null
+    },
+    "inference": {
+      "context_tokens": null,
+      "kv_cache": null,
+      "dspark_spec": null,
+      "vision": null,
+      "slots": null,
+      "reasoning_effort": null,
+      "output_budget_policy": null
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": null
+    }
+  },
+  "metrics": {
+    "elapsed_s": null,
+    "api_requests": null,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": null,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": []
+}

@@ -1,0 +1,74 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsedMs": 9824,
+      "failures": [],
+      "screenshots": [
+        "resize-viewport-1440x900-1.png",
+        "resize-viewport-1440x900-2.png"
+      ],
+      "assertions": {
+        "canvas-motion": "pass"
+      },
+      "timeline": {
+        "0": "resize-viewport-1440x900-0s.png",
+        "6": "resize-viewport-1440x900-6s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "6": 6010
+      },
+      "measurements": {}
+    },
+    {
+      "stage": "viewport-390x844",
+      "viewport": [
+        390,
+        844
+      ],
+      "elapsedMs": 9731,
+      "failures": [],
+      "screenshots": [
+        "resize-viewport-390x844-1.png",
+        "resize-viewport-390x844-2.png"
+      ],
+      "assertions": {
+        "canvas-motion": "pass"
+      },
+      "timeline": {
+        "0": "resize-viewport-390x844-0s.png",
+        "6": "resize-viewport-390x844-6s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "6": 6010
+      },
+      "measurements": {}
+    },
+    {
+      "stage": "viewport-resize",
+      "viewport": [
+        390,
+        844
+      ],
+      "elapsedMs": 1019,
+      "failures": [],
+      "screenshots": [
+        "resize-viewport-resize-1.png",
+        "resize-viewport-resize-2.png"
+      ],
+      "assertions": {
+        "canvas-motion": "pass"
+      }
+    }
+  ],
+  "file_path": "car.html",
+  "sha256": "05baae970af526235d90ccdcaa76a35781f20d6f8776f2f6065ae25a2897b68d",
+  "report_path": "resize-report.json"
+}

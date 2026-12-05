@@ -26,6 +26,10 @@ The KLD comparison covers a fixed set of teacher-forced tokens against one refer
 
 Read [architecture](docs/architecture.md), [hardware](docs/hardware.md), [troubleshooting](docs/troubleshooting.md) and [experiment history](docs/experiment-history.md) for the causes of the early failures, the fixes and the scope of the tests.
 
+## Experiment archive
+
+[Append-only experiment records](benchmarks/experiments/README.md) include all outcomes and link to measurements, checks and artifacts. [Recording and publication procedure](docs/experiments.md).
+
 ## Release and Hugging Face
 
 [GitHub Release v0.1.0](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.1.0) · [Hugging Face Dataset](https://huggingface.co/datasets/OlegAkulov/basalt-mixed-gpu-benchmarks) · [Hugging Face Space](https://huggingface.co/spaces/OlegAkulov/basalt-mixed-gpu-lab)

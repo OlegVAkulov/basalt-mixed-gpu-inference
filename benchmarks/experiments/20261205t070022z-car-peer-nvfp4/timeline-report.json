@@ -1,0 +1,62 @@
+{
+  "status": "pass",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsedMs": 28841,
+      "failures": [],
+      "screenshots": [
+        "timeline-viewport-1440x900-1.png",
+        "timeline-viewport-1440x900-2.png"
+      ],
+      "assertions": {
+        "canvas-motion": "pass"
+      },
+      "timeline": {
+        "0": "timeline-viewport-1440x900-0s.png",
+        "10": "timeline-viewport-1440x900-10s.png",
+        "25": "timeline-viewport-1440x900-25s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "10": 10010,
+        "25": 25016
+      },
+      "measurements": {}
+    },
+    {
+      "stage": "viewport-390x844",
+      "viewport": [
+        390,
+        844
+      ],
+      "elapsedMs": 28811,
+      "failures": [],
+      "screenshots": [
+        "timeline-viewport-390x844-1.png",
+        "timeline-viewport-390x844-2.png"
+      ],
+      "assertions": {
+        "canvas-motion": "pass"
+      },
+      "timeline": {
+        "0": "timeline-viewport-390x844-0s.png",
+        "10": "timeline-viewport-390x844-10s.png",
+        "25": "timeline-viewport-390x844-25s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "10": 10009,
+        "25": 25016
+      },
+      "measurements": {}
+    }
+  ],
+  "file_path": "car.html",
+  "sha256": "05baae970af526235d90ccdcaa76a35781f20d6f8776f2f6065ae25a2897b68d",
+  "report_path": "timeline-report.json"
+}

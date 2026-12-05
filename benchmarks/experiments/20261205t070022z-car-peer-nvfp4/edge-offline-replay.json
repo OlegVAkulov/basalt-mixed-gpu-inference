@@ -1,0 +1,27 @@
+{
+  "status": "pass",
+  "browser": "Edg/158.0.4370.45",
+  "sha256": "05baae970af526235d90ccdcaa76a35781f20d6f8776f2f6065ae25a2897b68d",
+  "offline": true,
+  "http_requests": 0,
+  "uncaught_javascript_errors": 0,
+  "checks": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsed_s": 35,
+      "motion": true
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "after_resize": true,
+      "elapsed_s": 4,
+      "motion": true
+    }
+  ]
+}

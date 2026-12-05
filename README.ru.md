@@ -26,6 +26,8 @@ KLD измерена с teacher forcing на одном эталоне. Парн
 
 [Архитектура](docs/architecture.md), [оборудование](docs/hardware.md), [диагностика](docs/troubleshooting.md) и [история экспериментов](docs/experiment-history.md) описывают исправления, неудачные попытки и ограничения.
 
+[Архив экспериментов](benchmarks/experiments/README.md) содержит успешные, прерванные и неудачные прогоны с измерениями, проверками и артефактами. [Порядок записи и публикации](docs/experiments.md).
+
 [GitHub Release v0.1.0](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.1.0) · [Hugging Face Dataset](https://huggingface.co/datasets/OlegAkulov/basalt-mixed-gpu-benchmarks) · [Hugging Face Space](https://huggingface.co/spaces/OlegAkulov/basalt-mixed-gpu-lab)
 
 [Состав v0.1.0](CHANGELOG.md) · [Проверки релиза](docs/release-verification.md) · [Подготовка Dataset и Space для Hugging Face](huggingface/README.md) · [Лицензии и авторство](NOTICE.md).

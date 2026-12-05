@@ -39,6 +39,8 @@ configs:
 
 One application result from Inkling 2 Mini NVFP4 on Basalt Peer with an RTX 5060 Ti and RTX 3060. The structured test split indexes the Aquarium task, its exact prompt, HTML, render report and numerical execution exports. The `quality` viewer has the Single and Peer summaries, and `performance` has the 12 short DSpark timing samples. Supporting files include all 25,500 matched rows per mode and the paired bootstrap result.
 
+When present, the `experiments` viewer indexes subsequent independent runs, including partial, failed and cancelled attempts. It links to each full record and its hashed evidence. The Aquarium, quality and performance splits retain the v0.1.0 data.
+
 The live task used two turns after a client output limit and passed Edge Canvas motion at 1440 × 900. The result remains stylized. The quality rows describe a separate teacher-forced WikiText-2 gate. Artifacts have the attribution listed in NOTICE.md.
 
 On this Windows SM120 + SM86 setup, mean KLD was 0.00593 on the RTX 5060 Ti alone and 0.00589 with the RTX 3060 peer. The paired 95% confidence interval includes zero. Short-request median decode was 88.99 tokens/s with DSpark across six calls.

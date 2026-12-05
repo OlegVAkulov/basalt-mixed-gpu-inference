@@ -4,3 +4,7 @@ benchmarks/aquarium/prompt.md -text
 benchmarks/aquarium/aquarium.html -text
 patches/*.patch -text
 *.png binary
+
+# Preserve byte-exact prompts and HTML in later experiments.
+benchmarks/experiments/*/* -text
+benchmarks/experiments/*/prompt.txt whitespace=cr-at-eol

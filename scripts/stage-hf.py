@@ -2,12 +2,15 @@
 
 import argparse
 import csv
+from html import escape
 import json
 import math
 from pathlib import Path
 import re
 import shutil
 import statistics
+
+from experiment_catalog import load_experiments
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +56,58 @@ def performance_results():
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         for row in rows[:-1]:
             yield {"spec": spec, "dspark": spec > 1, **row}
+
+
+def experiment_table(records):
+    def metric(m, key, digits):
+        value = m[key]
+        return "—" if value is None else f"{value:.{digits}f}"
+
+    rows = []
+    for record in records:
+        identifier = record["id"]
+        m = record["metrics"]
+        name = escape(record["task"])
+        links = [f'<a href="experiments/{identifier}/record.json">Record</a>']
+        artifact = record["artifact"]
+        if artifact and artifact["path"].endswith(".html"):
+            url = f'experiments/{identifier}/{escape(artifact["path"], quote=True)}'
+            links.append(f'<details><summary>Open demo</summary><iframe src="{url}" '
+                         f'title="{name}" loading="lazy" sandbox="allow-scripts"></iframe></details>')
+        rows.append(f"<tr><th scope='row'>{name}<br><small>{identifier}</small></th>"
+                    f"<td>{escape(record['status'])}</td><td>{metric(m, 'elapsed_s', 1)}</td>"
+                    f"<td>{metric(m, 'ttft_s', 3)}</td><td>{metric(m, 'prefill_tokens_per_s', 1)}</td>"
+                    f"<td>{metric(m, 'decode_tokens_per_s', 1)}</td><td>{' · '.join(links)}</td></tr>")
+    return "".join(rows)
+
+
+def stage_experiments(dataset, space, data):
+    records = load_experiments()
+    rows = []
+    for source, record in records:
+        exp_id = record["id"]
+        location = f"artifacts/experiments/{exp_id}"
+        shutil.copytree(source, dataset / location)
+        shutil.copytree(source, space / "experiments" / exp_id)
+        metrics = record["metrics"]
+        rows.append({
+            "id": exp_id, "task": record["task"], "status": record["status"],
+            "started_at": record["started_at"], "finished_at": record["finished_at"],
+            "elapsed_s": metrics["elapsed_s"], "ttft_s": metrics["ttft_s"],
+            "prefill_tokens_per_s": metrics["prefill_tokens_per_s"],
+            "decode_tokens_per_s": metrics["decode_tokens_per_s"],
+            "tool_calls": metrics["tool_calls"], "record_path": f"{location}/record.json",
+        })
+    if rows:
+        write_rows(data / "experiments.jsonl", rows)
+        card = dataset / "README.md"
+        metadata = "\n- config_name: experiments\n  data_files:\n  - split: test\n    path: data/experiments.jsonl\n"
+        content = card.read_text(encoding="utf-8").replace("\n---\n", metadata + "---\n", 1)
+        card.write_text(content, encoding="utf-8", newline="\n")
+    index = space / "index.html"
+    content = index.read_text(encoding="utf-8")
+    index.write_text(content.replace("<!-- experiment-rows -->", experiment_table([record for _, record in records])),
+                     encoding="utf-8", newline="\n")
 
 
 def main():
@@ -108,6 +163,7 @@ def main():
     write_rows(data / "aquarium.jsonl", [row])
     write_rows(data / "quality.jsonl", quality_results())
     write_rows(data / "performance.jsonl", performance_results())
+    stage_experiments(dataset, space, data)
     links = (
         f"[Hugging Face Dataset](https://huggingface.co/datasets/{args.namespace}/{DATASET})"
         f" · [Hugging Face Space](https://huggingface.co/spaces/{args.namespace}/{SPACE})\n"

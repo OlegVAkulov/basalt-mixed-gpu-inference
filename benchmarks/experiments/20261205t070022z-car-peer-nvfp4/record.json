@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "id": "20261205t070022z-car-peer-nvfp4",
+  "task": "Car at sunset (Canvas)",
+  "status": "passed",
+  "started_at": "2026-12-05T07:00:22.091Z",
+  "finished_at": "2026-12-05T07:09:42.120Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Match 32768 client budget to delegate to the remaining context, auxiliary explicit budgets remain in force"
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "Peer configured RTX 5060 Ti + RTX 3060, both utilized. Per-run expert placement was not sampled. Prior same-profile cold allocation was 1673/1399/0."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 560.029,
+    "api_requests": 19,
+    "agent_steps_started": 18,
+    "agent_steps_completed": 18,
+    "tool_calls": 27,
+    "prefill_tokens_per_s": 1286.5,
+    "decode_tokens_per_s": 131.6,
+    "ttft_s": 1.014,
+    "prompt_tokens_total": 974270,
+    "output_tokens_total": 41826,
+    "cached_tokens_total": 913459,
+    "peak_prompt_tokens": 69824,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 10492
+      }
+    ],
+    "process_ram_peak_mib": 530.5,
+    "system_ram_peak_sampled_mib": 32908.37,
+    "sampling": {
+      "interval_s": 3,
+      "samples": 149,
+      "first_at": "2026-12-05T10:02:04.432723+03:00",
+      "last_at": "2026-12-05T10:09:39.167295+03:00",
+      "clock_scope": "Windows device-wide GPU, engine/process RSS and system RAM",
+      "covers_full_run": false,
+      "server_rss_peak_sampled_mib": 163.88,
+      "engine_lifetime_peak_working_set_mib": 10231.81,
+      "engine_private_commit_peak_sampled_mib": 32851.7
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "bf3a5bffdae42c998e26b92e784500c3a7db2893e0759b488287ecffc1706bc4"
+  },
+  "artifact": {
+    "path": "car.html",
+    "sha256": "05baae970af526235d90ccdcaa76a35781f20d6f8776f2f6065ae25a2897b68d"
+  },
+  "checks": [
+    {
+      "name": "final-motion-0-10-25s",
+      "status": "pass",
+      "evidence": {
+        "path": "timeline-report.json",
+        "sha256": "00081e58edc3a58c375f0fdfdc840f405f3687a1f305735797add49139caadb6"
+      }
+    },
+    {
+      "name": "final-viewport-resize",
+      "status": "pass",
+      "evidence": {
+        "path": "resize-report.json",
+        "sha256": "905cd1180f8a8f750ef1aa126d1e8751e0052c01e3452a4ae19c3354edf329d4"
+      }
+    },
+    {
+      "name": "independent-offline-motion-and-resize",
+      "status": "pass",
+      "evidence": {
+        "path": "edge-offline-replay.json",
+        "sha256": "639b2f8df0b55247d47d1ad229ce944475a40a438fe4b54d2540e3de16c71d78"
+      }
+    }
+  ],
+  "errors": [
+    "One check_html request used 2 and 18 seconds and was rejected because timestamps must start at zero. The agent retried successfully at 0, 10 and 25 seconds."
+  ],
+  "unfinished": [],
+  "visual_limitations": [
+    "The model used repeated triangular tree silhouettes, simple oval clouds and stylized vehicle lighting. The mobile composition leaves a large sky area."
+  ],
+  "notes": [
+    "Median reported request prefill rate (engine events which report a rate), median engine decode rate and median client TTFT include mixed request sizes and cache states.",
+    "Token totals aggregate all API calls, including cached prefixes and one title request.",
+    "The 29,257-token response took about four minutes and 49 seconds before the first write. It used the remaining-context policy, but stayed below 32,768 generated tokens.",
+    "No CUDA error, context overflow, or truncated request was observed in the retained run. Peak memory values are sampled after the run start. The engine-lifetime peak working set and private commit are distinct from in-run RSS.",
+    "The browser checked motion and retention of the car on frame. No quantitative optical-flow test of tire rim motion or seam unrolling was run."
+  ],
+  "supporting_files": [
+    {
+      "path": "resize-viewport-1440x900-0s.png",
+      "sha256": "5127aaa6f2ced9e36b590f8537a8a5a9659449358f0b78ea024233f8f4119fe6"
+    },
+    {
+      "path": "resize-viewport-1440x900-1.png",
+      "sha256": "23096939ab84e57c5ceb60cee62af6de9fed63835b33d4e5c1b391f64782e6ca"
+    },
+    {
+      "path": "resize-viewport-1440x900-2.png",
+      "sha256": "2f0615d828e57250db1de0511fee99c422b9a0b85710703c0a709133ab715988"
+    },
+    {
+      "path": "resize-viewport-1440x900-6s.png",
+      "sha256": "af772bea76044e5c4590308e7289e4db372641daf4fcf9c8593953996c7c7072"
+    },
+    {
+      "path": "resize-viewport-390x844-0s.png",
+      "sha256": "4ff7a2c8c555fa9f3078d1eb13d813961b08c6570764fbe41bade155e211bd28"
+    },
+    {
+      "path": "resize-viewport-390x844-1.png",
+      "sha256": "3b298ac97ffcff06c314bd857f761627062ea7236cf293718139c58c9c876197"
+    },
+    {
+      "path": "resize-viewport-390x844-2.png",
+      "sha256": "7d9e3c9d9ec1475c2cb70f4275ab2e7ff3d7cb3ee67c97543011b99e60b63aef"
+    },
+    {
+      "path": "resize-viewport-390x844-6s.png",
+      "sha256": "87faa59cc1f1855b6dc85ffba900b8f0f8bf0c8327ca6ca407164aabaf7cc420"
+    },
+    {
+      "path": "resize-viewport-resize-1.png",
+      "sha256": "e5fa52d6efc4a42fea69d0b4e4a37f6bc952f9670719b07ebe1d6dcd651a6b4e"
+    },
+    {
+      "path": "resize-viewport-resize-2.png",
+      "sha256": "adc8b377826493a55117ba63322a933a6f20b091555e3cf18c17b8f23e3fdb8c"
+    },
+    {
+      "path": "timeline-viewport-1440x900-0s.png",
+      "sha256": "d73099d7ade0eea095e0a28a49705b7977b3ffbbd477f594c4f5c8436151a1f9"
+    },
+    {
+      "path": "timeline-viewport-1440x900-1.png",
+      "sha256": "6597fb3b5b8c6fa4b8a921f8cee961f38f035bb2cf604a9887d9f4c309c4b520"
+    },
+    {
+      "path": "timeline-viewport-1440x900-10s.png",
+      "sha256": "ef7311e5ece6134007e6405bc4724ec33d46092fb10a81cfb88925c84be0a3f6"
+    },
+    {
+      "path": "timeline-viewport-1440x900-2.png",
+      "sha256": "79ee46097c0aa10a10d6d4813469f36c94c9242dba7b8d29f64fd1d47a877465"
+    },
+    {
+      "path": "timeline-viewport-1440x900-25s.png",
+      "sha256": "e1030cc760608386fe81502986a9d3712f96686fe924b101a328c39ccfdd003e"
+    },
+    {
+      "path": "timeline-viewport-390x844-0s.png",
+      "sha256": "414c4c03f03f202142d68fde94d2d6433c907996f4b01512c893db27d8c23f33"
+    },
+    {
+      "path": "timeline-viewport-390x844-1.png",
+      "sha256": "133bcec9e1136439130e5a501d04b6a0369645dafe27652fa05f674a32893329"
+    },
+    {
+      "path": "timeline-viewport-390x844-10s.png",
+      "sha256": "19d5e196f5acb25e66bc45792357745a8fb06761cd27833fdc19c810afff3f1d"
+    },
+    {
+      "path": "timeline-viewport-390x844-2.png",
+      "sha256": "12279883dab1761dbadfe8ba30eff4e2d6f01592a43c77f21bf12ef1291facce"
+    },
+    {
+      "path": "timeline-viewport-390x844-25s.png",
+      "sha256": "ef51ca1bfc39cda57138afe3416c1af7836bc15671718cca512bf14f88284c46"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "e6238239b4826ce89b428da44cd06d506f232ae8e6f7e9095bbdc3882f91246d"
+    },
+    {
+      "path": "engine-timings.json",
+      "sha256": "ff7b6bf7b7f1cfafe550a49420b98d9d2b186fb5947a22efdba6ac5574cadde5"
+    },
+    {
+      "path": "memory-samples.tsv",
+      "sha256": "fa165ce92071caaf138c3ac1670997cebf88d4dce7d737209585fb2f9f117f32"
+    },
+    {
+      "path": "agent-summary.json",
+      "sha256": "cc07b78b769eaee51a6284114363cd89a040e0a21ec672f164b42554238819f1"
+    },
+    {
+      "path": "README.md",
+      "sha256": "25789fef8852eed081ccacefc52fa3916121e0a3ff3f203de53ede347ac7cfa3"
+    }
+  ]
+}

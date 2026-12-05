@@ -15,6 +15,8 @@
     caption { font-weight: 650; text-align: left; padding-bottom: .75rem; }
     th, td { padding: .6rem .5rem; border-bottom: 1px solid #4d6671; }
     iframe { display: block; width: 100%; aspect-ratio: 8 / 5; border: 0; border-radius: .65rem; }
+    .experiments { overflow-x: auto; margin: 2rem 0; }
+    .experiments td { vertical-align: top; }
     .note { color: #b6ccd1; line-height: 1.6; }
   </style>
 </head>
@@ -39,6 +41,13 @@
         <tr><th scope="row">RTX 5060 Ti + RTX 3060</th><td>7.0799</td><td>0.00589</td><td>96.66%</td></tr>
       </tbody>
     </table>
+    <section class="experiments" aria-label="Follow-up experiments">
+      <table>
+        <caption>Follow-up experiments</caption>
+        <thead><tr><th scope="col">Run</th><th scope="col">Outcome</th><th scope="col">Wall (s)</th><th scope="col">TTFT (s)</th><th scope="col">Prefill (tok/s)</th><th scope="col">Decode (tok/s)</th><th scope="col">Evidence</th></tr></thead>
+        <tbody><!-- experiment-rows --></tbody>
+      </table>
+    </section>
   </main>
 </body>
 </html>

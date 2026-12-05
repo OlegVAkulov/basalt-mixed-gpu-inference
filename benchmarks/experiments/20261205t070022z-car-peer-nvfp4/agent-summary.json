@@ -1,0 +1,27 @@
+{
+  "client_turns": 1,
+  "agent_steps_started": 18,
+  "agent_steps_completed": 18,
+  "tool_calls": {
+    "read": 1,
+    "write": 1,
+    "check_html": 7,
+    "read_image": 10,
+    "edit": 8
+  },
+  "edge_passes": 6,
+  "edge_invalid_request": 1,
+  "first_write_latency_s": 302.022,
+  "long_request": {
+    "prompt_tokens": 15698,
+    "cached_tokens": 0,
+    "completion_tokens": 29257,
+    "prefill_s": 6.1,
+    "prefill_tps": 2577.0,
+    "decode_tps": 104.5,
+    "ttft_s": 8.0,
+    "draft_acceptance_pct": 52,
+    "finish_reason": "stop"
+  },
+  "long_request_output_cap": 115366
+}
