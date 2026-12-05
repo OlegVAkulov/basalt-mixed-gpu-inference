@@ -1,0 +1,79 @@
+{
+  "utf8": {
+    "required_files": {
+      "invoices.csv": true,
+      "payments.csv": true,
+      "reconcile.py": true,
+      "test_reconcile.py": true,
+      "reconciliation.csv": true,
+      "exceptions.csv": true,
+      "summary.json": true,
+      "report.md": true,
+      "README.md": true
+    },
+    "source_sha256": {
+      "invoices.csv": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68",
+      "payments.csv": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e",
+      "reconcile.py": "dfb82c45cb7a5bdf4a1dd0b59df5e262bd2dbcfbe3ee222a7beee18913d80cf2",
+      "test_reconcile.py": "1b9e4c8874283bfd68a422ac541fe9acad2242bd5323f40cb43e9dcf19d03f16",
+      "reconciliation.csv": "6b2f5241d65a80b32fbbd549cc980a00bbaf6345cc93a5aefb5d68c47e6ea178",
+      "exceptions.csv": "d6d0402f908ed70db140884cece379b8b2e620d966ca820607838b370765c43d",
+      "summary.json": "14c03708942f75f4d389297017c8eb1b88935df1f51ec1bf793da2397669b75a",
+      "report.md": "14804af841010584c915dd76ee0925b1742717fe2d19c158ab4a40b6df02585b",
+      "README.md": "a6ac5c44c5676d4b7fd4565e880010c4b14016d2edf9b442c49acd074cc63c8b"
+    },
+    "input_rows_match_prompt": {
+      "invoices.csv": true,
+      "payments.csv": true
+    },
+    "delivered_summary": {
+      "currency_differences": [],
+      "unexpected_currencies": [],
+      "identities_passed": 4
+    },
+    "generated_tests": {
+      "exit": 0,
+      "count": 29
+    },
+    "baseline_cli_exit": 0,
+    "recomputed_summary": {
+      "currency_differences": [],
+      "unexpected_currencies": [],
+      "identities_passed": 4
+    },
+    "expected_exception_categories_found": 8,
+    "matching_output_csv": [
+      "reconciliation.csv",
+      "exceptions.csv"
+    ],
+    "input_bytes_unchanged": true,
+    "malformed_duplicate": {
+      "exit": 0,
+      "observed_applied_rub": "50",
+      "expected_applied_rub": "0",
+      "conflict_recorded": false,
+      "passed": false
+    }
+  },
+  "native_windows_generated_tests": {
+    "exit": 1,
+    "count": 29
+  },
+  "native_windows_diagnostics": {
+    "exit": 1,
+    "failed_methods": [
+      "test_different_cutoff_changes_results",
+      "test_exit_code_and_control_sums"
+    ],
+    "reasons": [
+      "'charmap' codec can't decode byte 0x98 in position 485: character maps to <undefined>",
+      "'charmap' codec can't decode byte 0x98 in position 485: character maps to <undefined>",
+      "'charmap' codec can't decode byte 0x98 in position 485: character maps to <undefined>",
+      "'charmap' codec can't decode byte 0x98 in position 485: character maps to <undefined>",
+      "'charmap' codec can't decode byte 0x98 in position 485: character maps to <undefined>",
+      "'charmap' codec can't decode byte 0x98 in position 485: character maps to <undefined>",
+      "unsupported operand type(s) for +: 'NoneType' and 'str'",
+      "unsupported operand type(s) for +: 'NoneType' and 'str'"
+    ]
+  }
+}

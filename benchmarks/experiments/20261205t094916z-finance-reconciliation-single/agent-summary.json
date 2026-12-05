@@ -1,0 +1,18 @@
+{
+  "turns": 1,
+  "steps_started": 100,
+  "steps_completed": 100,
+  "tool_calls": 99,
+  "tools": {
+    "edit": 22,
+    "grep": 3,
+    "load_workspace_dependencies": 1,
+    "present": 1,
+    "pwsh": 32,
+    "read": 30,
+    "skill": 1,
+    "write": 9
+  },
+  "terminal_reason": "completed",
+  "compactions": 5
+}

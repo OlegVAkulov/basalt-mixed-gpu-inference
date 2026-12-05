@@ -1,0 +1,252 @@
+{
+  "as_of": "2026-11-30",
+  "invoices": {
+    "total": 10,
+    "active": 9,
+    "cancelled": 1,
+    "error": 0,
+    "active_totals": {
+      "RUB": "470000",
+      "EUR": "4000"
+    },
+    "cancelled_totals": {
+      "RUB": "50000"
+    }
+  },
+  "payments": {
+    "total_records": 17,
+    "invalid_records": 0,
+    "unique_after_dedup": 16,
+    "unique_after_period_filter": 15,
+    "out_of_period": 1,
+    "conflicting_records": 0,
+    "gross_receipts": {
+      "RUB": "535000",
+      "EUR": "2000"
+    },
+    "refunds": {
+      "RUB": "-15000"
+    },
+    "net_receipts": {
+      "RUB": "520000",
+      "EUR": "2000"
+    }
+  },
+  "applied": {
+    "RUB": "365000",
+    "EUR": "2000"
+  },
+  "debt": {
+    "RUB": "105000",
+    "EUR": "2000"
+  },
+  "overdue": {
+    "RUB": "45000",
+    "EUR": "500"
+  },
+  "overpayments": {
+    "RUB": "10000",
+    "EUR": "0"
+  },
+  "unapplied": {
+    "total": {
+      "RUB": "145000"
+    },
+    "by_reason": {
+      "MISSING_INVOICE_ID": [
+        "P06"
+      ],
+      "CANCELLED_INVOICE_PAYMENT": [
+        "P09"
+      ],
+      "CURRENCY_MISMATCH": [
+        "P11"
+      ],
+      "CUSTOMER_MISMATCH": [
+        "P13"
+      ],
+      "UNKNOWN_INVOICE_ID": [
+        "P14"
+      ]
+    }
+  },
+  "per_customer": {
+    "ALFA": {
+      "RUB": {
+        "invoiced": "200000",
+        "applied": "200000",
+        "debt": "0",
+        "overdue": "0",
+        "overpayment": "10000",
+        "unapplied": "5000",
+        "invoices": [
+          "INV-101",
+          "INV-102"
+        ]
+      }
+    },
+    "BETA": {
+      "RUB": {
+        "invoiced": "135000",
+        "applied": "105000",
+        "debt": "30000",
+        "overdue": "30000",
+        "overpayment": "0",
+        "unapplied": "40000",
+        "invoices": [
+          "INV-103",
+          "INV-104"
+        ]
+      }
+    },
+    "GAMMA": {
+      "RUB": {
+        "invoiced": "60000",
+        "applied": "45000",
+        "debt": "15000",
+        "overdue": "15000",
+        "overpayment": "0",
+        "unapplied": "50000",
+        "invoices": [
+          "INV-105"
+        ]
+      }
+    },
+    "DELTA": {
+      "EUR": {
+        "invoiced": "4000",
+        "applied": "2000",
+        "debt": "2000",
+        "overdue": "500",
+        "overpayment": "0",
+        "unapplied": "0",
+        "invoices": [
+          "INV-107",
+          "INV-108"
+        ]
+      },
+      "RUB": {
+        "invoiced": "0",
+        "applied": "0",
+        "debt": "0",
+        "overdue": "0",
+        "overpayment": "0",
+        "unapplied": "20000",
+        "invoices": []
+      }
+    },
+    "EPSILON": {
+      "RUB": {
+        "invoiced": "30000",
+        "applied": "0",
+        "debt": "30000",
+        "overdue": "0",
+        "overpayment": "0",
+        "unapplied": "0",
+        "invoices": [
+          "INV-109"
+        ]
+      }
+    },
+    "ZETA": {
+      "RUB": {
+        "invoiced": "45000",
+        "applied": "15000",
+        "debt": "30000",
+        "overdue": "0",
+        "overpayment": "0",
+        "unapplied": "30000",
+        "invoices": [
+          "INV-110"
+        ]
+      }
+    }
+  },
+  "counts": {
+    "duplicate_payments": 1,
+    "conflicting_ids": 0,
+    "out_of_period": 1,
+    "unapplied_payments": 5,
+    "applied_payments": 10,
+    "invoice_error_rows": 0,
+    "exceptions_total": 9
+  },
+  "control_sums": [
+    {
+      "name": "gross_receipts - refunds == net_receipts (EUR)",
+      "currency": "EUR",
+      "expected": "2000",
+      "actual": "2000",
+      "ok": true,
+      "note": "нетто = валовая + возвраты (возвраты отрицательны)"
+    },
+    {
+      "name": "active_invoices == applied + debt (EUR)",
+      "currency": "EUR",
+      "expected": "4000",
+      "actual": "4000",
+      "ok": true,
+      "note": "сумма действующих счетов = зачтено + долг"
+    },
+    {
+      "name": "net_receipts == applied + overpayments + unapplied (EUR)",
+      "currency": "EUR",
+      "expected": "2000",
+      "actual": "2000",
+      "ok": true,
+      "note": "нетто-поступления = зачтено + переплаты + незачтено"
+    },
+    {
+      "name": "overdue == sum overdue_amount (EUR)",
+      "currency": "EUR",
+      "expected": "500",
+      "actual": "500",
+      "ok": true,
+      "note": "контроль перепроверки просрочки (только по валюте строки)"
+    },
+    {
+      "name": "gross_receipts - refunds == net_receipts (RUB)",
+      "currency": "RUB",
+      "expected": "520000",
+      "actual": "520000",
+      "ok": true,
+      "note": "нетто = валовая + возвраты (возвраты отрицательны)"
+    },
+    {
+      "name": "active_invoices == applied + debt (RUB)",
+      "currency": "RUB",
+      "expected": "470000",
+      "actual": "470000",
+      "ok": true,
+      "note": "сумма действующих счетов = зачтено + долг"
+    },
+    {
+      "name": "net_receipts == applied + overpayments + unapplied (RUB)",
+      "currency": "RUB",
+      "expected": "520000",
+      "actual": "520000",
+      "ok": true,
+      "note": "нетто-поступления = зачтено + переплаты + незачтено"
+    },
+    {
+      "name": "overdue == sum overdue_amount (RUB)",
+      "currency": "RUB",
+      "expected": "45000",
+      "actual": "45000",
+      "ok": true,
+      "note": "контроль перепроверки просрочки (только по валюте строки)"
+    }
+  ],
+  "control_sums_ok": true,
+  "exceptions_by_type": {
+    "CANCELLED_INVOICE_PAYMENT": 1,
+    "CURRENCY_MISMATCH": 1,
+    "CUSTOMER_MISMATCH": 1,
+    "DUPLICATE_PAYMENT": 1,
+    "MISSING_INVOICE_ID": 1,
+    "OUT_OF_PERIOD_PAYMENT": 1,
+    "OVERPAYMENT": 1,
+    "REFUND_APPLIED": 1,
+    "UNKNOWN_INVOICE_ID": 1
+  }
+}

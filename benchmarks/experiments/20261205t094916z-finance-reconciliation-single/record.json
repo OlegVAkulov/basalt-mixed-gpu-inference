@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "id": "20261205t094916z-finance-reconciliation-single",
+  "task": "Financial reconciliation (5060 Ti Single)",
+  "status": "partial",
+  "started_at": "2026-12-05T09:49:16.770Z",
+  "finished_at": "2026-12-05T10:10:14.474Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Match 32768 client budget to delegate to the remaining context, auxiliary explicit budgets remain in force"
+    },
+    "expert_placement": {
+      "primary": 1673,
+      "peer": 0,
+      "cpu": 1399,
+      "basis": "Cold plan before elastic copies. Basalt reported 1399 out of 3072 experts in RAM and enabled CPU execution there. It copied 809 RAM experts to the primary GPU at serving start. Residency varied with KV and scratch growth."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1257.704,
+    "api_requests": 106,
+    "agent_steps_started": 100,
+    "agent_steps_completed": 100,
+    "tool_calls": 99,
+    "prefill_tokens_per_s": 2813.0,
+    "decode_tokens_per_s": 134.9,
+    "ttft_s": 0.622,
+    "prompt_tokens_total": 6895905,
+    "output_tokens_total": 149470,
+    "cached_tokens_total": 6552204,
+    "peak_prompt_tokens": 96280,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 4029
+      }
+    ],
+    "process_ram_peak_mib": 10461.98,
+    "system_ram_peak_sampled_mib": 40328.46,
+    "sampling": {
+      "interval_s": 3,
+      "samples": 409,
+      "sample_errors": 0,
+      "first_at": "2026-12-05T12:49:18.762367+03:00",
+      "last_at": "2026-12-05T13:10:14.102376+03:00",
+      "scope": "Whole-device VRAM includes other processes. Process RAM is summed server and engine RSS.",
+      "engine_rss_peak_sampled_mib": 10215.62,
+      "server_rss_peak_sampled_mib": 247.94,
+      "engine_lifetime_peak_working_set_mib": 10216.35,
+      "engine_private_commit_peak_sampled_mib": 25710.07
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "32923e25becf4fd0c20e951634ff1fd4da0535bc3c0cdcf3fdf37deb5c2af6f3"
+  },
+  "artifact": {
+    "path": "reconcile.py",
+    "sha256": "dfb82c45cb7a5bdf4a1dd0b59df5e262bd2dbcfbe3ee222a7beee18913d80cf2"
+  },
+  "checks": [
+    {
+      "name": "Independent baseline fixture and four accounting identities",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "9f835fac87e64f0b8d59e70a18293607f8a7721b73b2beb3bcd8ae2f2a8bf1d2"
+      }
+    },
+    {
+      "name": "29 model-authored tests under Python UTF-8",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "9f835fac87e64f0b8d59e70a18293607f8a7721b73b2beb3bcd8ae2f2a8bf1d2"
+      }
+    },
+    {
+      "name": "Model-authored tests with the Windows default encoding",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "9f835fac87e64f0b8d59e70a18293607f8a7721b73b2beb3bcd8ae2f2a8bf1d2"
+      }
+    },
+    {
+      "name": "Same-ID row with malformed amount",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "9f835fac87e64f0b8d59e70a18293607f8a7721b73b2beb3bcd8ae2f2a8bf1d2"
+      }
+    }
+  ],
+  "errors": [
+    "The program applied 50 RUB and left the malformed duplicate ID unclassified as a conflict.",
+    "Two model-authored tests reported decoding errors on the native Windows code page."
+  ],
+  "unfinished": [
+    "Quarantine malformed conflicting payments before posting.",
+    "Specify subprocess encoding in generated tests."
+  ],
+  "visual_limitations": [],
+  "outcome_summary": "Exact fixture passed. The same malformed duplicate still applied 50 RUB on Single.",
+  "notes": [
+    "One run; the generated program was inspected and replayed in an independent temporary workspace.",
+    "Sampling was armed before the turn. The first and last samples fall within the turn at the stated cadence.",
+    "Speed and TTFT are medians across the observed API workload, including title and compaction traffic. Device memory is device-wide."
+  ],
+  "supporting_files": [
+    {
+      "path": "agent-summary.json",
+      "sha256": "ba9dc527f82843a7139c848d368f8dfb57ae1c3119034edbceb57f313d3a317d"
+    },
+    {
+      "path": "exceptions.csv",
+      "sha256": "d6d0402f908ed70db140884cece379b8b2e620d966ca820607838b370765c43d"
+    },
+    {
+      "path": "invoices.csv",
+      "sha256": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68"
+    },
+    {
+      "path": "model-readme.md",
+      "sha256": "a6ac5c44c5676d4b7fd4565e880010c4b14016d2edf9b442c49acd074cc63c8b"
+    },
+    {
+      "path": "payments.csv",
+      "sha256": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "055ebba2cde79287047b8e35bbe4c3265da367e32760832d817cc895a145a542"
+    },
+    {
+      "path": "reconciliation.csv",
+      "sha256": "6b2f5241d65a80b32fbbd549cc980a00bbaf6345cc93a5aefb5d68c47e6ea178"
+    },
+    {
+      "path": "report.md",
+      "sha256": "14804af841010584c915dd76ee0925b1742717fe2d19c158ab4a40b6df02585b"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "0e6034f22ee124007f9439abaec7829b7318dc5d75f021580ba98987de34229a"
+    },
+    {
+      "path": "summary.json",
+      "sha256": "14c03708942f75f4d389297017c8eb1b88935df1f51ec1bf793da2397669b75a"
+    },
+    {
+      "path": "test_reconcile.py",
+      "sha256": "1b9e4c8874283bfd68a422ac541fe9acad2242bd5323f40cb43e9dcf19d03f16"
+    }
+  ]
+}
