@@ -1,0 +1,27 @@
+{
+  "state": "completed",
+  "http_status": 200,
+  "wallclock_s": 190.92,
+  "first_token_s": 188.783,
+  "usage": {
+    "prompt_tokens": 245093,
+    "completion_tokens": 236,
+    "total_tokens": 245329,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 245093,
+    "prompt_ms": 187496.8,
+    "prompt_per_token_ms": 0.765,
+    "prompt_per_second": 1307.2,
+    "predicted_n": 236,
+    "predicted_ms": 2056.4,
+    "predicted_per_token_ms": 8.714,
+    "predicted_per_second": 114.8,
+    "draft_n": 51,
+    "draft_n_accepted": 39
+  }
+}

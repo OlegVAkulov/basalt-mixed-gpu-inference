@@ -1,0 +1,16 @@
+{
+  "samples": 62,
+  "errors": 0,
+  "interval_s": 3,
+  "first_at": "2026-12-05T21:14:24.887123+03:00",
+  "last_at": "2026-12-05T21:17:32.414793+03:00",
+  "vram_peak_mib": {
+    "0": 14888,
+    "1": 11695
+  },
+  "system_used_peak_mib": 38991.28,
+  "engine_peak_wset_mib": 13027.59,
+  "engine_rss_peak_mib": 13027.59,
+  "server_rss_peak_mib": 217.52,
+  "engine_and_server_rss_peak_mib": 13245.08
+}
