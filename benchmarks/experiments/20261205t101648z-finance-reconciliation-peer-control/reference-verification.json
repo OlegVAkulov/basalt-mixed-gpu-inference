@@ -1,0 +1,81 @@
+{
+  "baseline": {
+    "required_files": 9,
+    "tests_passed": 29,
+    "cli_exit_code": 0,
+    "independently_recomputed_currency_totals": {
+      "RUB": {
+        "invoice_total": "470000",
+        "receipts_gross": "535000",
+        "receipts_refunds": "-15000",
+        "receipts_net": "520000",
+        "applied": "365000",
+        "receivable": "105000",
+        "overdue": "45000",
+        "overpayment": "10000",
+        "unapplied": "145000"
+      },
+      "EUR": {
+        "invoice_total": "4000",
+        "receipts_gross": "2000",
+        "receipts_refunds": "0",
+        "receipts_net": "2000",
+        "applied": "2000",
+        "receivable": "2000",
+        "overdue": "500",
+        "overpayment": "0",
+        "unapplied": "0"
+      }
+    },
+    "identities_passed": 4,
+    "exception_count": 8,
+    "exception_counts": {
+      "overpayment": 1,
+      "duplicate": 1,
+      "missing_invoice_id": 1,
+      "cancelled_invoice": 1,
+      "currency_mismatch": 1,
+      "after_cutoff": 1,
+      "customer_mismatch": 1,
+      "unknown_invoice": 1
+    },
+    "input_sha256": {
+      "invoices.csv": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68",
+      "payments.csv": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e"
+    },
+    "csv_outputs_byte_exact": [
+      "reconciliation.csv",
+      "exceptions.csv"
+    ],
+    "summary_equal_with_normalized_line_endings": true,
+    "model_source_lines": 966,
+    "model_test_lines": 525
+  },
+  "additional_cases": {
+    "decimal": {
+      "applied_rub": "0.3"
+    },
+    "refund_larger_than_payment": {
+      "receipts_net": "-10",
+      "applied": "-10",
+      "receivable": "110"
+    },
+    "unknown_invoice_status": {
+      "counted_as_active_rub": "100"
+    },
+    "malformed_duplicate_id": {
+      "status": "fail",
+      "expected_applied_rub": "0",
+      "observed_applied_rub": "50",
+      "recorded_conflicts": 0,
+      "exceptions": {
+        "invalid_payment": 1
+      }
+    },
+    "duplicate_id_after_cutoff": {
+      "status": "policy_ambiguous",
+      "applied_rub": "0",
+      "recorded_conflicts": 1
+    }
+  }
+}

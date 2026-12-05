@@ -1,0 +1,230 @@
+{
+  "all_checks_pass": true,
+  "as_of_date": "2026-11-30",
+  "checks": {
+    "EUR": {
+      "active_invoice_total": "4000.00",
+      "applied": "2000.00",
+      "ar_balance": "2000.00",
+      "gross_payments": "2000.00",
+      "invoices_equal_applied_plus_balance": true,
+      "net_equal_applied_overpayment_unapplied": true,
+      "net_payments": "2000.00",
+      "overpayment": "0.00",
+      "returns": "0.00",
+      "unapplied": "0.00"
+    },
+    "RUB": {
+      "active_invoice_total": "470000.00",
+      "applied": "365000.00",
+      "ar_balance": "105000.00",
+      "gross_payments": "535000.00",
+      "invoices_equal_applied_plus_balance": true,
+      "net_equal_applied_overpayment_unapplied": true,
+      "net_payments": "520000.00",
+      "overpayment": "10000.00",
+      "returns": "-15000.00",
+      "unapplied": "145000.00"
+    }
+  },
+  "counts": {
+    "duplicate_operations": 1,
+    "exceptions_total": 8,
+    "invoices_active": 9,
+    "invoices_cancelled": 1,
+    "invoices_total": 10,
+    "invoices_valid": 10,
+    "payments_conflict_ids": 0,
+    "payments_raw": 17,
+    "payments_unapplied": 5,
+    "payments_used": 15
+  },
+  "currency_totals": {
+    "EUR": {
+      "active_invoice_total": "4000.00",
+      "active_invoices_count": 2,
+      "applied": "2000.00",
+      "ar_balance": "2000.00",
+      "cancelled_invoice_total": "0.00",
+      "cancelled_invoices_count": 0,
+      "gross_payments": "2000.00",
+      "net_payments": "2000.00",
+      "overdue_balance": "500.00",
+      "overdue_invoice_count": 1,
+      "overpayment": "0.00",
+      "returns": "0.00",
+      "unapplied": "0.00"
+    },
+    "RUB": {
+      "active_invoice_total": "470000.00",
+      "active_invoices_count": 7,
+      "applied": "365000.00",
+      "ar_balance": "105000.00",
+      "cancelled_invoice_total": "50000.00",
+      "cancelled_invoices_count": 1,
+      "gross_payments": "535000.00",
+      "net_payments": "520000.00",
+      "overdue_balance": "45000.00",
+      "overdue_invoice_count": 2,
+      "overpayment": "10000.00",
+      "returns": "-15000.00",
+      "unapplied": "145000.00"
+    }
+  },
+  "exceptions_by_type": {
+    "after_as_of_date": 1,
+    "cancelled_invoice": 2,
+    "currency_mismatch": 1,
+    "customer_mismatch": 1,
+    "duplicate_operation": 1,
+    "no_invoice_reference": 1,
+    "unknown_invoice": 1
+  },
+  "inputs": {
+    "invoices": "invoices.csv",
+    "payments": "payments.csv"
+  },
+  "per_customer": {
+    "ALFA": {
+      "currencies": {
+        "RUB": {
+          "applied": "200000.00",
+          "balance": "0.00",
+          "gross_payments": "215000.00",
+          "invoiced": "200000.00",
+          "net_payments": "215000.00",
+          "overdue_balance": "0.00",
+          "overpayment": "10000.00",
+          "unapplied_payments": [
+            {
+              "amount": "5000.00",
+              "date": "2026-11-28",
+              "invoice_id": "INV-999",
+              "payment_id": "P14",
+              "reason": "unknown_invoice"
+            }
+          ],
+          "unapplied_total": "5000.00"
+        }
+      }
+    },
+    "BETA": {
+      "currencies": {
+        "RUB": {
+          "applied": "105000.00",
+          "balance": "30000.00",
+          "gross_payments": "145000.00",
+          "invoiced": "135000.00",
+          "net_payments": "145000.00",
+          "overdue_balance": "30000.00",
+          "overpayment": "0.00",
+          "unapplied_payments": [
+            {
+              "amount": "40000.00",
+              "date": "2026-11-24",
+              "invoice_id": "",
+              "payment_id": "P06",
+              "reason": "no_invoice_reference"
+            }
+          ],
+          "unapplied_total": "40000.00"
+        }
+      }
+    },
+    "DELTA": {
+      "currencies": {
+        "EUR": {
+          "applied": "2000.00",
+          "balance": "2000.00",
+          "gross_payments": "2000.00",
+          "invoiced": "4000.00",
+          "net_payments": "2000.00",
+          "overdue_balance": "500.00",
+          "overpayment": "0.00",
+          "unapplied_payments": [],
+          "unapplied_total": "0.00"
+        },
+        "RUB": {
+          "applied": "0.00",
+          "balance": "0.00",
+          "gross_payments": "20000.00",
+          "invoiced": "0.00",
+          "net_payments": "20000.00",
+          "overdue_balance": "0.00",
+          "overpayment": "0.00",
+          "unapplied_payments": [
+            {
+              "amount": "20000.00",
+              "date": "2026-11-24",
+              "invoice_id": "INV-107",
+              "payment_id": "P11",
+              "reason": "currency_mismatch"
+            }
+          ],
+          "unapplied_total": "20000.00"
+        }
+      }
+    },
+    "EPSILON": {
+      "currencies": {
+        "RUB": {
+          "applied": "0.00",
+          "balance": "30000.00",
+          "gross_payments": "0.00",
+          "invoiced": "30000.00",
+          "net_payments": "0.00",
+          "overdue_balance": "0.00",
+          "overpayment": "0.00",
+          "unapplied_payments": [],
+          "unapplied_total": "0.00"
+        }
+      }
+    },
+    "GAMMA": {
+      "currencies": {
+        "RUB": {
+          "applied": "45000.00",
+          "balance": "15000.00",
+          "gross_payments": "110000.00",
+          "invoiced": "60000.00",
+          "net_payments": "95000.00",
+          "overdue_balance": "15000.00",
+          "overpayment": "0.00",
+          "unapplied_payments": [
+            {
+              "amount": "50000.00",
+              "date": "2026-11-25",
+              "invoice_id": "INV-106",
+              "payment_id": "P09",
+              "reason": "cancelled_invoice"
+            }
+          ],
+          "unapplied_total": "50000.00"
+        }
+      }
+    },
+    "ZETA": {
+      "currencies": {
+        "RUB": {
+          "applied": "15000.00",
+          "balance": "30000.00",
+          "gross_payments": "45000.00",
+          "invoiced": "45000.00",
+          "net_payments": "45000.00",
+          "overdue_balance": "0.00",
+          "overpayment": "0.00",
+          "unapplied_payments": [
+            {
+              "amount": "30000.00",
+              "date": "2026-11-27",
+              "invoice_id": "INV-109",
+              "payment_id": "P13",
+              "reason": "customer_mismatch"
+            }
+          ],
+          "unapplied_total": "30000.00"
+        }
+      }
+    }
+  }
+}

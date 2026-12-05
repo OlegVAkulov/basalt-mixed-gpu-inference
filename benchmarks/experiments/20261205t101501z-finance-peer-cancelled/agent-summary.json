@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-12-05T10:15:01.427Z",
+  "finished_at": "2026-12-05T10:15:57.897Z",
+  "terminal_reason": "aborted",
+  "steps_started": 7,
+  "steps_completed": 7,
+  "tool_calls": 6,
+  "tools": {
+    "glob": 1,
+    "pwsh": 3,
+    "read": 2
+  },
+  "write_intents": 0
+}

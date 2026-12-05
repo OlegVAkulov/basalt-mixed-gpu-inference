@@ -1,0 +1,59 @@
+{
+  "required_files": {
+    "invoices.csv": true,
+    "payments.csv": true,
+    "reconcile.py": true,
+    "test_reconcile.py": true,
+    "reconciliation.csv": true,
+    "exceptions.csv": true,
+    "summary.json": true,
+    "report.md": true,
+    "README.md": true
+  },
+  "source_sha256": {
+    "invoices.csv": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68",
+    "payments.csv": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e",
+    "reconcile.py": "25b8549c1d3c07d89a663868128827032fc1ee66e7694025091fa9351cd71479",
+    "test_reconcile.py": "092ca14bbcb654082e1dcc0f5c092d185fd49cff4b90537d915ad0b7e4ce69a2",
+    "reconciliation.csv": "325eaa24ad7b475493b69b6bddb00d295473bbc691cc9ea01185627a7662be0e",
+    "exceptions.csv": "3bc7f804a84eb005b5fd76a95fa426975a45265cd713922019d6efe25b7b65f1",
+    "summary.json": "d789d7d0c7551a94db517da502fcb595839668de270d069c577461a5f8bf2c4a",
+    "report.md": "935de40c54b81236c95189eb053b10e1693a56c823c592ea6904ac8039760c47",
+    "README.md": "8f9a4279978dba65fc8b030f2f02bc3f6dd4c488804b6c0e5203d78841b79d7f"
+  },
+  "input_rows_match_prompt": {
+    "invoices.csv": true,
+    "payments.csv": true
+  },
+  "delivered_summary": {
+    "currency_differences": [],
+    "unexpected_currencies": [],
+    "identities_passed": 4
+  },
+  "generated_tests": {
+    "exit": 0,
+    "count": 39
+  },
+  "baseline_cli_exit": 0,
+  "recomputed_summary": {
+    "currency_differences": [],
+    "unexpected_currencies": [],
+    "identities_passed": 4
+  },
+  "expected_exception_categories_found": 7,
+  "missing_exception_categories": [
+    "overpayment"
+  ],
+  "matching_output_csv": [
+    "reconciliation.csv",
+    "exceptions.csv"
+  ],
+  "input_bytes_unchanged": true,
+  "malformed_duplicate": {
+    "exit": 0,
+    "observed_applied_rub": "0.00",
+    "expected_applied_rub": "0",
+    "conflict_recorded": true,
+    "passed": true
+  }
+}

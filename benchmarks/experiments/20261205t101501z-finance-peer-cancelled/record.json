@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "id": "20261205t101501z-finance-peer-cancelled",
+  "task": "Financial reconciliation (Peer, workspace abort)",
+  "status": "cancelled",
+  "started_at": "2026-12-05T10:15:01.427Z",
+  "finished_at": "2026-12-05T10:15:57.897Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Match 32768 client budget to delegate to the remaining context, auxiliary explicit budgets remain in force"
+    },
+    "expert_placement": {
+      "primary": 1673,
+      "peer": 1399,
+      "cpu": 0,
+      "basis": "Cold engine placement before elastic copies."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 56.47,
+    "api_requests": 8,
+    "agent_steps_started": 7,
+    "agent_steps_completed": 7,
+    "tool_calls": 6,
+    "prefill_tokens_per_s": 2108.6,
+    "decode_tokens_per_s": 110.65,
+    "ttft_s": 2.255,
+    "prompt_tokens_total": 126099,
+    "output_tokens_total": 2275,
+    "cached_tokens_total": 85626,
+    "peak_prompt_tokens": 27058,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14956
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11155
+      }
+    ],
+    "process_ram_peak_mib": 10584.66,
+    "system_ram_peak_sampled_mib": 39289.32,
+    "sampling": {
+      "interval_s": 3,
+      "samples": 18,
+      "sample_errors": 0,
+      "first_at": "2026-12-05T13:15:03.082267+03:00",
+      "last_at": "2026-12-05T13:15:55.353746+03:00",
+      "scope": "Whole-device VRAM includes other processes. Process RAM is summed server and engine RSS.",
+      "engine_rss_peak_sampled_mib": 10369.72,
+      "server_rss_peak_sampled_mib": 214.95,
+      "engine_lifetime_peak_working_set_mib": 10369.72,
+      "engine_private_commit_peak_sampled_mib": 32774.0
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "32923e25becf4fd0c20e951634ff1fd4da0535bc3c0cdcf3fdf37deb5c2af6f3"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Intended working directory",
+      "status": "fail",
+      "evidence": {
+        "path": "agent-summary.json",
+        "sha256": "fb19876aaa7f58c17ec801b094cd70bc55177faf95f8fe38d6ddb64c03be6b8e"
+      }
+    }
+  ],
+  "errors": [
+    "Harness selected a workspace outside the prepared benchmark directory."
+  ],
+  "unfinished": [
+    "The cancelled attempt did not produce scoreable reconciliation outputs."
+  ],
+  "visual_limitations": [],
+  "outcome_summary": "Operator cancelled after detecting a workspace mismatch.",
+  "notes": [
+    "Excluded from the paired comparison. The intended prompt was submitted in an unintended workspace.",
+    "Rates are request medians during a short cancelled turn. They are retained as operational evidence."
+  ],
+  "supporting_files": [
+    {
+      "path": "README.md",
+      "sha256": "a83987aec99a1354a2f802f997f38de52b84b5beb3a91b71cc5857e44f3a8ef4"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "6d28c6a3d7a6d6b4767b5ef52215d47c52b6d71a1e982afff6c8fc89201142fb"
+    }
+  ]
+}

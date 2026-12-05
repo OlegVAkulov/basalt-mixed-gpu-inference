@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "id": "20261205t101648z-finance-reconciliation-peer-control",
+  "task": "Financial reconciliation (5060 Ti + 3060 Peer control)",
+  "status": "partial",
+  "started_at": "2026-12-05T10:16:48.092Z",
+  "finished_at": "2026-12-05T10:37:14.306Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Match 32768 client budget to delegate to the remaining context, auxiliary explicit budgets remain in force"
+    },
+    "expert_placement": {
+      "primary": 1673,
+      "peer": 1399,
+      "cpu": 0,
+      "basis": "Cold engine placement after reloading the isolated Peer runtime. Elastic copies moved with serving reservations and cache growth."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1226.214,
+    "api_requests": 95,
+    "agent_steps_started": 92,
+    "agent_steps_completed": 92,
+    "tool_calls": 91,
+    "prefill_tokens_per_s": 2412.5,
+    "decode_tokens_per_s": 135.1,
+    "ttft_s": 0.458,
+    "prompt_tokens_total": 6535537,
+    "output_tokens_total": 124874,
+    "cached_tokens_total": 6149037,
+    "peak_prompt_tokens": 94006,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11177
+      }
+    ],
+    "process_ram_peak_mib": 10652.94,
+    "system_ram_peak_sampled_mib": 40170.42,
+    "sampling": {
+      "interval_s": 3,
+      "samples": 399,
+      "sample_errors": 0,
+      "first_at": "2026-12-05T13:16:50.785732+03:00",
+      "last_at": "2026-12-05T13:37:14.244163+03:00",
+      "scope": "Whole-device VRAM includes other processes. Process RAM is summed server and engine RSS.",
+      "engine_rss_peak_sampled_mib": 10412.08,
+      "server_rss_peak_sampled_mib": 242.77,
+      "engine_lifetime_peak_working_set_mib": 10412.8,
+      "engine_private_commit_peak_sampled_mib": 32805.68
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "32923e25becf4fd0c20e951634ff1fd4da0535bc3c0cdcf3fdf37deb5c2af6f3"
+  },
+  "artifact": {
+    "path": "reconcile.py",
+    "sha256": "25b8549c1d3c07d89a663868128827032fc1ee66e7694025091fa9351cd71479"
+  },
+  "checks": [
+    {
+      "name": "Independent baseline fixture and four accounting identities",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "7bbee9a687715bb5f6e39a86cb1ff176b0ea73ac71b5d69a0b0e7d1a9d573bce"
+      }
+    },
+    {
+      "name": "39 model-authored tests under Python UTF-8",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "7bbee9a687715bb5f6e39a86cb1ff176b0ea73ac71b5d69a0b0e7d1a9d573bce"
+      }
+    },
+    {
+      "name": "Same-ID row with malformed amount",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "7bbee9a687715bb5f6e39a86cb1ff176b0ea73ac71b5d69a0b0e7d1a9d573bce"
+      }
+    },
+    {
+      "name": "Overpayment listed in exception CSV",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "7bbee9a687715bb5f6e39a86cb1ff176b0ea73ac71b5d69a0b0e7d1a9d573bce"
+      }
+    }
+  ],
+  "errors": [
+    "Overpayment was present in the reconciliation, summary and narrative. The exception CSV did not include its category."
+  ],
+  "unfinished": [
+    "Add the separate overpayment exception row if the CSV is used as the sole exception feed."
+  ],
+  "visual_limitations": [],
+  "outcome_summary": "Exact fixture and same-ID malformed amount passed. Overpayment absent from the exception CSV.",
+  "notes": [
+    "The incorrect-workspace cancellation has a separate record. This measured turn used a fresh Peer engine model context.",
+    "Sampling began about three seconds into the turn. Device-wide VRAM includes other processes, and RAM sums server and engine RSS.",
+    "Rate and TTFT values are medians across the observed requests. The two agent trajectories diverged."
+  ],
+  "supporting_files": [
+    {
+      "path": "agent-summary.json",
+      "sha256": "4b5f444e14f64f41a79e6bdea72f66143032af2811517d3ee82f60c2eac166eb"
+    },
+    {
+      "path": "exceptions.csv",
+      "sha256": "3bc7f804a84eb005b5fd76a95fa426975a45265cd713922019d6efe25b7b65f1"
+    },
+    {
+      "path": "invoices.csv",
+      "sha256": "fbe808d8da6b6dc4f7143bb926888039246d128f60989340a228b17b27cddc68"
+    },
+    {
+      "path": "model-readme.md",
+      "sha256": "8f9a4279978dba65fc8b030f2f02bc3f6dd4c488804b6c0e5203d78841b79d7f"
+    },
+    {
+      "path": "payments.csv",
+      "sha256": "79fa36069a74659e6fc0ec74dcac7c950d22cc97d34aee2d7d5a62673cad307e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "e03e9308de981d3957a27600614cafb638ef5ddc2aaa0f282cfd741aa2e9e9d1"
+    },
+    {
+      "path": "reconciliation.csv",
+      "sha256": "325eaa24ad7b475493b69b6bddb00d295473bbc691cc9ea01185627a7662be0e"
+    },
+    {
+      "path": "reference-verification.json",
+      "sha256": "426e0caf2c015132690dc54b3fff591f5979aff9bb5abb8a19b57260d0ea9b09"
+    },
+    {
+      "path": "report.md",
+      "sha256": "935de40c54b81236c95189eb053b10e1693a56c823c592ea6904ac8039760c47"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "2dcbb5c3e648fbbcfea104a1bc0fa84af2bf788d1e085d94a180d5b7aefad848"
+    },
+    {
+      "path": "score-finance.py",
+      "sha256": "761fe7d21e3c02eb0c74ed1150a18aa9abc926ee363d9104b19e38b2dadf4709"
+    },
+    {
+      "path": "summary.json",
+      "sha256": "d789d7d0c7551a94db517da502fcb595839668de270d069c577461a5f8bf2c4a"
+    },
+    {
+      "path": "test_reconcile.py",
+      "sha256": "092ca14bbcb654082e1dcc0f5c092d185fd49cff4b90537d915ad0b7e4ce69a2"
+    }
+  ]
+}
