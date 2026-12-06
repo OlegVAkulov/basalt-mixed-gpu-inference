@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "20261206t064233z-aquarium5d-token-zero-watchdog",
+  "task": "Aquarium 5D initialization — native watchdog at prompt token zero",
+  "status": "failed",
+  "started_at": "2026-12-06T06:42:33.712Z",
+  "finished_at": "2026-12-06T06:49:16.601Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "7a1e99e48b455f3e25c6b23b62e353ab6f363765",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; header delegates the cap to Basalt.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "The log recorded a promotion from 1,175 to 1,943 expert copies. No per-device placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 402.889,
+    "api_requests": 2,
+    "agent_steps_started": 1,
+    "agent_steps_completed": 1,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": 0,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": 14440,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "First model output",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5fdcbd25b40cb150c3c917f81951fedde7ca7bafde5cf6c6c6a011aa77f5782"
+      }
+    },
+    {
+      "name": "Direct text probe after same-profile restart",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5fdcbd25b40cb150c3c917f81951fedde7ca7bafde5cf6c6c6a011aa77f5782"
+      }
+    },
+    {
+      "name": "Structured call with previous and current checker schemas after restart",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5fdcbd25b40cb150c3c917f81951fedde7ca7bafde5cf6c6c6a011aa77f5782"
+      }
+    }
+  ],
+  "errors": [
+    "Native prefill registered no layer progress and the 60-second watchdog fired.",
+    "The server continued reporting the stalled read after watchdog abort and client cancellation. Automatic recovery was not observed.",
+    "The requested .txt path was absent; the workspace contained a .md file. No read call was made in this turn."
+  ],
+  "unfinished": [
+    "The run ended before the model read the brief or generated an artifact.",
+    "The CUDA or host wait responsible for the prefill stall and the missing process-exit handoff remain unconfirmed."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The session used the earlier-compaction profile; the turn had no compaction event.",
+    "A short title request (179 input tokens) and the main request appeared concurrently in server telemetry. The watchdog snapshot is engine-wide.",
+    "A similar token-zero watchdog occurred on December 5 before the checker deployment.",
+    "The exact input was a local path, which was omitted. The existing Markdown brief was not an input to this run.",
+    "No request-wide GPU memory, system memory or expert placement sample was recorded."
+  ],
+  "related_experiments": [
+    "20261206t055712z-aquarium-three-peer-370688",
+    "20261206t053812z-aquarium-vision-watchdog"
+  ],
+  "outcome_summary": "The main request was admitted with 14,440 input tokens and returned zero output. The client cancelled after 402.889 s. The same Basalt profile passed a text probe and two schema controls after restart."
+}

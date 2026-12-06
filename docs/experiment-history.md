@@ -50,3 +50,9 @@ Three synthetic image follow-ups used 150,722 cached tokens at 151,371–151,653
 ## Procedural Three.js Aquarium on Peer
 
 The 370,688-token profile completed the 3D Aquarium turn. The first HTML rendered with Three.js from the permitted CDN. Harness's offline checker blocked those modules. A temporary inline build exceeded its 512 KiB file limit and stopped in a browser with a duplicate declaration. The final application returned to the CDN and passed independent Edge checks for WebGL animation, desktop/mobile viewport and orbit, zoom and pan. The clownfish body bands merge visually. [Prompt, final rendering and telemetry](../benchmarks/experiments/20261206t055712z-aquarium-three-peer-370688/)
+
+## Aquarium 5D prefill stalled at token zero
+
+On December 6 a new Desktop turn stalled before any tool call or model token. The main prompt was 14,440 tokens, and a concurrent title request was 179. Basalt expanded its resident expert copies from 1,175 to 1,943 at admission. The 60-second native watchdog reported zero layers since its last heartbeat. All 144 jobs from the previous CPU expert batch were complete, with 11 sleeping workers. The doorbell drain reported 0 ms. The server kept reporting the pending read after the user cancelled. The narrower multimodal recovery from patch 0005 did not trigger in this incident.
+
+A token-zero incident with an expert-cache promotion also occurred on December 5, before the Three.js checker update. After manually restarting the same Basalt profile, a text probe and sequential 13K-token schema controls both worked. The controls returned correct structured calls with both the previous and current checker descriptions. They did not reproduce the warm-cache state or concurrent title admission. The exact native wait and why the server did not observe recovery remain open. [Incident and control evidence](../benchmarks/experiments/20261206t064233z-aquarium5d-token-zero-watchdog/)

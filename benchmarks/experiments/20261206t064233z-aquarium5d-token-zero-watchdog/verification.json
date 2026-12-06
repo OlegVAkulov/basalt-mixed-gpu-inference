@@ -1,0 +1,78 @@
+{
+  "timestamps_utc": {
+    "turn_started": "2026-12-06T06:42:33.712Z",
+    "expert_cache_promotion": "2026-12-06T06:42:36Z",
+    "native_watchdog": "2026-12-06T06:43:35Z",
+    "doorbell_abort": "2026-12-06T06:43:37Z",
+    "client_cancelled": "2026-12-06T06:49:16.601Z",
+    "recovery_probe_completed": "2026-12-06T06:51:48.981Z"
+  },
+  "failed_request": {
+    "prompt_tokens_reported_by_server": 14440,
+    "native_prefill_start_token": 0,
+    "layer_ticks_since_last_progress": 0,
+    "output_tokens": 0,
+    "tool_calls": 0,
+    "automatic_recovery_observed": false
+  },
+  "watchdog_snapshot": {
+    "cpu_jobs_claimed": 144,
+    "cpu_jobs_completed": 144,
+    "cpu_workers_sleeping": 11,
+    "doorbell_drain_ms": 0,
+    "resident_expert_copies_before_promotion": 1175,
+    "resident_expert_copies_after_promotion": 1943
+  },
+  "recovery": {
+    "method": "Restarted the Basalt Peer service with the same profile",
+    "context_tokens": 370688,
+    "vision_enabled": true,
+    "finish_reason": "stop",
+    "matched_expected_word": true,
+    "usage": {
+      "prompt_tokens": 21,
+      "completion_tokens": 24,
+      "total_tokens": 45,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  },
+  "synthetic_tool_schema_control": [
+    {
+      "schema": "previous",
+      "status": 200,
+      "elapsed_ms": 8688,
+      "finish": "tool_calls",
+      "usage": {
+        "prompt_tokens": 13181,
+        "completion_tokens": 162,
+        "total_tokens": 13343,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tool": "check_html",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "schema": "current",
+      "status": 200,
+      "elapsed_ms": 8221,
+      "finish": "tool_calls",
+      "usage": {
+        "prompt_tokens": 13217,
+        "completion_tokens": 155,
+        "total_tokens": 13372,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tool": "check_html",
+      "accepted": true,
+      "error": null
+    }
+  ],
+  "schema_control_caveat": "The requests ran sequentially after restart. Each offered just one tool, verified the call arguments, and executed no tool. This control did not reconstruct the preceding session cache or overlapping title request."
+}
