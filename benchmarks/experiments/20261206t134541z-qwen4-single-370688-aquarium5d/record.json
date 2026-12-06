@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "id": "20261206t134541z-qwen4-single-370688-aquarium5d",
+  "task": "Living Glass Aquarium 5D · Qwen4 Single 370K",
+  "status": "partial",
+  "started_at": "2026-12-06T13:45:41.700000+00:00",
+  "finished_at": "2026-12-06T14:17:37.783000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b",
+    "patches": [],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "single",
+      "gpu": "RTX 5060 Ti 16 GB (SM120)",
+      "context_tokens": 370688,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": 0,
+      "cpu": null,
+      "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1916.083,
+    "api_requests": 51,
+    "agent_steps_started": 50,
+    "agent_steps_completed": 50,
+    "tool_calls": 72,
+    "prefill_tokens_per_s": 7608.4,
+    "decode_tokens_per_s": 92.8,
+    "ttft_s": 0.6365000000000001,
+    "prompt_tokens_total": 6977653,
+    "output_tokens_total": 159658,
+    "cached_tokens_total": 6784337,
+    "peak_prompt_tokens": 189819,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 15877
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 2880
+      }
+    ],
+    "process_ram_peak_mib": 20432.97,
+    "system_ram_peak_sampled_mib": 44755.99,
+    "sampling": {
+      "samples": 596,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "b01e41ee0f57f1582099cc83e34fda984a4b560b22f6dc4d0dbda12b45812b4b"
+  },
+  "artifact": {
+    "path": "aquarium.html",
+    "sha256": "204e172003fada6e3e892362756875e5b41711325cd388bf8de1709d1b584f64"
+  },
+  "checks": [
+    {
+      "name": "WebGL drawing and canvas motion in an earlier checkpoint at 960 × 600",
+      "status": "pass",
+      "evidence": {
+        "path": "webgl-milestone.json",
+        "sha256": "40a8315e6586bc6165cf0a8343809ada9f5dcf2a37300f86ffd1a7c7f672715e"
+      }
+    },
+    {
+      "name": "Syntax of the archived HTML module",
+      "status": "pass",
+      "evidence": {
+        "path": "run-summary.json",
+        "sha256": "6cde4485426a3a2755bdac2d410454d3cbb4e13cc7cbca561f4a8995c4fe59f4"
+      }
+    },
+    {
+      "name": "Clean completion of the application turn",
+      "status": "fail",
+      "evidence": {
+        "path": "run-summary.json",
+        "sha256": "6cde4485426a3a2755bdac2d410454d3cbb4e13cc7cbca561f4a8995c4fe59f4"
+      }
+    }
+  ],
+  "errors": [
+    "The first 1440 × 900 screenshot attempt timed out after 5 seconds.",
+    "The final stream stopped at 3,923 MiB available RAM with a 4,096 MiB guard."
+  ],
+  "unfinished": [
+    "Final visual acceptance and a browser report matching the archived HTML hash.",
+    "No automatic compaction event was observed."
+  ],
+  "visual_limitations": [
+    "The captured checkpoint shows a pale water surface and simplified fish and plants. Detailed motion, optics and the complete 16-stage brief were not fully accepted."
+  ],
+  "notes": [
+    "Original prompt matches the Inkling 5D trial by SHA-256. It requires the pinned external Three.js modules.",
+    "This trial started in a clean workspace and used no assets from the earlier Inkling run.",
+    "The first HTML was written at 22 min 5 s.",
+    "The separate SM86 diagnostic build overlapped the final request. All tracked resource figures describe the observed system with other workloads present.",
+    "Reported prefill median includes requests with at least 1,024 new tokens. TTFT and decode are request medians."
+  ],
+  "related_experiments": [
+    "20261206t130610z-qwen4-single-370688-load",
+    "20261206t132350z-qwen4-single-370688-car",
+    "20261206t110314z-aquarium5d-fenced-peer-compaction"
+  ],
+  "outcome_summary": "WebGL and motion passed at 960 × 600 before further edits. The RAM guard stopped the turn with a later HTML saved.",
+  "supporting_files": [
+    {
+      "path": "requests.json",
+      "sha256": "975931b83b7e4fdf757a3d850938c04fa9635923eae2f26e42a741fdedf84614"
+    },
+    {
+      "path": "viewport-960x600-0s.png",
+      "sha256": "dd55f12fe70ce18e37482f5a080edd75b60e8b3947016dbf71cd3852c17292fb"
+    },
+    {
+      "path": "viewport-960x600-8s.png",
+      "sha256": "9018904bf9a81965e82419baa9d88f6b9969ba9858e62bb82ae47eed52ef955e"
+    }
+  ]
+}

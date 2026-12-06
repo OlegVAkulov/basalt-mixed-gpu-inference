@@ -1,0 +1,241 @@
+{
+  "started_at": "2026-12-06T13:45:41.700000+00:00",
+  "finished_at": "2026-12-06T14:17:37.783000+00:00",
+  "finish": {
+    "kind": "ram-guard",
+    "available_mib": 3923,
+    "reserve_mib": 4096,
+    "other_processes_delta_mib": 1699,
+    "message": "Local server stopped the stream while OS RAM availability was below its threshold."
+  },
+  "metrics": {
+    "elapsed_s": 1916.083,
+    "api_requests": 51,
+    "agent_steps_started": 50,
+    "agent_steps_completed": 50,
+    "tool_calls": 72,
+    "prefill_tokens_per_s": 7608.4,
+    "decode_tokens_per_s": 92.8,
+    "ttft_s": 0.6365000000000001,
+    "prompt_tokens_total": 6977653,
+    "output_tokens_total": 159658,
+    "cached_tokens_total": 6784337,
+    "peak_prompt_tokens": 189819,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 15877
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 2880
+      }
+    ],
+    "process_ram_peak_mib": 20432.97,
+    "system_ram_peak_sampled_mib": 44755.99,
+    "sampling": {
+      "samples": 596,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "http_statuses": {
+    "200": 51
+  },
+  "tools": {
+    "read": 1,
+    "todo_write": 1,
+    "write": 13,
+    "edit": 31,
+    "pwsh": 10,
+    "check_html": 9,
+    "read_image": 7
+  },
+  "errors": {
+    "tool/result": 1
+  },
+  "identical_repeats": 1,
+  "compaction": [],
+  "engine_issues": [],
+  "artifact": "aquarium.html",
+  "artifact_sha256": "204e172003fada6e3e892362756875e5b41711325cd388bf8de1709d1b584f64",
+  "browser_reports": [
+    {
+      "status": "pass",
+      "sha256": "79018c33d4b41de9cb48b51a043fb90a3756085c8a654a0070b51b831a2917c1",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-960x600",
+          "viewport": [
+            960,
+            600
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "c80be8381cddeea8a12d3121003653e4583d4b9cf20dd49fffc8cafbb03ecb31",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-960x600",
+          "viewport": [
+            960,
+            600
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0,
+            "8": 8004
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "3d6bb539675d56257c5d60e3b271432b49023ff45ea660e3624ad56b02ecab01",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-960x600",
+          "viewport": [
+            960,
+            600
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "b2cd6bfce1d3ee43f98c68c02f69432d00e8219829f62fd14f5b41389d858790",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "9a6f5cd94a0002daf35023f20a61152f1e45e440fb6dbd7400f6ce801ae693a4",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "a6c6cd63772abb17db9d4a125b37c88421b48ec5fe542a9e74de672920434340",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "8f8d1126168f359cfa50f16a764f24b86e458676bb522fb534eee9feda38ffd8",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    }
+  ],
+  "completed_requests_with_usage": 50,
+  "http_200_including_terminal_stream_error": 51,
+  "first_html_elapsed_s": 1325.229,
+  "diagnostics": [
+    "First 1440 × 900 capture timed out at 5 seconds.",
+    "In the same interval an isolated SM86 build started and added host memory pressure. Its entire workload was stopped after this error. The OS RAM guard aggregates all other programs."
+  ],
+  "archived_html_node_module_syntax": "pass"
+}

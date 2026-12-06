@@ -1,0 +1,27 @@
+{
+  "status": "pass",
+  "tested_sha256": "c80be8381cddeea8a12d3121003653e4583d4b9cf20dd49fffc8cafbb03ecb31",
+  "matches_archived_html": false,
+  "viewport": [
+    960,
+    600
+  ],
+  "assertions": {
+    "webgl-draws": "pass",
+    "canvas-motion": "pass"
+  },
+  "captured_at_ms": {
+    "0": 0,
+    "8": 8004
+  },
+  "frames": [
+    {
+      "path": "viewport-960x600-0s.png",
+      "sha256": "dd55f12fe70ce18e37482f5a080edd75b60e8b3947016dbf71cd3852c17292fb"
+    },
+    {
+      "path": "viewport-960x600-8s.png",
+      "sha256": "9018904bf9a81965e82419baa9d88f6b9969ba9858e62bb82ae47eed52ef955e"
+    }
+  ]
+}
