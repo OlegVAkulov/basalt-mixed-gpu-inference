@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "20261206t144726z-qwen4-nvfp4-mmq-parity-sm120-sm86",
+  "task": "Qwen4 NVFP4 MMQ · isolated SM120 and SM86 correctness",
+  "status": "passed",
+  "started_at": "2026-12-06T14:47:26.127718+00:00",
+  "finished_at": "2026-12-06T14:47:53.829715+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "c3b520270212d9d4cc39fa89ed539aace9bf87e1",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": null,
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "independent-device-controls",
+      "gpu": "RTX 5060 Ti (SM120) and RTX 3060 (SM86), tested separately",
+      "context_tokens": null,
+      "kv_cache": null,
+      "dspark_spec": null,
+      "vision": null,
+      "slots": null,
+      "reasoning_effort": null,
+      "output_budget_policy": null,
+      "ple_io": null,
+      "fit_max_tokens": null,
+      "vram_reserve_mib": null,
+      "ram_reserve_mib": null
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "One device at a time with synthetic expert matrices."
+    }
+  },
+  "metrics": {
+    "elapsed_s": null,
+    "api_requests": 0,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": null,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Synthetic Qwen4 expert arithmetic passed on each GPU against its reference",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "14d2d0dfc5fe14db1b9ea4a82120630b04387d30ddfa3d28be446fedb3844076"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Cross-GPU placement and transfers, full model startup at 370,688, end-to-end equivalence and performance."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "160 tokens and 40 synthetic experts at Qwen4 dimensions. The two GPUs executed independently.",
+    "The model metadata below names the target geometry. No model weights were loaded for this diagnostic.",
+    "Timestamps mark completion of each GPU trial. This is a correctness diagnostic without throughput claims."
+  ],
+  "related_experiments": [
+    "20261206t130610z-qwen4-single-370688-load",
+    "20261206t142418z-qwen4-single-370688-aquarium5d-completed"
+  ],
+  "outcome_summary": "SM120 and SM86 independently passed NVFP4 MMQ at 2048 × 512. This does not measure cross-GPU execution.",
+  "supporting_files": []
+}
