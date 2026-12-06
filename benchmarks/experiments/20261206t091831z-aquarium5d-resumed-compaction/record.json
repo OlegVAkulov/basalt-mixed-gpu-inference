@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "id": "20261206t091831z-aquarium5d-resumed-compaction",
+  "task": "Aquarium 5D offline WebGL2 adaptation after a live Harness checkpoint",
+  "status": "cancelled",
+  "started_at": "2026-12-06T09:18:31.217000+00:00",
+  "finished_at": "2026-12-06T10:34:14.991000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "0b93c6b2b64159296f030f7df7c1f8e4df2b50d3",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery",
+      "0006-single-slot-admission",
+      "0007-text-watchdog-recovery",
+      "0008-continuous-slot-admission"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High for the task. Separate low-effort summary with 1024 configured thinking tokens.",
+      "output_budget_policy": "Explicit 8192 total output tokens for the summary, automatic remaining room for task responses.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Native startup placement before elastic copies and cache resizing. Counts are unique experts in the initial placement."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 4543.774,
+    "api_requests": 164,
+    "agent_steps_started": 157,
+    "agent_steps_completed": 157,
+    "tool_calls": 156,
+    "prefill_tokens_per_s": 1089.5,
+    "decode_tokens_per_s": 97.4,
+    "ttft_s": 0.735,
+    "prompt_tokens_total": 26784725,
+    "output_tokens_total": 208358,
+    "cached_tokens_total": 24548766,
+    "peak_prompt_tokens": 224803,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11931
+      }
+    ],
+    "process_ram_peak_mib": 15461.36,
+    "system_ram_peak_sampled_mib": 41795.36,
+    "sampling": {
+      "samples": 1382,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T12:20:47.474041+03:00",
+      "last_at": "2026-12-06T13:34:13.110872+03:00"
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "b01e41ee0f57f1582099cc83e34fda984a4b560b22f6dc4d0dbda12b45812b4b"
+  },
+  "artifact": {
+    "path": "aquarium.html",
+    "sha256": "aa3bb7f63c3ca3d1d78bc7dd3e3b5a9ba385f7b101ae4d1b7b80b02dd33df22b"
+  },
+  "checks": [
+    {
+      "name": "Harness accepted live checkpoints and used them for task continuation",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "ee13e89a01f6a38457f118e3e7b398f4201a232344b66fa9482ac744b77869ea"
+      }
+    },
+    {
+      "name": "All summary attempts stay within the output cap",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "ee13e89a01f6a38457f118e3e7b398f4201a232344b66fa9482ac744b77869ea"
+      }
+    },
+    {
+      "name": "No native warm-prefill watchdog",
+      "status": "fail",
+      "evidence": {
+        "path": "watchdog-recovery.json",
+        "sha256": "25400658ec2b7f1d024f804e00d98399cddaba4a9d36c4435d0c60e0a112623a"
+      }
+    },
+    {
+      "name": "HTTP transparently recovered both native failures before any output",
+      "status": "pass",
+      "evidence": {
+        "path": "watchdog-recovery.json",
+        "sha256": "25400658ec2b7f1d024f804e00d98399cddaba4a9d36c4435d0c60e0a112623a"
+      }
+    },
+    {
+      "name": "Offline Edge WebGL2 rendering, motion, viewport and pause/resume",
+      "status": "pass",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "e230895981ddf573ac05aa32ee09503b9829ba359b15a76e28934104ce3f3ecd"
+      }
+    },
+    {
+      "name": "Desktop camera orbit and reset",
+      "status": "pass",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "e230895981ddf573ac05aa32ee09503b9829ba359b15a76e28934104ce3f3ecd"
+      }
+    },
+    {
+      "name": "A clearly visible aquarium inventory with no temporary debug objects",
+      "status": "fail",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "e230895981ddf573ac05aa32ee09503b9829ba359b15a76e28934104ce3f3ecd"
+      }
+    }
+  ],
+  "errors": [
+    "Two native CPU-experts-stopped failures occurred before any output and were recovered by Basalt.",
+    "Five of seven compaction attempts reached the 8192-token cap. Harness kept its history on those failures.",
+    "Initial assembly and early browser passes exposed JavaScript, GLSL, and shadow framebuffer defects. One tool result also reported invalid arguments."
+  ],
+  "unfinished": [
+    "A complete visual scene and its application acceptance.",
+    "Narrow-screen framing of the whole tank and visual confirmation of fish, plants, castle and bottom animals.",
+    "Native stall prevention and a live control of the separate 16384-token compaction output budget."
+  ],
+  "visual_limitations": [
+    "Default checked frames show a red diagnostic object, a tank outline, and bubbles. The required animals and decorations are not readable.",
+    "The mobile screenshot shows a clipped composition. A full-size responsive canvas does not imply the tank is framed correctly."
+  ],
+  "notes": [
+    "This record covers the resumed desktop turn only, including its summaries and the two logical HTTP requests recovered by Basalt.",
+    "The original Three.js CDN brief is archived unchanged. The user approved the offline WebGL2 adaptation in the preceding turn.",
+    "The user chose to stop during repeated compaction failures. The published HTML is the byte-identical intermediate artifact at stop.",
+    "The browser tool ran in page mode. Its render status is independent of its reported canvas motion assertion. Independent Edge explicitly checked visible frame changes and WebGL2 submissions.",
+    "Hardware peaks are sampled from the available interval. Collection began after the first summary started, so the complete-run peak is unknown.",
+    "Performance rates are request medians over this run, with prefill excluding requests that read fewer than 1024 uncached tokens. Some independent browser checks ran during the turn."
+  ],
+  "related_experiments": [
+    "20261206t080908z-aquarium5d-warm-prefix-watchdog",
+    "20261206t084310z-aquarium5d-continuation-cancelled",
+    "20261206t091025z-peer-summary-budget-control"
+  ],
+  "supporting_files": [
+    {
+      "path": "request-metrics.json",
+      "sha256": "7b86c00ade93e0a119bd12bfc53e4bd2f07244592494da7ec5ff309db95196f0"
+    },
+    {
+      "path": "watchdog-recovery.json",
+      "sha256": "25400658ec2b7f1d024f804e00d98399cddaba4a9d36c4435d0c60e0a112623a"
+    },
+    {
+      "path": "harness-browser-attempts.json",
+      "sha256": "e097294df1e60a0ca55ae4a9fd70de279ad0c76c3a11386a280278349a94dba6"
+    },
+    {
+      "path": "desktop-0s.png",
+      "sha256": "3365c200a1efc2e4544cb4e6ad8ae63a565d0471a5e1170f48bf40516ba9ec9e"
+    },
+    {
+      "path": "desktop-3s.png",
+      "sha256": "91abf794cb4a6fa2790a0d18b9c5ea8f2fd301a4a16ef396924f56575b600d5b"
+    },
+    {
+      "path": "desktop-orbit.png",
+      "sha256": "8fb0823386d2af97e8013f8b3cb5ec6d8ea75d0816126cdd5737fb795ab5009f"
+    },
+    {
+      "path": "mobile-0s.png",
+      "sha256": "ef9c08fae9cf5c4ab8c3d6f720658cc4ac7610baa4b6bb2dc44d50e4e1ecab33"
+    },
+    {
+      "path": "mobile-3s.png",
+      "sha256": "082f5badef997d6540c8caa4d118695c8482e5105110ae50cb090363a0d46265"
+    }
+  ],
+  "outcome_summary": "Two transparent watchdog recoveries and two accepted checkpoints. The user stopped after repeated cap failures. The intermediate HTML runs offline and fails visual acceptance."
+}

@@ -1,0 +1,351 @@
+[
+  {
+    "at": "2026-12-06T12:57:05.768104+03:00",
+    "status": "fail",
+    "sha256": "a578bd3c5e2ce422b05ff602f82acd1e4db9b78f597c5b00948bcfeb1fc7eb76",
+    "checks": [
+      {
+        "stage": "syntax",
+        "issues": [
+          "Duplicate CASTLE declaration."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T12:57:14.439793+03:00",
+    "status": "fail",
+    "sha256": "7642142829c1c68521b8abaf183bf85d332d7198d8cb249de9b32172f81f7789",
+    "checks": [
+      {
+        "stage": "syntax",
+        "issues": [
+          "Invalid JavaScript token in assembled HTML."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T12:57:48.449218+03:00",
+    "status": "fail",
+    "sha256": "abf4cd8272bd6620b4b56542fbd38bea9cddaee6bfe6a5ac9b9298194307cbce",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13161,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4014,
+          "10": 10003
+        },
+        "issues": [
+          "Incomplete shadow framebuffer."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T12:59:29.013782+03:00",
+    "status": "fail",
+    "sha256": "dcf7fdd1ebe88d85d5ef73ec59e4eef7aeadb31d02c5f74093bf0a33f5e1e698",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13242,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4004,
+          "10": 10001
+        },
+        "issues": [
+          "GLSL float precision missing."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:00:06.256950+03:00",
+    "status": "fail",
+    "sha256": "073bfcac3a061dcb62fbf9f9639a6dda41e17a207a10f2da778865e479a5c786",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13342,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4013,
+          "10": 10008
+        },
+        "issues": [
+          "GLSL sampler2DShadow precision missing."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:00:28.662215+03:00",
+    "status": "fail",
+    "sha256": "f6bc4560ff33fe2cda8405ac1b614f4041366a0f47b762f052223475d26f48a9",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13415,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4008,
+          "10": 10011
+        },
+        "issues": [
+          "Duplicate GLSL vColorF input."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:01:19.395118+03:00",
+    "status": "fail",
+    "sha256": "f8c7496ab230ab4d34a5bd5d738bbcfa4523b7ed66e649cb105301d248a9c87d",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13338,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4000,
+          "10": 10000
+        },
+        "issues": [
+          "Duplicate GLSL vColorF input."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:01:51.647624+03:00",
+    "status": "fail",
+    "sha256": "d88d8995b34593575a1487b21e1389001cab6bf14e4d932c866128df130b1ae8",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13504,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4006,
+          "10": 10015
+        },
+        "issues": [
+          "Multiple shader outputs lacked explicit locations."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:02:33.050085+03:00",
+    "status": "fail",
+    "sha256": "652b09c687564553da5002ed2946d19e84dd3b8a59c8358fb445e15c7425ded7",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13404,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4000,
+          "10": 10003
+        },
+        "issues": [
+          "Reserved word used in GLSL."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:02:55.027558+03:00",
+    "status": "fail",
+    "sha256": "6453334de52c974d487403251fa0a2510d17b5985ee1d5dc015c17ccd23a324a",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13494,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4011,
+          "10": 10010
+        },
+        "issues": [
+          "Undefined JavaScript variable during rendering."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:03:26.468979+03:00",
+    "status": "pass",
+    "sha256": "94607255168f58be8634609d5ba9d9e6cfcf8e0fec5797220ffb21735e71dc45",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13421,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 4003,
+          "10": 10003
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:05:07.039821+03:00",
+    "status": "pass",
+    "sha256": "8508a4be3b3ff642b678715b9831a6f27c23985a3e9649faf105670e3313cf2d",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 3541,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:07:04.205518+03:00",
+    "status": "pass",
+    "sha256": "8508a4be3b3ff642b678715b9831a6f27c23985a3e9649faf105670e3313cf2d",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 13535,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "4": 3999,
+          "10": 10013
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:08:19.311881+03:00",
+    "status": "pass",
+    "sha256": "f67ec267b77ece62ccec0a55e08000f003fbe69fdaacfa5e77e22dad49c1c64d",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 3650,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0
+        },
+        "issues": []
+      }
+    ]
+  },
+  {
+    "at": "2026-12-06T13:24:03.215487+03:00",
+    "status": "pass",
+    "sha256": "aa3bb7f63c3ca3d1d78bc7dd3e3b5a9ba385f7b101ae4d1b7b80b02dd33df22b",
+    "checks": [
+      {
+        "stage": "viewport-1440x900",
+        "viewport": [
+          1440,
+          900
+        ],
+        "elapsedMs": 5489,
+        "assertions": {
+          "canvas-motion": "fail"
+        },
+        "capturedAtMs": {
+          "0": 0,
+          "2": 2008
+        },
+        "issues": []
+      }
+    ]
+  }
+]

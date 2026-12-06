@@ -72,3 +72,11 @@ The first live check with the one-slot queue guard still repeated a long read. T
 The user stopped the continuation during a fourth summary. No final HTML or browser validation was available at that point. [Cancelled continuation](../benchmarks/experiments/20261206t084310z-aquarium5d-continuation-cancelled/)
 
 The subsequently installed Desktop profile uses a separate summarization route on the same local model with a 1,024-token thinking budget. The 8,192-token output cap, 222,412-token compaction threshold and 54,067-token retained tail were preserved. A direct GPU control completed a synthetic summary of 141,898 input tokens in 96.802 seconds with 208 output tokens and retained all five seeded facts. Checkpoint acceptance and retention in an actual Desktop turn remain separate checks. [Summary budget control](../benchmarks/experiments/20261206t091025z-peer-summary-budget-control/)
+
+## Live Aquarium 5D continuation with watchdog recovery
+
+The next Desktop turn accepted two compaction checkpoints. Five other summaries reached the 8,192-token output cap; Harness rejected those checkpoints and preserved the history. Subsequent cold main prompts reached approximately 223K tokens. The user stopped the turn during that repeated pattern.
+
+The native engine watchdog fired on warm requests of 182,715 and 146,597 tokens. Both exited with code 70 before output, and the guarded HTTP handler recovered each with one cold retry and a single successful logical response. The two client-side TTFTs including recovery were 202.550 and 176.092 seconds. This verifies recovery on the live text path. The native cause is still open.
+
+The published intermediate HTML runs offline in Edge with WebGL2 and working orbit, pause, and resume. The frames retain a red debug object and do not show the requested fauna or scenery clearly, so the visual acceptance failed. [Artifact, measurements and checks](../benchmarks/experiments/20261206t091831z-aquarium5d-resumed-compaction/)

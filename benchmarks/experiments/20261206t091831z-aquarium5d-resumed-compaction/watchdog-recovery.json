@@ -1,0 +1,116 @@
+{
+  "watchdog_at": "2026-12-06T09:32:40+00:00",
+  "engine_error_at": "2026-12-06T09:32:42+00:00",
+  "prompt_tokens": 182715,
+  "prefill_start_position": 182579,
+  "remaining_tokens": 136,
+  "preceding_tool": "write",
+  "preceding_tool_succeeded": true,
+  "last_elastic_rebalance_position": 182638,
+  "last_elastic_rebalance_swaps": 13,
+  "layers_since_last_heartbeat": 0,
+  "watchdog_s": 60,
+  "previous_expert_jobs_completed": 145,
+  "sleeping_workers": 11,
+  "doorbell_drain_ms": 119,
+  "engine_exit_code": 70,
+  "output_tokens_before_retry": 0,
+  "retry_observed": true,
+  "new_native_process_observed": true,
+  "cold_retry_prompt_tokens": 182715,
+  "compaction_active_at_watchdog": false,
+  "prior_incident": {
+    "experiment": "20261206t080908z-aquarium5d-warm-prefix-watchdog",
+    "prompt_tokens": 207903,
+    "prefill_start_position": 207767,
+    "remaining_tokens": 136,
+    "preceding_tool": "write",
+    "last_elastic_rebalance_position": 207826,
+    "previous_expert_jobs_completed": 145,
+    "sleeping_workers": 11,
+    "doorbell_drain_ms": 126
+  },
+  "interpretation": "Matching warm-suffix and expert-worker signatures constrain reproduction. A rebalance position does not report completed prefill rows. The stuck CUDA operation remains unidentified.",
+  "logical_http_request": {
+    "started_at": 1796549499.698037,
+    "finished_at": 1796549771.553712,
+    "state": "completed",
+    "http_status": 200,
+    "first_token_s": 202.55,
+    "wallclock_s": 271.855,
+    "usage": {
+      "prompt_tokens": 182715,
+      "completion_tokens": 7097,
+      "total_tokens": 189812,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 182715,
+      "prompt_ms": 127414.4,
+      "prompt_per_token_ms": 0.697,
+      "prompt_per_second": 1434.0,
+      "predicted_n": 7097,
+      "predicted_ms": 69720.3,
+      "predicted_per_token_ms": 9.824,
+      "predicted_per_second": 101.8,
+      "draft_n": 7619,
+      "draft_n_accepted": 5352
+    },
+    "output_truncated": false,
+    "error": null
+  },
+  "harness_continued_after_recovery": true,
+  "second_incident": {
+    "watchdog_at": "2026-12-06T09:55:03+00:00",
+    "engine_error_at": "2026-12-06T09:55:05+00:00",
+    "prompt_tokens": 146597,
+    "prefill_start_position": 146492,
+    "remaining_tokens": 105,
+    "last_elastic_rebalance_position": 146520,
+    "last_elastic_rebalance_swaps": 60,
+    "layers_since_last_heartbeat": 0,
+    "watchdog_s": 61,
+    "previous_expert_jobs_completed": 144,
+    "sleeping_workers": 11,
+    "doorbell_drain_ms": 101,
+    "engine_exit_code": 70,
+    "output_tokens_before_retry": 0,
+    "retry_observed": true,
+    "compaction_active_at_watchdog": false,
+    "logical_http_request": {
+      "started_at": 1796550842.2655916,
+      "finished_at": 1796551018.7711942,
+      "state": "completed",
+      "http_status": 200,
+      "first_token_s": 176.092,
+      "wallclock_s": 176.505,
+      "usage": {
+        "prompt_tokens": 146597,
+        "completion_tokens": 63,
+        "total_tokens": 146660,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 146597,
+        "prompt_ms": 100825.4,
+        "prompt_per_token_ms": 0.688,
+        "prompt_per_second": 1454.0,
+        "predicted_n": 63,
+        "predicted_ms": 814.6,
+        "predicted_per_token_ms": 12.93,
+        "predicted_per_second": 77.3,
+        "draft_n": 62,
+        "draft_n_accepted": 53
+      },
+      "output_truncated": false,
+      "error": null
+    },
+    "harness_continued_after_recovery": true
+  }
+}

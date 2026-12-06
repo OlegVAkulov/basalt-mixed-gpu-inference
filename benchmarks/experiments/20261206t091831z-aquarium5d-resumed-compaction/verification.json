@@ -1,0 +1,194 @@
+{
+  "harness_turn_end": "aborted",
+  "event_counts": {
+    "compaction/summary": 2,
+    "step/start": 157,
+    "assistant/message": 156,
+    "tool/call": 156,
+    "tool/result": 157,
+    "step/end": 157,
+    "compaction/prune": 1,
+    "assistant/attempt": 1
+  },
+  "tool_calls_by_name": {
+    "get_goal": 1,
+    "pwsh": 39,
+    "read": 37,
+    "edit": 26,
+    "grep": 20,
+    "write": 11,
+    "check_html": 16,
+    "read_image": 6
+  },
+  "tool_errors": {
+    "tool/result": 1
+  },
+  "identical_tool_call_repeats": 20,
+  "http_reported_errors": 0,
+  "server_error_markers": 8,
+  "native_errors": [
+    "Two native 60-second prefill watchdogs; both text requests were transparently recovered with one cold restart and HTTP 200."
+  ],
+  "checkpoint": {
+    "clock_ms": 1796548821924,
+    "provider": "inkling-local-basalt-summary",
+    "max_tokens": 8192,
+    "usage": {
+      "inputTokens": 82648,
+      "outputTokens": 4862,
+      "totalTokens": 87510
+    },
+    "shadowed_tokens_estimate": 90539,
+    "summary_length_characters": 15009,
+    "fact_matches": {
+      "offline_webgl2": true,
+      "pending_browser_check": true,
+      "explicit_target_filename_present": false,
+      "explicit_module_paths_present": false
+    },
+    "accepted_checkpoints": [
+      {
+        "clock_ms": 1796548821924,
+        "provider": "inkling-local-basalt-summary",
+        "max_tokens": 8192,
+        "usage": {
+          "inputTokens": 82648,
+          "outputTokens": 4862,
+          "totalTokens": 87510
+        },
+        "shadowed_tokens_estimate": 90539,
+        "mentions_offline_webgl2": true,
+        "mentions_browser_check": true,
+        "mentions_target_filename": false
+      },
+      {
+        "clock_ms": 1796550568669,
+        "provider": "inkling-local-basalt-summary",
+        "max_tokens": 8192,
+        "usage": {
+          "inputTokens": 104358,
+          "outputTokens": 8016,
+          "totalTokens": 112374
+        },
+        "shadowed_tokens_estimate": 79506,
+        "mentions_offline_webgl2": true,
+        "mentions_browser_check": true,
+        "mentions_target_filename": true
+      }
+    ]
+  },
+  "compaction_events": [
+    {
+      "kind": "compaction/start",
+      "time": 1796548711229,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/summary",
+      "time": 1796548821924,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796548821926,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/start",
+      "time": 1796550090867,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796550240445,
+      "error": "summary truncated",
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/start",
+      "time": 1796550423172,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/summary",
+      "time": 1796550568669,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796550568670,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/start",
+      "time": 1796551858933,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796552108309,
+      "error": "summary truncated",
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/start",
+      "time": 1796552322142,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796552467983,
+      "error": "summary truncated",
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/start",
+      "time": 1796552643222,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796552780197,
+      "error": "summary truncated",
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/start",
+      "time": 1796552958010,
+      "error": null,
+      "shadowed_tokens": null
+    },
+    {
+      "kind": "compaction/end",
+      "time": 1796553097017,
+      "error": "summary truncated",
+      "shadowed_tokens": null
+    }
+  ],
+  "expert_placement_at_startup": {
+    "startup_local_time": "2026-12-06T12:08:55+03:00",
+    "total_unique_experts": 3072,
+    "primary": 533,
+    "peer": 2152,
+    "cpu": 387,
+    "basis": "Native startup placement before elastic copies and cache resizing. Counts are unique experts in the initial placement.",
+    "kv_pool_mib": 7478
+  },
+  "metrics_scope": {
+    "request_timings": 164,
+    "prefill_median_min_uncached_tokens": 1024,
+    "prefill_median_requests": 51,
+    "decode_median_requests": 163,
+    "ttft_median_requests": 163
+  }
+}
