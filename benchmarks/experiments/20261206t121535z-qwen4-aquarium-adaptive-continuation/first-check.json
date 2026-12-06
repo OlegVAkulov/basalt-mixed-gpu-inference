@@ -1,0 +1,21 @@
+{
+  "status": "fail",
+  "sha256": "e89279fcf45523fdd0f8acb19617dfcb9aae60971bc6bc31985fe0649c3514c7",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsedMs": 13951,
+      "failures": [
+        "JavaScript: h.replace is not a function (строка:столбец 22:25)",
+        "Два кадра холста с интервалом от 300 мс совпали. Проверь, запускается ли анимация."
+      ],
+      "assertions": {
+        "canvas-motion": "fail"
+      }
+    }
+  ]
+}

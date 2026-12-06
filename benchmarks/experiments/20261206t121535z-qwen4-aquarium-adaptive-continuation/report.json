@@ -1,0 +1,32 @@
+{
+  "status": "pass",
+  "sha256": "744eea45cdb32fe8426f85a6914765b9d8c98f3660a758daac5cd9fad349b572",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsedMs": 14190,
+      "failures": [],
+      "assertions": {
+        "canvas-motion": "pass"
+      },
+      "frames": {
+        "0": {
+          "path": "viewport-1440x900-0s.png",
+          "sha256": "72ee602bf5a0214052dea17ed3a6557aab4593b89ce0e4839a19e3803925398f"
+        },
+        "4": {
+          "path": "viewport-1440x900-4s.png",
+          "sha256": "0126e5a60d6b7fe4bebd6c834c101d0222ebedc73e9192a8528ba014e333725c"
+        },
+        "10": {
+          "path": "viewport-1440x900-10s.png",
+          "sha256": "3e1a97ce7c71ab88b599cdfe6de05c59630702e82711c5dd8c4a3497d4390282"
+        }
+      }
+    }
+  ]
+}

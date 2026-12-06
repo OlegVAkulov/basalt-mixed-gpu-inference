@@ -151,7 +151,7 @@ def main():
     for folder in (space, dataset):
         profiles = folder / "profiles"
         profiles.mkdir()
-        for name in ("inkling-peer-370688.json", "qwen4-single-65536.json"):
+        for name in ("inkling-peer-370688.json", "qwen4-single-65536.json", "qwen4-single-262144.json"):
             shutil.copyfile(ROOT / "configs" / name, profiles / name)
         for name in ("LICENSE", "NOTICE.md"):
             shutil.copyfile(ROOT / name, folder / name)

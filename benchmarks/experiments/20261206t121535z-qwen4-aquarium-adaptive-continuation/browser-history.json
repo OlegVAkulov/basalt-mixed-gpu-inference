@@ -1,0 +1,118 @@
+{
+  "reports": [
+    {
+      "at": "2026-12-06T12:19:22.510579+00:00",
+      "status": "fail",
+      "sha256": "e89279fcf45523fdd0f8acb19617dfcb9aae60971bc6bc31985fe0649c3514c7",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [
+            "JavaScript: h.replace is not a function (строка:столбец 22:25)",
+            "Два кадра холста с интервалом от 300 мс совпали. Проверь, запускается ли анимация."
+          ],
+          "assertions": {
+            "canvas-motion": "fail"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:25:42.818039+00:00",
+      "status": "fail",
+      "sha256": "81f2089cec1fb16675514942bc36cf96a67d31dd9a0c9b740c020c9e09cb7954",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [
+            "JavaScript: Assignment to constant variable. (строка:столбец 540:43)",
+            "Два кадра холста с интервалом от 300 мс совпали. Проверь, запускается ли анимация."
+          ],
+          "assertions": {
+            "canvas-motion": "fail"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:26:13.048312+00:00",
+      "status": "pass",
+      "sha256": "8c81d76cd3b74ba4edae2e2aeec6cf28db2493d46a691695e73032b948494557",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:31:01.980630+00:00",
+      "status": "pass",
+      "sha256": "c9a08ae3efc57f9e02f0103b91bb42a574f4aecf6a56cd63e78791b7611ef183",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:33:06.590985+00:00",
+      "status": "pass",
+      "sha256": "86b8a5f2f3cb9f0e81e4ddcd8764d15443167b5ad7fe1ff0ccbe58bb9f607ea1",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:33:54.194147+00:00",
+      "status": "pass",
+      "sha256": "744eea45cdb32fe8426f85a6914765b9d8c98f3660a758daac5cd9fad349b572",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    }
+  ]
+}

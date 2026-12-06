@@ -49,6 +49,8 @@ The [current working profile](profiles/inkling-peer-370688.json) pins the Window
 
 The [Qwen4 Single profile](profiles/qwen4-single-65536.json) documents the separate RTX 5060 Ti startup controls at 65,536 tokens. See the `experiments` split for both the failed and successful load. Application metrics are recorded separately.
 
+The [262,144-token Qwen4 Single profile](profiles/qwen4-single-262144.json) records the verified startup and elastic KV settings. Sustained long-context prefill is a separate test.
+
 The live task used two turns after a client output limit and passed Edge Canvas motion at 1440 × 900. The result remains stylized. The quality rows describe a separate teacher-forced WikiText-2 gate. Artifacts have the attribution listed in NOTICE.md.
 
 On this Windows SM120 + SM86 setup, mean KLD was 0.00593 on the RTX 5060 Ti alone and 0.00589 with the RTX 3060 peer. The paired 95% confidence interval includes zero. Short-request median decode was 88.99 tokens/s with DSpark across six calls.
