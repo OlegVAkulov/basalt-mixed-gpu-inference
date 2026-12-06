@@ -1,0 +1,818 @@
+[
+  {
+    "arm": "A1",
+    "spec": 0,
+    "engine_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+    "start": "2026-12-06T17:15:07.447311+00:00",
+    "fixtures": {
+      "fixed_decode": {
+        "started_at": "2026-12-06T17:15:43.274595+00:00",
+        "finished_at": "2026-12-06T17:15:57.165805+00:00",
+        "status": 200,
+        "wall_s": 13.855,
+        "ttft_s": 3.685,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 512,
+          "total_tokens": 26329,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 25817,
+          "prompt_ms": 3117.2,
+          "prompt_per_token_ms": 0.121,
+          "prompt_per_second": 8282.1,
+          "predicted_n": 512,
+          "predicted_ms": 10169.4,
+          "predicted_per_token_ms": 19.862,
+          "predicted_per_second": 50.3,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "length",
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "started_at": "2026-12-06T17:15:57.180805+00:00",
+        "finished_at": "2026-12-06T17:15:58.629722+00:00",
+        "status": 200,
+        "wall_s": 1.412,
+        "ttft_s": 0.147,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 64,
+          "total_tokens": 25881,
+          "prompt_tokens_details": {
+            "cached_tokens": 25812
+          }
+        },
+        "timings": {
+          "cache_n": 25812,
+          "prompt_n": 5,
+          "prompt_ms": 82.7,
+          "prompt_per_token_ms": 16.54,
+          "prompt_per_second": 60.5,
+          "predicted_n": 64,
+          "predicted_ms": 1262.9,
+          "predicted_per_token_ms": 19.733,
+          "predicted_per_second": 50.7,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "length",
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9",
+        "logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266"
+      },
+      "tool_call": {
+        "started_at": "2026-12-06T17:15:58.632431+00:00",
+        "finished_at": "2026-12-06T17:15:59.975215+00:00",
+        "status": 200,
+        "wall_s": 1.324,
+        "ttft_s": 0.482,
+        "usage": {
+          "prompt_tokens": 200,
+          "completion_tokens": 46,
+          "total_tokens": 246,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 200,
+          "prompt_ms": 423.4,
+          "prompt_per_token_ms": 2.117,
+          "prompt_per_second": 472.4,
+          "predicted_n": 46,
+          "predicted_ms": 841.2,
+          "predicted_per_token_ms": 18.287,
+          "predicted_per_second": 54.7,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "tool_calls",
+        "message_sha256": "f6eb93775ed991cf76ccb386eb364c902fdd80d679493ae550b799533c6f5442",
+        "expected_tool_call": true
+      },
+      "tool_result": {
+        "started_at": "2026-12-06T17:15:59.990357+00:00",
+        "finished_at": "2026-12-06T17:16:00.625323+00:00",
+        "status": 200,
+        "wall_s": 0.597,
+        "ttft_s": 0.562,
+        "usage": {
+          "prompt_tokens": 274,
+          "completion_tokens": 3,
+          "total_tokens": 277,
+          "prompt_tokens_details": {
+            "cached_tokens": 245
+          }
+        },
+        "timings": {
+          "cache_n": 245,
+          "prompt_n": 29,
+          "prompt_ms": 499.7,
+          "prompt_per_token_ms": 17.231,
+          "prompt_per_second": 58.0,
+          "predicted_n": 3,
+          "predicted_ms": 34.4,
+          "predicted_per_token_ms": 11.467,
+          "predicted_per_second": 87.2,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366",
+        "expected_count": true,
+        "answer": "37"
+      },
+      "vision": {
+        "started_at": "2026-12-06T17:16:00.639929+00:00",
+        "finished_at": "2026-12-06T17:16:02.078499+00:00",
+        "status": 200,
+        "wall_s": 1.399,
+        "ttft_s": 1.253,
+        "usage": {
+          "prompt_tokens": 114,
+          "completion_tokens": 8,
+          "total_tokens": 122,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 114,
+          "prompt_ms": 1028.1,
+          "prompt_per_token_ms": 9.018,
+          "prompt_per_second": 110.9,
+          "predicted_n": 8,
+          "predicted_ms": 145.4,
+          "predicted_per_token_ms": 18.175,
+          "predicted_per_second": 55.0,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "message_sha256": "23b8c1a665e6f836b78e674c5ee1d4ed99d82e334fb1a38e5372b69644b9cb61",
+        "answer": "LEFT=red, RIGHT=blue",
+        "expected_colors": true
+      },
+      "long_recall": {
+        "started_at": "2026-12-06T17:16:02.081503+00:00",
+        "finished_at": "2026-12-06T17:17:17.065321+00:00",
+        "status": 200,
+        "wall_s": 74.947,
+        "ttft_s": 73.465,
+        "usage": {
+          "prompt_tokens": 490015,
+          "completion_tokens": 73,
+          "total_tokens": 490088,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 490015,
+          "prompt_ms": 72939.5,
+          "prompt_per_token_ms": 0.149,
+          "prompt_per_second": 6718.1,
+          "predicted_n": 73,
+          "predicted_ms": 1480.8,
+          "predicted_per_token_ms": 20.285,
+          "predicted_per_second": 49.3,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe",
+        "answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+        "exact_fields": {
+          "release_code": true,
+          "north_rule": false,
+          "last_check": true
+        }
+      }
+    },
+    "errors": [],
+    "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "finish": "2026-12-06T17:17:17.066320+00:00",
+    "id": "20261206t171507z-qwen4-peer-500000-a1"
+  },
+  {
+    "arm": "B1",
+    "spec": 8,
+    "engine_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+    "start": "2026-12-06T17:17:21.154297+00:00",
+    "fixtures": {
+      "fixed_decode": {
+        "started_at": "2026-12-06T17:17:58.111594+00:00",
+        "finished_at": "2026-12-06T17:18:06.669859+00:00",
+        "status": 200,
+        "wall_s": 8.531,
+        "ttft_s": 4.253,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 512,
+          "total_tokens": 26329,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 25817,
+          "prompt_ms": 3674.2,
+          "prompt_per_token_ms": 0.142,
+          "prompt_per_second": 7026.6,
+          "predicted_n": 512,
+          "predicted_ms": 4278.0,
+          "predicted_per_token_ms": 8.355,
+          "predicted_per_second": 119.7,
+          "draft_n": 465,
+          "draft_n_accepted": 342
+        },
+        "finish_reason": "length",
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "started_at": "2026-12-06T17:18:06.671862+00:00",
+        "finished_at": "2026-12-06T17:18:07.321741+00:00",
+        "status": 200,
+        "wall_s": 0.635,
+        "ttft_s": 0.1,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 64,
+          "total_tokens": 25881,
+          "prompt_tokens_details": {
+            "cached_tokens": 25812
+          }
+        },
+        "timings": {
+          "cache_n": 25812,
+          "prompt_n": 5,
+          "prompt_ms": 39.4,
+          "prompt_per_token_ms": 7.88,
+          "prompt_per_second": 126.9,
+          "predicted_n": 64,
+          "predicted_ms": 533.8,
+          "predicted_per_token_ms": 8.341,
+          "predicted_per_second": 119.9,
+          "draft_n": 63,
+          "draft_n_accepted": 41
+        },
+        "finish_reason": "length",
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9",
+        "logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266"
+      },
+      "tool_call": {
+        "started_at": "2026-12-06T17:18:07.348201+00:00",
+        "finished_at": "2026-12-06T17:18:08.002658+00:00",
+        "status": 200,
+        "wall_s": 0.638,
+        "ttft_s": 0.638,
+        "usage": {
+          "prompt_tokens": 200,
+          "completion_tokens": 32,
+          "total_tokens": 232,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 200,
+          "prompt_ms": 328.8,
+          "prompt_per_token_ms": 1.644,
+          "prompt_per_second": 608.3,
+          "predicted_n": 32,
+          "predicted_ms": 244.4,
+          "predicted_per_token_ms": 7.638,
+          "predicted_per_second": 130.9,
+          "draft_n": 34,
+          "draft_n_accepted": 22
+        },
+        "finish_reason": "tool_calls",
+        "message_sha256": "db098c0731aa9f5ec73a3a88878b27eaf0f5f56582bc5bce95165663d7a5caa2",
+        "expected_tool_call": true
+      },
+      "tool_result": {
+        "started_at": "2026-12-06T17:18:08.004660+00:00",
+        "finished_at": "2026-12-06T17:18:08.255931+00:00",
+        "status": 200,
+        "wall_s": 0.228,
+        "ttft_s": 0.181,
+        "usage": {
+          "prompt_tokens": 260,
+          "completion_tokens": 3,
+          "total_tokens": 263,
+          "prompt_tokens_details": {
+            "cached_tokens": 231
+          }
+        },
+        "timings": {
+          "cache_n": 231,
+          "prompt_n": 29,
+          "prompt_ms": 118.4,
+          "prompt_per_token_ms": 4.083,
+          "prompt_per_second": 244.9,
+          "predicted_n": 3,
+          "predicted_ms": 45.7,
+          "predicted_per_token_ms": 15.233,
+          "predicted_per_second": 65.6,
+          "draft_n": 5,
+          "draft_n_accepted": 1
+        },
+        "finish_reason": "stop",
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366",
+        "expected_count": true,
+        "answer": "37"
+      },
+      "vision": {
+        "started_at": "2026-12-06T17:18:08.258239+00:00",
+        "finished_at": "2026-12-06T17:18:08.953046+00:00",
+        "status": 200,
+        "wall_s": 0.667,
+        "ttft_s": 0.595,
+        "usage": {
+          "prompt_tokens": 114,
+          "completion_tokens": 8,
+          "total_tokens": 122,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 114,
+          "prompt_ms": 358.2,
+          "prompt_per_token_ms": 3.142,
+          "prompt_per_second": 318.3,
+          "predicted_n": 8,
+          "predicted_ms": 70.2,
+          "predicted_per_token_ms": 8.775,
+          "predicted_per_second": 114.0,
+          "draft_n": 5,
+          "draft_n_accepted": 5
+        },
+        "finish_reason": "stop",
+        "message_sha256": "23b8c1a665e6f836b78e674c5ee1d4ed99d82e334fb1a38e5372b69644b9cb61",
+        "answer": "LEFT=red, RIGHT=blue",
+        "expected_colors": true
+      },
+      "long_recall": {
+        "started_at": "2026-12-06T17:18:08.968528+00:00",
+        "finished_at": "2026-12-06T17:19:25.013863+00:00",
+        "status": 200,
+        "wall_s": 76.032,
+        "ttft_s": 75.203,
+        "usage": {
+          "prompt_tokens": 490015,
+          "completion_tokens": 73,
+          "total_tokens": 490088,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 490015,
+          "prompt_ms": 74434.2,
+          "prompt_per_token_ms": 0.152,
+          "prompt_per_second": 6583.2,
+          "predicted_n": 73,
+          "predicted_ms": 828.4,
+          "predicted_per_token_ms": 11.348,
+          "predicted_per_second": 88.1,
+          "draft_n": 50,
+          "draft_n_accepted": 43
+        },
+        "finish_reason": "stop",
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe",
+        "answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+        "exact_fields": {
+          "release_code": true,
+          "north_rule": false,
+          "last_check": true
+        }
+      }
+    },
+    "errors": [],
+    "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "finish": "2026-12-06T17:19:25.015919+00:00",
+    "id": "20261206t171721z-qwen4-peer-500000-b1"
+  },
+  {
+    "arm": "B2",
+    "spec": 8,
+    "engine_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+    "start": "2026-12-06T17:19:29.190220+00:00",
+    "fixtures": {
+      "fixed_decode": {
+        "started_at": "2026-12-06T17:20:06.142468+00:00",
+        "finished_at": "2026-12-06T17:20:14.810696+00:00",
+        "status": 200,
+        "wall_s": 8.643,
+        "ttft_s": 4.248,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 512,
+          "total_tokens": 26329,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 25817,
+          "prompt_ms": 3659.1,
+          "prompt_per_token_ms": 0.142,
+          "prompt_per_second": 7055.6,
+          "predicted_n": 512,
+          "predicted_ms": 4394.8,
+          "predicted_per_token_ms": 8.584,
+          "predicted_per_second": 116.5,
+          "draft_n": 465,
+          "draft_n_accepted": 342
+        },
+        "finish_reason": "length",
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "started_at": "2026-12-06T17:20:14.826334+00:00",
+        "finished_at": "2026-12-06T17:20:15.550417+00:00",
+        "status": 200,
+        "wall_s": 0.685,
+        "ttft_s": 0.107,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 64,
+          "total_tokens": 25881,
+          "prompt_tokens_details": {
+            "cached_tokens": 25812
+          }
+        },
+        "timings": {
+          "cache_n": 25812,
+          "prompt_n": 5,
+          "prompt_ms": 43.6,
+          "prompt_per_token_ms": 8.72,
+          "prompt_per_second": 114.7,
+          "predicted_n": 64,
+          "predicted_ms": 576.9,
+          "predicted_per_token_ms": 9.014,
+          "predicted_per_second": 110.9,
+          "draft_n": 63,
+          "draft_n_accepted": 41
+        },
+        "finish_reason": "length",
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9",
+        "logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266"
+      },
+      "tool_call": {
+        "started_at": "2026-12-06T17:20:15.565479+00:00",
+        "finished_at": "2026-12-06T17:20:16.214771+00:00",
+        "status": 200,
+        "wall_s": 0.622,
+        "ttft_s": 0.622,
+        "usage": {
+          "prompt_tokens": 200,
+          "completion_tokens": 32,
+          "total_tokens": 232,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 200,
+          "prompt_ms": 325.8,
+          "prompt_per_token_ms": 1.629,
+          "prompt_per_second": 613.9,
+          "predicted_n": 32,
+          "predicted_ms": 234.5,
+          "predicted_per_token_ms": 7.328,
+          "predicted_per_second": 136.5,
+          "draft_n": 34,
+          "draft_n_accepted": 22
+        },
+        "finish_reason": "tool_calls",
+        "message_sha256": "45d8e85c91a65af1a4ede6cd1c8c600bb8ed72f513273a51ca63ff44b8f6608c",
+        "expected_tool_call": true
+      },
+      "tool_result": {
+        "started_at": "2026-12-06T17:20:16.216379+00:00",
+        "finished_at": "2026-12-06T17:20:16.459335+00:00",
+        "status": 200,
+        "wall_s": 0.218,
+        "ttft_s": 0.174,
+        "usage": {
+          "prompt_tokens": 260,
+          "completion_tokens": 3,
+          "total_tokens": 263,
+          "prompt_tokens_details": {
+            "cached_tokens": 231
+          }
+        },
+        "timings": {
+          "cache_n": 231,
+          "prompt_n": 29,
+          "prompt_ms": 113.9,
+          "prompt_per_token_ms": 3.928,
+          "prompt_per_second": 254.6,
+          "predicted_n": 3,
+          "predicted_ms": 42.7,
+          "predicted_per_token_ms": 14.233,
+          "predicted_per_second": 70.3,
+          "draft_n": 5,
+          "draft_n_accepted": 1
+        },
+        "finish_reason": "stop",
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366",
+        "expected_count": true,
+        "answer": "37"
+      },
+      "vision": {
+        "started_at": "2026-12-06T17:20:16.474242+00:00",
+        "finished_at": "2026-12-06T17:20:17.151802+00:00",
+        "status": 200,
+        "wall_s": 0.661,
+        "ttft_s": 0.585,
+        "usage": {
+          "prompt_tokens": 114,
+          "completion_tokens": 8,
+          "total_tokens": 122,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 114,
+          "prompt_ms": 349.7,
+          "prompt_per_token_ms": 3.068,
+          "prompt_per_second": 326.0,
+          "predicted_n": 8,
+          "predicted_ms": 74.8,
+          "predicted_per_token_ms": 9.35,
+          "predicted_per_second": 107.0,
+          "draft_n": 5,
+          "draft_n_accepted": 5
+        },
+        "finish_reason": "stop",
+        "message_sha256": "23b8c1a665e6f836b78e674c5ee1d4ed99d82e334fb1a38e5372b69644b9cb61",
+        "answer": "LEFT=red, RIGHT=blue",
+        "expected_colors": true
+      },
+      "long_recall": {
+        "started_at": "2026-12-06T17:20:17.168805+00:00",
+        "finished_at": "2026-12-06T17:21:33.029212+00:00",
+        "status": 200,
+        "wall_s": 75.836,
+        "ttft_s": 75.02,
+        "usage": {
+          "prompt_tokens": 490015,
+          "completion_tokens": 73,
+          "total_tokens": 490088,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 490015,
+          "prompt_ms": 74262.9,
+          "prompt_per_token_ms": 0.152,
+          "prompt_per_second": 6598.4,
+          "predicted_n": 73,
+          "predicted_ms": 814.9,
+          "predicted_per_token_ms": 11.163,
+          "predicted_per_second": 89.6,
+          "draft_n": 50,
+          "draft_n_accepted": 43
+        },
+        "finish_reason": "stop",
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe",
+        "answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+        "exact_fields": {
+          "release_code": true,
+          "north_rule": false,
+          "last_check": true
+        }
+      }
+    },
+    "errors": [],
+    "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "finish": "2026-12-06T17:21:33.031209+00:00",
+    "id": "20261206t171929z-qwen4-peer-500000-b2"
+  },
+  {
+    "arm": "A2",
+    "spec": 0,
+    "engine_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+    "start": "2026-12-06T17:21:37.539333+00:00",
+    "fixtures": {
+      "fixed_decode": {
+        "started_at": "2026-12-06T17:22:13.418877+00:00",
+        "finished_at": "2026-12-06T17:22:26.415253+00:00",
+        "status": 200,
+        "wall_s": 12.959,
+        "ttft_s": 3.714,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 512,
+          "total_tokens": 26329,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 25817,
+          "prompt_ms": 3147.5,
+          "prompt_per_token_ms": 0.122,
+          "prompt_per_second": 8202.4,
+          "predicted_n": 512,
+          "predicted_ms": 9243.9,
+          "predicted_per_token_ms": 18.054,
+          "predicted_per_second": 55.4,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "length",
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "started_at": "2026-12-06T17:22:26.429397+00:00",
+        "finished_at": "2026-12-06T17:22:27.773105+00:00",
+        "status": 200,
+        "wall_s": 1.317,
+        "ttft_s": 0.152,
+        "usage": {
+          "prompt_tokens": 25817,
+          "completion_tokens": 64,
+          "total_tokens": 25881,
+          "prompt_tokens_details": {
+            "cached_tokens": 25812
+          }
+        },
+        "timings": {
+          "cache_n": 25812,
+          "prompt_n": 5,
+          "prompt_ms": 89.3,
+          "prompt_per_token_ms": 17.86,
+          "prompt_per_second": 56.0,
+          "predicted_n": 64,
+          "predicted_ms": 1163.1,
+          "predicted_per_token_ms": 18.173,
+          "predicted_per_second": 55.0,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "length",
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9",
+        "logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266"
+      },
+      "tool_call": {
+        "started_at": "2026-12-06T17:22:27.776105+00:00",
+        "finished_at": "2026-12-06T17:22:29.095059+00:00",
+        "status": 200,
+        "wall_s": 1.306,
+        "ttft_s": 0.466,
+        "usage": {
+          "prompt_tokens": 200,
+          "completion_tokens": 46,
+          "total_tokens": 246,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 200,
+          "prompt_ms": 403.2,
+          "prompt_per_token_ms": 2.016,
+          "prompt_per_second": 496.0,
+          "predicted_n": 46,
+          "predicted_ms": 838.2,
+          "predicted_per_token_ms": 18.222,
+          "predicted_per_second": 54.9,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "tool_calls",
+        "message_sha256": "cddda126cc666abd45521044616f22b25dc903c670e2d7950c638dc77714bc32",
+        "expected_tool_call": true
+      },
+      "tool_result": {
+        "started_at": "2026-12-06T17:22:29.097063+00:00",
+        "finished_at": "2026-12-06T17:22:29.761638+00:00",
+        "status": 200,
+        "wall_s": 0.628,
+        "ttft_s": 0.591,
+        "usage": {
+          "prompt_tokens": 274,
+          "completion_tokens": 3,
+          "total_tokens": 277,
+          "prompt_tokens_details": {
+            "cached_tokens": 245
+          }
+        },
+        "timings": {
+          "cache_n": 245,
+          "prompt_n": 29,
+          "prompt_ms": 524.5,
+          "prompt_per_token_ms": 18.086,
+          "prompt_per_second": 55.3,
+          "predicted_n": 3,
+          "predicted_ms": 36.9,
+          "predicted_per_token_ms": 12.3,
+          "predicted_per_second": 81.3,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366",
+        "expected_count": true,
+        "answer": "37"
+      },
+      "vision": {
+        "started_at": "2026-12-06T17:22:29.777362+00:00",
+        "finished_at": "2026-12-06T17:22:31.200206+00:00",
+        "status": 200,
+        "wall_s": 1.405,
+        "ttft_s": 1.253,
+        "usage": {
+          "prompt_tokens": 114,
+          "completion_tokens": 8,
+          "total_tokens": 122,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 114,
+          "prompt_ms": 1016.1,
+          "prompt_per_token_ms": 8.913,
+          "prompt_per_second": 112.2,
+          "predicted_n": 8,
+          "predicted_ms": 152.4,
+          "predicted_per_token_ms": 19.05,
+          "predicted_per_second": 52.5,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "message_sha256": "23b8c1a665e6f836b78e674c5ee1d4ed99d82e334fb1a38e5372b69644b9cb61",
+        "answer": "LEFT=red, RIGHT=blue",
+        "expected_colors": true
+      },
+      "long_recall": {
+        "started_at": "2026-12-06T17:22:31.216146+00:00",
+        "finished_at": "2026-12-06T17:23:46.383252+00:00",
+        "status": 200,
+        "wall_s": 75.127,
+        "ttft_s": 73.68,
+        "usage": {
+          "prompt_tokens": 490015,
+          "completion_tokens": 73,
+          "total_tokens": 490088,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 490015,
+          "prompt_ms": 73113.7,
+          "prompt_per_token_ms": 0.149,
+          "prompt_per_second": 6702.1,
+          "predicted_n": 73,
+          "predicted_ms": 1445.7,
+          "predicted_per_token_ms": 19.804,
+          "predicted_per_second": 50.5,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe",
+        "answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+        "exact_fields": {
+          "release_code": true,
+          "north_rule": false,
+          "last_check": true
+        }
+      }
+    },
+    "errors": [],
+    "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "finish": "2026-12-06T17:23:46.385252+00:00",
+    "id": "20261206t172137z-qwen4-peer-500000-a2"
+  }
+]

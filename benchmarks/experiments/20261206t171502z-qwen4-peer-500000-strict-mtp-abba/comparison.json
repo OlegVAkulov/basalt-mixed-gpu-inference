@@ -1,0 +1,261 @@
+{
+  "timings": {
+    "fixed_decode": {
+      "spec0": [
+        {
+          "arm": "A1",
+          "decode_tps": 50.3,
+          "prefill_tps": 8282.1,
+          "ttft_s": 3.685,
+          "wall_s": 13.855,
+          "prompt_tokens": 25817,
+          "output_tokens": 512,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": null,
+          "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+        },
+        {
+          "arm": "A2",
+          "decode_tps": 55.4,
+          "prefill_tps": 8202.4,
+          "ttft_s": 3.714,
+          "wall_s": 12.959,
+          "prompt_tokens": 25817,
+          "output_tokens": 512,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": null,
+          "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+        }
+      ],
+      "strict_mtp": [
+        {
+          "arm": "B1",
+          "decode_tps": 119.7,
+          "prefill_tps": 7026.6,
+          "ttft_s": 4.253,
+          "wall_s": 8.531,
+          "prompt_tokens": 25817,
+          "output_tokens": 512,
+          "drafted": 465,
+          "accepted": 342,
+          "acceptance_rate": 0.7354838709677419,
+          "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+        },
+        {
+          "arm": "B2",
+          "decode_tps": 116.5,
+          "prefill_tps": 7055.6,
+          "ttft_s": 4.248,
+          "wall_s": 8.643,
+          "prompt_tokens": 25817,
+          "output_tokens": 512,
+          "drafted": 465,
+          "accepted": 342,
+          "acceptance_rate": 0.7354838709677419,
+          "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+        }
+      ],
+      "spec0_median_decode_tps": 52.849999999999994,
+      "strict_mtp_median_decode_tps": 118.1,
+      "median_decode_change_pct": 123.46263008514664,
+      "all_message_hashes_match": true,
+      "mtp_actually_drafted": true
+    },
+    "long_recall": {
+      "spec0": [
+        {
+          "arm": "A1",
+          "decode_tps": 49.3,
+          "prefill_tps": 6718.1,
+          "ttft_s": 73.465,
+          "wall_s": 74.947,
+          "prompt_tokens": 490015,
+          "output_tokens": 73,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": null,
+          "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+        },
+        {
+          "arm": "A2",
+          "decode_tps": 50.5,
+          "prefill_tps": 6702.1,
+          "ttft_s": 73.68,
+          "wall_s": 75.127,
+          "prompt_tokens": 490015,
+          "output_tokens": 73,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_rate": null,
+          "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+        }
+      ],
+      "strict_mtp": [
+        {
+          "arm": "B1",
+          "decode_tps": 88.1,
+          "prefill_tps": 6583.2,
+          "ttft_s": 75.203,
+          "wall_s": 76.032,
+          "prompt_tokens": 490015,
+          "output_tokens": 73,
+          "drafted": 50,
+          "accepted": 43,
+          "acceptance_rate": 0.86,
+          "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+        },
+        {
+          "arm": "B2",
+          "decode_tps": 89.6,
+          "prefill_tps": 6598.4,
+          "ttft_s": 75.02,
+          "wall_s": 75.836,
+          "prompt_tokens": 490015,
+          "output_tokens": 73,
+          "drafted": 50,
+          "accepted": 43,
+          "acceptance_rate": 0.86,
+          "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+        }
+      ],
+      "spec0_median_decode_tps": 49.9,
+      "strict_mtp_median_decode_tps": 88.85,
+      "median_decode_change_pct": 78.05611222444888,
+      "all_message_hashes_match": true,
+      "mtp_actually_drafted": true
+    }
+  },
+  "quality": {
+    "top5_logprobs_hashes": {
+      "A1": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "B1": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "B2": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "A2": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266"
+    },
+    "tool_calls": {
+      "A1": true,
+      "B1": true,
+      "B2": true,
+      "A2": true
+    },
+    "tool_results": {
+      "A1": true,
+      "B1": true,
+      "B2": true,
+      "A2": true
+    },
+    "vision": {
+      "A1": true,
+      "B1": true,
+      "B2": true,
+      "A2": true
+    },
+    "recall_exact_fields": {
+      "A1": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "B1": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "B2": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "A2": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      }
+    }
+  },
+  "memory": {
+    "A1": {
+      "sample_count": 62,
+      "min_ram_avail_mib": 6421.37,
+      "system_ram_peak_sampled_mib": 41902.31,
+      "peak_device_vram_mib": {
+        "0": 14913,
+        "1": 11595
+      }
+    },
+    "B1": {
+      "sample_count": 60,
+      "min_ram_avail_mib": 6652.91,
+      "system_ram_peak_sampled_mib": 41670.77,
+      "peak_device_vram_mib": {
+        "0": 14913,
+        "1": 11562
+      }
+    },
+    "B2": {
+      "sample_count": 60,
+      "min_ram_avail_mib": 6426.92,
+      "system_ram_peak_sampled_mib": 41896.76,
+      "peak_device_vram_mib": {
+        "0": 14913,
+        "1": 11649
+      }
+    },
+    "A2": {
+      "sample_count": 62,
+      "min_ram_avail_mib": 5151.68,
+      "system_ram_peak_sampled_mib": 43172.0,
+      "peak_device_vram_mib": {
+        "0": 14913,
+        "1": 11846
+      }
+    }
+  },
+  "arm_errors": {
+    "A1": [],
+    "B1": [],
+    "B2": [],
+    "A2": []
+  },
+  "placement": {
+    "A1": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "B1": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "B2": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)",
+    "A2": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5640 experts (9.3 GiB)"
+  },
+  "restored": true,
+  "arm_ids": {
+    "A1": "20261206t171507z-qwen4-peer-500000-a1",
+    "B1": "20261206t171721z-qwen4-peer-500000-b1",
+    "B2": "20261206t171929z-qwen4-peer-500000-b2",
+    "A2": "20261206t172137z-qwen4-peer-500000-a2"
+  },
+  "fixtures": {
+    "timed_cold_text": {
+      "path": "prompt.txt",
+      "sha256": "7ceba1d3f8cfbff13c56a9e7e0fa3ff939240638b82b2f2efbea7c6dc1fa31d9"
+    },
+    "near_window_recall": {
+      "path": "prompt.txt",
+      "sha256": "95a58e26c03c6f82e956771e30d49fb0e12f69252a0bb626c0c04cbef3b47721",
+      "experiment_id": "20261206t154706z-qwen4-peer-500000-mapped-long-recall",
+      "expected_fields": {
+        "release_code": "RIVER-56280-QX",
+        "north_rule": "бумажный талон",
+        "last_check": "PINE-39024-WM"
+      }
+    },
+    "vision": {
+      "path": "vision-input.png",
+      "sha256": "92b1683f063928ccb41cc52a563e0bead79bb6c63e2b8675444f9a2437301fbb",
+      "task": "Return the colors of the left and right halves in the format LEFT=<color>, RIGHT=<color>."
+    },
+    "tool_test": {
+      "tool": "get_record",
+      "record_id": "LIME-407",
+      "result_count": 37
+    }
+  }
+}

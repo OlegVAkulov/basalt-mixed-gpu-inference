@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "id": "20261206t171502z-qwen4-peer-500000-strict-mtp-abba",
+  "task": "Qwen4 Peer 500K · strict MTP against draft off",
+  "status": "passed",
+  "started_at": "2026-12-06T17:15:02.964344+00:00",
+  "finished_at": "2026-12-06T17:23:46.385252+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "e6d152d688ab174bcdfddb3206083a59579eeec2",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600,
+      "primary_expert_cache_cap": 4600,
+      "strict_mtp_spec_values": [
+        0,
+        8
+      ],
+      "relaxed_drafting": false,
+      "suffix_draft": 0,
+      "drafter_for_spec_8": "mtp"
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5640,
+      "cpu": 0,
+      "basis": "Startup expert placement before any elastic KV eviction."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 523.421,
+    "api_requests": 24,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 4,
+    "prefill_tokens_per_s": 7041.1,
+    "decode_tokens_per_s": 118.1,
+    "ttft_s": 4.250500000000001,
+    "prompt_tokens_total": 2168920,
+    "output_tokens_total": 2796,
+    "cached_tokens_total": 104200,
+    "peak_prompt_tokens": 490015,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14913
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11846
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 43172.0,
+    "sampling": {
+      "samples": 244,
+      "nominal_interval_s": 2,
+      "scope": "Total device VRAM and system memory, sampled from launch through the final request in each arm."
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "7ceba1d3f8cfbff13c56a9e7e0fa3ff939240638b82b2f2efbea7c6dc1fa31d9"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Four controlled arms and matching startup expert placement",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "8f55ac68eacb19478a8fa5e0a8445bc046ce3f53016ab9d55030f5ff65d24686"
+      }
+    },
+    {
+      "name": "MTP proposed draft tokens in both B runs",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "8f55ac68eacb19478a8fa5e0a8445bc046ce3f53016ab9d55030f5ff65d24686"
+      }
+    },
+    {
+      "name": "Same greedy output and 64-token top-five control",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "8f55ac68eacb19478a8fa5e0a8445bc046ce3f53016ab9d55030f5ff65d24686"
+      }
+    },
+    {
+      "name": "Tool call, tool-result handling and Vision pass in every arm",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "8f55ac68eacb19478a8fa5e0a8445bc046ce3f53016ab9d55030f5ff65d24686"
+      }
+    },
+    {
+      "name": "Near-window recall returns the same output in all arms",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "8f55ac68eacb19478a8fa5e0a8445bc046ce3f53016ab9d55030f5ff65d24686"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "A dedicated Harness application run on strict MTP remains a separate experiment."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The headline decode, prefill and TTFT fields are the B-median values for the fixed 512-token cold request.",
+    "Arm counters and quality checks are preserved independently. Test arms were restarted in ABBA order.",
+    "The near-window exact-field check requires a short phrase. See the answers and compare the semantic rule as a separate outcome.",
+    "The original spec 0 Harness backend was restored after the comparison."
+  ],
+  "related_experiments": [
+    "20261206t163913z-qwen4-peer-500000-compact-plan-smoke",
+    "20261206t163954z-qwen4-peer-500000-compact-aquarium5d",
+    "20261206t154706z-qwen4-peer-500000-mapped-long-recall"
+  ],
+  "outcome_summary": "Fixed cold decode medians: spec 0 52.849999999999994 tok/s and strict MTP 118.1 tok/s.",
+  "supporting_files": [
+    {
+      "path": "comparison.json",
+      "sha256": "8f55ac68eacb19478a8fa5e0a8445bc046ce3f53016ab9d55030f5ff65d24686"
+    },
+    {
+      "path": "protocol.json",
+      "sha256": "2f1a2f060f5158f8d407eed50d240d1bf857ea0ccfd1e13e0ae6c53ed1d5bc2d"
+    },
+    {
+      "path": "arms.json",
+      "sha256": "419ce335b490ba03ac07ea71a5e3e9c38e613652623a06b9b5ffc1805cc1b060"
+    },
+    {
+      "path": "vision-input.png",
+      "sha256": "92b1683f063928ccb41cc52a563e0bead79bb6c63e2b8675444f9a2437301fbb"
+    }
+  ]
+}

@@ -186,3 +186,16 @@ The operator started a new turn with the same Aquarium 5D prompt file. The compa
 The highest observed input count was 170,058. Across metered requests median decode was 75.7 tok/s, median TTFT 0.555 s and median prefill over fresh inputs of at least 1,024 tokens was 1,546.6 tok/s. The engine produced 40 fresh Vision cache entries. No Harness compaction, CUDA failure or hard RAM guard abort was recorded. One memory pressure event released the mapped expert view at 5,101 MiB available and generation continued. The sampled minimum available RAM was 4,692.12 MiB. Peak sampled total device use was 13,871 MiB on the RTX 5060 Ti and 11,636 MiB on the RTX 3060.
 
 Early browser checks identified an invalid shader identifier and non-finite plant geometry. The final HTML independently passed WebGL drawing and motion in Edge at 1440 × 900 and 390 × 844. Both replay reports refer to the unchanged artifact bytes. Portrait framing crops the sides. The replay does not assess every stage or score visual realism. [Experiment, HTML, and frames](../benchmarks/experiments/20261206t163954z-qwen4-peer-500000-compact-aquarium5d/)
+
+### Strict MTP against draft off on Peer 500K
+
+Four fresh server instances ran in A–B–B–A order using compact build `e6d152d6`. Each kept the same Qwen4 NVFP4 pack, 500,000 context, int8 KV, dynamic Vision and startup placement of 4,600 experts on the RTX 5060 Ti and 5,640 on the RTX 3060. Suffix lookup was off in both arms. Requests explicitly disabled relaxed drafting. A used `--spec 0`. B used `--drafter mtp --spec 8`.
+
+| Cold fixture and metric | `spec 0` median | Strict MTP median |
+| --- | ---: | ---: |
+| 25,817 input / 512 output, decode | 52.85 tok/s | 118.10 tok/s |
+| 25,817 input / 512 output, full request | 13.407 s | 8.587 s |
+| 490,015 input / 73 output, decode | 49.90 tok/s | 88.85 tok/s |
+| 490,015 input / 73 output, full request | 75.037 s | 75.934 s |
+
+Both B runs accepted 342 of 465 drafted tokens on the fixed 512-token answer and 43 of 50 on near-window recall. The latter was dominated by prefill. The greedy outputs and the 64-token top-five probability control matched across all four runs. The tool call and its follow-up result and the two-color Vision probe passed in every arm. All four recall outputs used the same longer phrasing for the archive rule and matched the two codes exactly. This makes the strict exact-field score 2/3 for both modes. The fixed-request rates apply to this controlled structure and workload, with a different absolute baseline from the earlier isolated compact smoke. The A–B comparison returned the original `spec 0` server to service. [ABBA, quality checks and memory samples](../benchmarks/experiments/20261206t171502z-qwen4-peer-500000-strict-mtp-abba/)

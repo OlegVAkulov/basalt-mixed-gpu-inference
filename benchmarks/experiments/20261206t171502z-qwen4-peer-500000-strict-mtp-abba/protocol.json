@@ -1,0 +1,28 @@
+{
+  "start": "2026-12-06T17:15:02.964344+00:00",
+  "engine_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+  "common_flags": {
+    "--host": "127.0.0.1",
+    "--port": "isolated",
+    "--gpu": "0,1",
+    "--max-context": "500000",
+    "--max-running": "1",
+    "--kv": "int8",
+    "--ple-io": "direct",
+    "--vision": "dynamic",
+    "--spec": "ABBA",
+    "--gpu-mode": "peer",
+    "--expert-cache": "4600",
+    "--vram-reserve-mib": "1024",
+    "--peer-reserve-mib": "600",
+    "--ram-reserve-mib": "4096",
+    "--suffix-draft": "0"
+  },
+  "plan": [
+    "A1/spec0",
+    "B1/spec8",
+    "B2/spec8",
+    "A2/spec0"
+  ],
+  "relaxed_drafting": false
+}
