@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "id": "20261206t041712z-harness-compaction-pressure-replay",
+  "task": "Harness compaction before a large user turn (offline replay)",
+  "status": "partial",
+  "started_at": "2026-12-06T04:17:12.168520+00:00",
+  "finished_at": "2026-12-06T04:17:12.407155+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; matching request header delegates generation to Basalt remaining context. Summary uses a separate 8192 limit."
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Cold engine placement before elastic copies at 370688."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 0.239,
+    "api_requests": 0,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": null,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": {
+    "path": "pressure-replay.json",
+    "sha256": "aed27c0d3c4161b212ba03ad0499f80c5010bb44312fe285aab1ab0df599cf8e"
+  },
+  "checks": [
+    {
+      "name": "Verify installed pre-step and user-message order",
+      "status": "pass",
+      "evidence": {
+        "path": "pressure-replay.json",
+        "sha256": "aed27c0d3c4161b212ba03ad0499f80c5010bb44312fe285aab1ab0df599cf8e"
+      }
+    },
+    {
+      "name": "Replay the stock and pilot thresholds",
+      "status": "pass",
+      "evidence": {
+        "path": "pressure-replay.json",
+        "sha256": "aed27c0d3c4161b212ba03ad0499f80c5010bb44312fe285aab1ab0df599cf8e"
+      }
+    },
+    {
+      "name": "Check the nominal Basalt text output room",
+      "status": "pass",
+      "evidence": {
+        "path": "pressure-replay.json",
+        "sha256": "aed27c0d3c4161b212ba03ad0499f80c5010bb44312fe285aab1ab0df599cf8e"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Measure the effective output cap and finish on a fresh stock run.",
+    "Confirm the pilot summary precedes C and final recall passes in Desktop."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Runtime settings identify the original run and the source used for the replay. No new GPU timings or memory samples were collected.",
+    "The same published synthetic dialogue is linked through related_experiment. Existing experiment files were preserved."
+  ],
+  "related_experiment": "20261206t034932z-harness-auto-compaction-peer-370688",
+  "supporting_files": [
+    {
+      "path": "README.md",
+      "sha256": "f73fb883fd638625815a53b87fbfc3557de8bbdc2ad900644e5fc498ca84d64c"
+    },
+    {
+      "path": "replay_compaction_policy.py",
+      "sha256": "c972e0d61d00565661137b1d6eb1f4a5afdad266198ef92b85816d1102337353"
+    }
+  ],
+  "outcome_summary": "The stock check did not include the new user turn. A 60% pilot crosses its threshold before C in the replay. The one-token finish remains unexplained."
+}

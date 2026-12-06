@@ -1,0 +1,52 @@
+{
+  "method": "Offline source and measured-count replay. No inference request was sent.",
+  "harness_app_asar_sha256": "5ec8acd9e72b93b6680c953c1be44a729fd3a5170e472e8025690a1713d20f69",
+  "inputs": {
+    "context_window": 370688,
+    "client_output_reservation": 32768,
+    "a_total_tokens": 129632,
+    "b_total_tokens": 234917,
+    "c_prompt_tokens": 339918,
+    "c_output_tokens": 1,
+    "next_prompt_tokens_after_summary": 121238,
+    "summary_output_tokens": 3469
+  },
+  "stock": {
+    "target": {
+      "provider": "inkling-local-basalt",
+      "model": "inkling-local-basalt"
+    },
+    "contextWindow": 370688,
+    "thresholdRatio": 0.8,
+    "thresholdTokens": 296550,
+    "retainTokens": 54067,
+    "summarizationProvider": "",
+    "summarizationModel": "",
+    "maxTokens": 8192,
+    "compactionRetries": 1,
+    "maxOverflowRetries": 1
+  },
+  "pilot": {
+    "target": {
+      "provider": "inkling-local-basalt-early-compaction",
+      "model": "inkling-local-basalt"
+    },
+    "contextWindow": 370688,
+    "thresholdRatio": 0.6,
+    "thresholdTokens": 222412,
+    "retainTokens": 54067,
+    "summarizationProvider": "",
+    "summarizationModel": "",
+    "maxTokens": 8192,
+    "compactionRetries": 1,
+    "maxOverflowRetries": 1
+  },
+  "pressure_decisions": {
+    "stock_after_b_with_saved_history": false,
+    "pilot_after_a_with_saved_history": false,
+    "pilot_after_b_with_saved_history": true,
+    "stock_if_full_c_prompt_were_measured": true
+  },
+  "basalt_nominal_room_with_slack": 30762,
+  "original_effective_output_cap": null
+}

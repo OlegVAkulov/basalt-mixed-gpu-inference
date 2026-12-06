@@ -51,6 +51,7 @@ def main():
     parser.add_argument("--interval", type=float, default=3)
     parser.add_argument("--duration", type=int, default=1800)
     parser.add_argument("--since", help="ISO 8601 start time, including timezone for a run already in progress")
+    parser.add_argument("--output-budget", action="store_true", help="Sample the reported cap on a single-slot server")
     args = parser.parse_args()
     if args.interval <= 0 or args.duration <= 0:
         parser.error("interval and duration must be positive")
@@ -61,14 +62,20 @@ def main():
     engine = psutil.Process(args.engine_pid)
     client = build_opener(ProxyHandler({}))
     stop = time.monotonic() + args.duration
-    url = f"http://127.0.0.1:{args.port}/api/monitor"
+    base_url = f"http://127.0.0.1:{args.port}"
     with args.out.open("x", encoding="utf-8") as output:
         try:
             while time.monotonic() < stop:
                 sample = {"time": datetime.now().astimezone().isoformat()}
                 try:
-                    with client.open(url, timeout=4) as response:
+                    with client.open(f"{base_url}/api/monitor", timeout=4) as response:
                         monitor = json.load(response)
+                    if args.output_budget:
+                        with client.open(f"{base_url}/status", timeout=4) as response:
+                            status = json.load(response)
+                        sample["output_budget"] = {
+                            key: status.get(key) for key in ("busy", "prompt_tokens", "max_tokens", "generated")
+                        }
                     engine_memory, server_memory = engine.memory_info(), server.memory_info()
                     sample.update(
                         in_flight=monitor["in_flight"],
