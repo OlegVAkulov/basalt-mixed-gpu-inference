@@ -1,0 +1,78 @@
+{
+  "requests": [
+    {
+      "label": "warm",
+      "start_utc": "2026-12-06T07:03:45.063Z",
+      "elapsed_ms": 132114,
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 182624,
+        "completion_tokens": 64,
+        "total_tokens": 182688,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish": "length",
+      "result_matches": false,
+      "error": null
+    },
+    {
+      "label": "title",
+      "start_utc": "2026-12-06T07:05:57.178Z",
+      "elapsed_ms": 17212,
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 183,
+        "completion_tokens": 40,
+        "total_tokens": 223,
+        "prompt_tokens_details": {
+          "cached_tokens": 12
+        }
+      },
+      "finish": "stop",
+      "result_matches": true,
+      "error": null
+    },
+    {
+      "label": "main",
+      "start_utc": "2026-12-06T07:05:57.213Z",
+      "elapsed_ms": 25969,
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 14417,
+        "completion_tokens": 174,
+        "total_tokens": 14591,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish": "tool_calls",
+      "result_matches": true,
+      "error": null
+    }
+  ],
+  "engine": {
+    "warm_prefill_s": 130.387,
+    "warm_prefill_tokens_per_s": 1400.6,
+    "warm_engine_ttft_s": 131.1,
+    "main_engine_ttft_s": 8.8,
+    "main_engine_decode_tokens_per_s": 152.0,
+    "warm_kv_positions_backed": 184320,
+    "warm_cache_expert_copies": [
+      1962,
+      1185
+    ],
+    "post_warm_expert_promotion": [
+      1185,
+      2018
+    ],
+    "new_kv_positions_backed": 16384,
+    "main_admission_expert_copies": [
+      2018,
+      1952
+    ],
+    "watchdog_in_interval": false
+  },
+  "limits": "Engine TTFT excludes HTTP queuing; the console's main request summary includes admission and tool-generation work. The initial request was a cache warmup and its small generation cap exhausted."
+}

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "20261206t070345z-peer-warm-admission-control",
+  "task": "Peer cache shrink with concurrent title and tool-call requests",
+  "status": "passed",
+  "started_at": "2026-12-06T07:03:45.063Z",
+  "finished_at": "2026-12-06T07:06:23.182Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "7a1e99e48b455f3e25c6b23b62e353ab6f363765",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "server default",
+      "output_budget_policy": "Explicit request caps of 64, 64 and 256.",
+      "harness_threshold_ratio": null
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "Native log recorded aggregate expert copies. No per-device placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 158.119,
+    "api_requests": 3,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1400.6,
+    "decode_tokens_per_s": 152.0,
+    "ttft_s": 8.8,
+    "prompt_tokens_total": 197224,
+    "output_tokens_total": 278,
+    "cached_tokens_total": 12,
+    "peak_prompt_tokens": 182624,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "797c5a73eb5a50b938beb4cbec37013dd474803d9a68eb0b3a7302a07107333c"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Long prefill backs the warm KV cache",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "2bbf70148316ae6dcc3de169e904b0fc5eab24e9c31729cb4d754a571731c295"
+      }
+    },
+    {
+      "name": "Cache shrink and expert promotion complete",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "2bbf70148316ae6dcc3de169e904b0fc5eab24e9c31729cb4d754a571731c295"
+      }
+    },
+    {
+      "name": "Both overlapping API requests complete",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "2bbf70148316ae6dcc3de169e904b0fc5eab24e9c31729cb4d754a571731c295"
+      }
+    },
+    {
+      "name": "The forced tool call returns the required file path",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "2bbf70148316ae6dcc3de169e904b0fc5eab24e9c31729cb4d754a571731c295"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "The original stall did not reproduce. The cause of the rare token-zero failure is still unknown."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Synthetic direct API control. The tool call was parsed and its arguments checked without executing the tool.",
+    "The warmup exhausted its small 64-token cap before a visible answer; it was intended to populate the KV cache.",
+    "No request-wide VRAM or RAM sample was recorded. No throughput comparison is inferred from this run.",
+    "Engine TTFT for the main request was 8.8 s; HTTP completion took 25.969 s including queue and generation."
+  ],
+  "related_experiments": [
+    "20261206t064233z-aquarium5d-token-zero-watchdog"
+  ],
+  "outcome_summary": "A 182,624-token warmup followed by overlapping 183- and 14,417-token requests reproduced expert promotion but no stall. Both short requests completed, including the forced structured checker call."
+}
