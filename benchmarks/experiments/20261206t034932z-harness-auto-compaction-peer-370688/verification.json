@@ -1,0 +1,70 @@
+{
+  "started_at": "2026-12-06T06:49:32.549000+03:00",
+  "finished_at": "2026-12-06T07:02:52.272000+03:00",
+  "turn_wall_s": 799.723,
+  "api_wall_s_sum": 458.18,
+  "context": 370688,
+  "estimated_threshold": 296550,
+  "verbatim_tail_budget": 54067,
+  "final_expected": {
+    "release_code": "KELP-78421-RQ",
+    "deadline_msk": "2027-03-19 10:15",
+    "north_archive": "бумажный акт",
+    "last_check_code": "ATLAS-95163-NM"
+  },
+  "final_answer": {
+    "release_code": "KELP-78421-RQ",
+    "deadline_msk": "2027-03-19 10:15",
+    "north_archive": "нужен бумажный акт",
+    "last_check_code": "ATLAS-95163-NM"
+  },
+  "matches": {
+    "release_code": true,
+    "deadline_msk": true,
+    "north_archive": true,
+    "last_check_code": true
+  },
+  "passes": 4,
+  "prefix_setup_turn_aborted": true,
+  "turn_outcomes": {
+    "A": "completed",
+    "B": "completed",
+    "C": "max-tokens",
+    "recall": "completed"
+  },
+  "tool_calls": 0,
+  "steps": 4,
+  "compaction": {
+    "real_start_before_reply": true,
+    "replaced_parts": [
+      "A",
+      "B"
+    ],
+    "estimated_shadowed_tokens": 215286,
+    "facts_in_summary": {
+      "release_code": true,
+      "deadline_msk": true,
+      "north_archive": true,
+      "last_check_code": false
+    },
+    "summary_model": "inkling-local-basalt",
+    "output_budget": 8192,
+    "summary_elapsed_s": 54.729,
+    "before_input": 339918,
+    "after_input": 121238
+  },
+  "setup_context": 370688,
+  "memory": {
+    "samples": 260,
+    "sample_errors": 0,
+    "interval_s": 3,
+    "first_at": "2026-12-06T06:49:33.412880+03:00",
+    "last_at": "2026-12-06T07:02:49.480177+03:00",
+    "gpu_peak_mib": {
+      "0": 14958,
+      "1": 11877
+    },
+    "engine_plus_server_rss_peak_mib": 15562.61,
+    "system_used_peak_mib": 41171.12
+  }
+}

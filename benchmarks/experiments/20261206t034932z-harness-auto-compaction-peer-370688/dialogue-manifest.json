@@ -1,0 +1,46 @@
+{
+  "context": 370688,
+  "reserved_output": 32768,
+  "headroom": 4096,
+  "threshold_ratio": 0.8,
+  "estimated_threshold": 296550,
+  "estimated_verbatim_tail": 54067,
+  "summary_cap": 8192,
+  "parts": [
+    {
+      "file": "turn-1.txt",
+      "label": "A",
+      "text_tokens": 104995,
+      "bytes": 413604,
+      "sha256": "95e546a7885b8294c66ad5504dad3a11b9861cda61a67adb64f0dbf13310e03a"
+    },
+    {
+      "file": "turn-2.txt",
+      "label": "B",
+      "text_tokens": 104993,
+      "bytes": 413687,
+      "sha256": "1a53b2ee6dfde871f7a6345dc6b4718db2f32cafa1bea252c834f8e8894228f9"
+    },
+    {
+      "file": "turn-3.txt",
+      "label": "C",
+      "text_tokens": 104999,
+      "bytes": 413668,
+      "sha256": "6418aaa6173548c4d259a39433e48c5b9841f5627b04801776e01205380c739e"
+    },
+    {
+      "file": "turn-4.txt",
+      "label": "recall",
+      "text_tokens": 122,
+      "bytes": 635,
+      "sha256": "beb9798f4b5943e1e156f71c50059e1cd7a41ed82da7375db5542f6ccc895b54"
+    }
+  ],
+  "expected": {
+    "release_code": "KELP-78421-RQ",
+    "deadline_msk": "2027-03-19 10:15",
+    "north_archive": "бумажный акт",
+    "last_check_code": "ATLAS-95163-NM"
+  },
+  "obsolete_deadline": "2027-02-14 16:40"
+}

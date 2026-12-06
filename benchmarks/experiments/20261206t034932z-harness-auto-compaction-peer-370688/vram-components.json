@@ -1,0 +1,34 @@
+{
+  "timestamp": "2026-12-06T07:04:47.597524+03:00",
+  "scope": "Device-wide NVIDIA usage sampled after the test; main-card component facts from Basalt UI, dynamic copies and peer tensors from engine log.",
+  "native_model_context": 1048576,
+  "operating_context": 370688,
+  "expert_cache_flag": null,
+  "expert_placement_mode": "automatic",
+  "main": {
+    "gpu": "RTX 5060 Ti",
+    "total_used_mib": 14956,
+    "reported_resident_experts_mib": 2276,
+    "reported_backed_kv_mib": 2630,
+    "other_mib": 10050,
+    "elastic_copy_count": 1437,
+    "elastic_copies_within_other_mib": 6140,
+    "kv_pool_capacity_mib": 7478,
+    "dense_weights_gib_at_load": 1.14,
+    "draft_device_gib_at_load": 0.43,
+    "draft_subsequent_reclaimed_mib": 118.1,
+    "vision_reserved_kernel_mib": 66,
+    "vision_peak_borrow_gib_configured": 1.37
+  },
+  "peer": {
+    "gpu": "RTX 3060",
+    "total_used_mib": 11634,
+    "cold_expert_device_gib": 8.98,
+    "other_breakdown": null
+  },
+  "cold_expert_counts": {
+    "main": 533,
+    "peer": 2152,
+    "cpu": 387
+  }
+}
