@@ -1,0 +1,138 @@
+{
+  "started_at": "2026-12-06T16:39:54.432000+00:00",
+  "finished_at": "2026-12-06T17:14:03.638000+00:00",
+  "finish": {
+    "time": 1796577243638,
+    "reason": "completed",
+    "error": null
+  },
+  "metrics": {
+    "elapsed_s": 2049.206,
+    "api_requests": 62,
+    "agent_steps_started": 61,
+    "agent_steps_completed": 61,
+    "tool_calls": 93,
+    "prefill_tokens_per_s": 1546.6,
+    "decode_tokens_per_s": 75.69999999999999,
+    "ttft_s": 0.5545,
+    "prompt_tokens_total": 7065490,
+    "output_tokens_total": 136587,
+    "cached_tokens_total": 6936420,
+    "peak_prompt_tokens": 170058,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 13871
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11636
+      }
+    ],
+    "process_ram_peak_mib": 23784.55,
+    "system_ram_peak_sampled_mib": 43631.58,
+    "sampling": {
+      "samples": 655,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "http_statuses": {
+    "200": 62
+  },
+  "tools": {
+    "read": 1,
+    "glob": 1,
+    "create_goal": 1,
+    "todo_write": 2,
+    "write": 1,
+    "edit": 53,
+    "load_workspace_dependencies": 1,
+    "pwsh": 14,
+    "check_html": 11,
+    "read_image": 6,
+    "present": 1,
+    "update_goal": 1
+  },
+  "errors": {},
+  "identical_repeats": 2,
+  "compaction": [],
+  "engine_issues": [],
+  "artifact": "aquarium.html",
+  "artifact_sha256": "8bb6000f23020c742cc49749fc266219eb42e267980d70665fc79a0e5baf404d",
+  "browser_reports": [],
+  "image_blocks_in_tool_results": {
+    "tool result": 6
+  },
+  "vision_requests_observed_in_monitor_preview": 0,
+  "ram_available_min_mib": 4692.12,
+  "new_vision_encodings_observed": 40,
+  "vision_evidence_scope": "Fresh engine image caches plus lightweight API monitor previews, which can truncate input.",
+  "gpu_component_sample": {
+    "first_at": "2026-12-06T19:39:57.527273+03:00",
+    "last_at": "2026-12-06T20:14:02.232602+03:00",
+    "gpus": [
+      {
+        "index": 0,
+        "samples": 470,
+        "vram_device_peak_mib": 13920.2,
+        "vram_categories_peak_mib": {
+          "experts": 7764.0,
+          "kv": 2022.0,
+          "other": 5154.2
+        },
+        "gpu_activity_median_percent": 98.0,
+        "pcie_rx_median_mib_per_s": 213.5,
+        "pcie_tx_median_mib_per_s": 96.22,
+        "observed_expert_slots": [
+          4600
+        ]
+      },
+      {
+        "index": 1,
+        "samples": 470,
+        "vram_device_peak_mib": 11594.55,
+        "vram_categories_peak_mib": {
+          "experts": 9520.0,
+          "kv": 0.0,
+          "other": 2074.55
+        },
+        "gpu_activity_median_percent": 37.0,
+        "pcie_rx_median_mib_per_s": 291.49,
+        "pcie_tx_median_mib_per_s": 183.1,
+        "observed_expert_slots": [
+          5640
+        ]
+      }
+    ],
+    "scope": "Device readings and Basalt estimates. Separate peak components can occur at different times."
+  },
+  "first_artifacts_observed_after_s": 336.106,
+  "first_long_decode_request": {
+    "output_tokens": 18669,
+    "decode_tokens_per_s": 76.2,
+    "first_token_s": 0.339
+  },
+  "first_long_request_comparison": {
+    "scope": "First completed long request and first observed draft. The two Aquarium turns ran independently with different continuations.",
+    "prior_mapped_wall_s": 766.883,
+    "prior_mapped_output_tokens": 58646,
+    "prior_mapped_decode_tps": 76.6,
+    "compact_long_wall_s": 245.214,
+    "compact_long_output_tokens": 18669,
+    "compact_long_decode_tps": 76.2,
+    "compact_first_artifact_observation": {
+      "elapsed_s": 335.1,
+      "bytes": 16120,
+      "sha256": "5c189201ed79faf5f1c28561ee1daff058a2690502b70404a2d5307d70f355d4",
+      "note": "File mtime from the first observed draft, not the finished artifact."
+    }
+  },
+  "soft_ram_reclaim_events": [
+    {
+      "t": 1796575233.713,
+      "reason": "soft mapped-view reclaim",
+      "available_ram_mib": 5101
+    }
+  ]
+}

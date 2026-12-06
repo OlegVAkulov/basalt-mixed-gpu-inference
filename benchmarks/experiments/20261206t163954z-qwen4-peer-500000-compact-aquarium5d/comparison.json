@@ -1,0 +1,108 @@
+{
+  "baseline_peer": {
+    "experiment_id": "20261206t160154z-qwen4-peer-500000-mapped-aquarium5d",
+    "status": "cancelled",
+    "metrics": {
+      "elapsed_s": 1006.851,
+      "api_requests": 4,
+      "agent_steps_started": 3,
+      "agent_steps_completed": 3,
+      "tool_calls": 2,
+      "prefill_tokens_per_s": 5317.65,
+      "decode_tokens_per_s": 75.15,
+      "ttft_s": 0.9535,
+      "prompt_tokens_total": 31785,
+      "output_tokens_total": 58801,
+      "cached_tokens_total": 12196,
+      "peak_prompt_tokens": 19473,
+      "vram_by_gpu": [
+        {
+          "gpu": "RTX 5060 Ti",
+          "peak_sampled_mib": 12011
+        },
+        {
+          "gpu": "RTX 3060",
+          "peak_sampled_mib": 11188
+        }
+      ],
+      "process_ram_peak_mib": null,
+      "system_ram_peak_sampled_mib": 42369.74,
+      "sampling": {
+        "samples": 301,
+        "nominal_interval_s": 3,
+        "errors": 0
+      }
+    }
+  },
+  "single_continuation": {
+    "experiment_id": "20261206t142418z-qwen4-single-370688-aquarium5d-completed",
+    "status": "passed",
+    "metrics": {
+      "elapsed_s": 792.425,
+      "api_requests": 56,
+      "agent_steps_started": 56,
+      "agent_steps_completed": 56,
+      "tool_calls": 61,
+      "prefill_tokens_per_s": 1643.5,
+      "decode_tokens_per_s": 90.85,
+      "ttft_s": 0.957,
+      "prompt_tokens_total": 13006976,
+      "output_tokens_total": 48087,
+      "cached_tokens_total": 12981922,
+      "peak_prompt_tokens": 266166,
+      "vram_by_gpu": [
+        {
+          "gpu": "RTX 5060 Ti",
+          "peak_sampled_mib": 14913
+        },
+        {
+          "gpu": "RTX 3060",
+          "peak_sampled_mib": 1174
+        }
+      ],
+      "process_ram_peak_mib": 16719.2,
+      "system_ram_peak_sampled_mib": 38710.48,
+      "sampling": {
+        "samples": 196,
+        "nominal_interval_s": 3,
+        "errors": 0
+      }
+    }
+  },
+  "current": {
+    "experiment_id": "20261206t163954z-qwen4-peer-500000-compact-aquarium5d",
+    "status": "passed",
+    "metrics": {
+      "elapsed_s": 2049.206,
+      "api_requests": 62,
+      "agent_steps_started": 61,
+      "agent_steps_completed": 61,
+      "tool_calls": 93,
+      "prefill_tokens_per_s": 1546.6,
+      "decode_tokens_per_s": 75.69999999999999,
+      "ttft_s": 0.5545,
+      "prompt_tokens_total": 7065490,
+      "output_tokens_total": 136587,
+      "cached_tokens_total": 6936420,
+      "peak_prompt_tokens": 170058,
+      "vram_by_gpu": [
+        {
+          "gpu": "RTX 5060 Ti",
+          "peak_sampled_mib": 13871
+        },
+        {
+          "gpu": "RTX 3060",
+          "peak_sampled_mib": 11636
+        }
+      ],
+      "process_ram_peak_mib": 23784.55,
+      "system_ram_peak_sampled_mib": 43631.58,
+      "sampling": {
+        "samples": 655,
+        "nominal_interval_s": 3,
+        "errors": 0
+      }
+    }
+  },
+  "scope": "Matched prompt-file bytes and distinct host runs. The previous Peer was cancelled. The Single reference measures its final continuation. Model outputs and steps may differ."
+}

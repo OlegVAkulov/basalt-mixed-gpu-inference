@@ -1,0 +1,71 @@
+{
+  "file": "aquarium.html",
+  "sha256": "8bb6000f23020c742cc49749fc266219eb42e267980d70665fc79a0e5baf404d",
+  "verification": "Independent headless Edge replay of the final submitted bytes",
+  "allowed_network": "Only the pinned Three.js 0.160.0 modules supported by the Harness checker",
+  "checks": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "status": "pass",
+      "assertions": {
+        "webgl-draws": "pass",
+        "canvas-motion": "pass"
+      },
+      "frames": [
+        {
+          "path": "viewport-1440x900-0s.png",
+          "sha256": "7afd341aa28bd180802a3786cad93d1394fb637b58f745e52e0467568b75eee0"
+        },
+        {
+          "path": "viewport-1440x900-4s.png",
+          "sha256": "e44c3efc8bcfba71e5676a939803b00d6f78e1f93777696948811037e28b4d40"
+        }
+      ],
+      "captured_at_ms": {
+        "0": 0,
+        "4": 4401
+      },
+      "modules": [
+        "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+        "https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js"
+      ],
+      "failure_count": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "status": "pass",
+      "assertions": {
+        "webgl-draws": "pass",
+        "canvas-motion": "pass"
+      },
+      "frames": [
+        {
+          "path": "viewport-390x844-0s.png",
+          "sha256": "e81f97705d79ed35d554367b8afa1c33b04bdb024b7330bc1f63d7066bf2d1bb"
+        },
+        {
+          "path": "viewport-390x844-4s.png",
+          "sha256": "1791facb68cc1b865fd12b2f2a218a902fcb6b0ab7dc80adc08f74000cb7afdc"
+        }
+      ],
+      "captured_at_ms": {
+        "0": 0,
+        "4": 4014
+      },
+      "modules": [
+        "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+        "https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js"
+      ],
+      "failure_count": 0
+    }
+  ],
+  "status": "pass"
+}
