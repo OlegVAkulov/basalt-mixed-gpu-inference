@@ -1,0 +1,68 @@
+{
+  "sha256": "712ba623d6dac611ac7bb9bb7a7340349d3f2a2b138a146af93cb3df61a71a7a",
+  "viewports": [
+    {
+      "label": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "layout": {
+        "width": 1440,
+        "height": 900,
+        "fillsViewport": true
+      },
+      "webgl2DrawCallsBefore": 2652,
+      "webgl2DrawCallsAfter": 18122,
+      "animation": true,
+      "frames": [
+        {
+          "file": "desktop-0s.png",
+          "sha256": "ee445fcbb7c0d021baee49defcbeec6268db77d18a71f991906a13abfcf3bdb8"
+        },
+        {
+          "file": "desktop-3s.png",
+          "sha256": "9f406ddfc46750a1c5575da1481d42725ff3b08da6334976afca07ba8d80d060"
+        },
+        {
+          "file": "desktop-orbit.png",
+          "sha256": "833af7b57249789cd7ead7b1cda25bdf616de33d1abc3ec061e75fcb5d6c3dac"
+        }
+      ],
+      "pauseHoldsFrame": false,
+      "mouseOrbitChangesFrame": true,
+      "resetChangesFrame": true,
+      "resumeChangesFrame": true
+    },
+    {
+      "label": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "fillsViewport": true
+      },
+      "webgl2DrawCallsBefore": 2652,
+      "webgl2DrawCallsAfter": 19890,
+      "animation": true,
+      "frames": [
+        {
+          "file": "mobile-0s.png",
+          "sha256": "f9ba959d158df4c8731fec6c14707af6b56f3c2275f0ecab46001d02dd023176"
+        },
+        {
+          "file": "mobile-3s.png",
+          "sha256": "cfbc87cea1b8387b4fa1c40ae0b1e380e76f02f52a2a75f96e63a1fca24ebabf"
+        }
+      ],
+      "pauseHoldsFrame": false,
+      "resumeChangesFrame": true
+    }
+  ],
+  "blockedExternalRequests": [],
+  "errors": [],
+  "pass": true
+}

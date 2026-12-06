@@ -45,6 +45,8 @@ The lab's current Harness Desktop profile uses early compaction on a 370,688-tok
 
 The experiment analysis covers tool dispatch, application checks, compaction timing and measured prefix reuse. [Agent outcome analysis](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/experiment-history.md#what-changed-agent-outcomes)
 
+The [current working profile](profiles/inkling-peer-370688.json) pins the Windows Peer build with the SM86 short-prefill fence and Harness summary settings. Its application record includes three accepted live summaries and the artifact captured at operator stop.
+
 The live task used two turns after a client output limit and passed Edge Canvas motion at 1440 × 900. The result remains stylized. The quality rows describe a separate teacher-forced WikiText-2 gate. Artifacts have the attribution listed in NOTICE.md.
 
 On this Windows SM120 + SM86 setup, mean KLD was 0.00593 on the RTX 5060 Ti alone and 0.00589 with the RTX 3060 peer. The paired 95% confidence interval includes zero. Short-request median decode was 88.99 tokens/s with DSpark across six calls.

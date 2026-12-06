@@ -32,6 +32,8 @@ Read [architecture](docs/architecture.md), [hardware](docs/hardware.md), [troubl
 
 ## Experiment archive
 
+The current lab deployment is the [370,688-token Windows Peer profile](configs/inkling-peer-370688.json) with the SM86 warm-prefill fence. The [December 6 follow-up](benchmarks/experiments/20261206t110314z-aquarium5d-fenced-peer-compaction) records three accepted live Harness summaries and the HTML present when the operator stopped the task.
+
 [Append-only experiment records](benchmarks/experiments/README.md) include all outcomes and link to measurements, checks and artifacts. [Recording and publication procedure](docs/experiments.md).
 
 ## Release and Hugging Face

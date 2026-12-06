@@ -43,6 +43,8 @@ $ref = 'C:/basalt-lab/inputs/inkling2-bf16-base.kld'
 
 In another shell, check `http://127.0.0.1:18096/v1/models` and `/health`. The launcher keeps the server in the foreground. Stop it and free both GPUs before running the standalone KLD process.
 
+For the current 370,688-token lab profile, prepare the checkout with `-Profile PeerShortPrefill` before building. Run `./scripts/run-peer.ps1 -Profile Working370688 -Source $src -Model $model -CudaToolkit $cuda -Python $python`. The profile uses port 18097, FP8 KV, DSpark 16, dynamic GPU Vision and one slot. See the [working profile manifest](../configs/inkling-peer-370688.json) for the measured binary SHA-256, runtime settings and validation scope.
+
 ```powershell
 ./scripts/quality.ps1 -Source $src -Model $model -Reference $ref -Out C:/basalt-lab/gate -CudaToolkit $cuda -Python $python
 ```

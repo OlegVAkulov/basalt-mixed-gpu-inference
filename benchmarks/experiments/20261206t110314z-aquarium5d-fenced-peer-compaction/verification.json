@@ -1,0 +1,181 @@
+{
+  "desktop": {
+    "turns": [
+      {
+        "t": 1796554994508,
+        "type": "turn/start",
+        "reason": null,
+        "error": null
+      },
+      {
+        "t": 1796558286191,
+        "type": "turn/end",
+        "reason": "aborted",
+        "error": null
+      }
+    ],
+    "compaction_boundaries": [
+      {
+        "t": 1796554994524,
+        "type": "compaction/start",
+        "error": null
+      },
+      {
+        "t": 1796555156722,
+        "type": "compaction/end",
+        "error": null
+      },
+      {
+        "t": 1796556273104,
+        "type": "compaction/start",
+        "error": null
+      },
+      {
+        "t": 1796556399296,
+        "type": "compaction/end",
+        "error": null
+      },
+      {
+        "t": 1796557598172,
+        "type": "compaction/start",
+        "error": null
+      },
+      {
+        "t": 1796557716775,
+        "type": "compaction/end",
+        "error": null
+      }
+    ],
+    "accepted_checkpoints": [
+      {
+        "t": 1796555156721,
+        "provider": "inkling-local-basalt-summary",
+        "model": "inkling-local-basalt",
+        "max_tokens": 16384,
+        "usage": {
+          "inputTokens": 100320,
+          "outputTokens": 9874,
+          "totalTokens": 110194
+        },
+        "shadowed_tokens_estimate": 81251,
+        "shadowed_events": 101,
+        "fact_matches": {
+          "offline_webgl2": true,
+          "target_html": true,
+          "build_script": true,
+          "browser_checker": true,
+          "frame_error_or_debug": true
+        }
+      },
+      {
+        "t": 1796556399295,
+        "provider": "inkling-local-basalt-summary",
+        "model": "inkling-local-basalt",
+        "max_tokens": 16384,
+        "usage": {
+          "inputTokens": 95958,
+          "outputTokens": 6462,
+          "totalTokens": 102420
+        },
+        "shadowed_tokens_estimate": 84731,
+        "shadowed_events": 225,
+        "fact_matches": {
+          "offline_webgl2": true,
+          "target_html": true,
+          "build_script": true,
+          "browser_checker": true,
+          "frame_error_or_debug": true
+        }
+      },
+      {
+        "t": 1796557716774,
+        "provider": "inkling-local-basalt-summary",
+        "model": "inkling-local-basalt",
+        "max_tokens": 16384,
+        "usage": {
+          "inputTokens": 76283,
+          "outputTokens": 8668,
+          "totalTokens": 84951
+        },
+        "shadowed_tokens_estimate": 91586,
+        "shadowed_events": 135,
+        "fact_matches": {
+          "offline_webgl2": true,
+          "target_html": true,
+          "build_script": true,
+          "browser_checker": true,
+          "frame_error_or_debug": true
+        }
+      }
+    ],
+    "goal_events": [
+      {
+        "t": 1796554998298,
+        "type": "goal/change",
+        "status": "active",
+        "operation": "resume",
+        "rounds_started": 1
+      }
+    ],
+    "assistant_attempt_issue_counts": {},
+    "routes": []
+  },
+  "metrics_scope": {
+    "request_timings": 185,
+    "prefill_median_min_uncached_tokens": 1024,
+    "prefill_median_requests": 73,
+    "decode_median_requests": 185,
+    "ttft_median_requests": 185
+  },
+  "engine": {
+    "observation": "Filtered local engine and server event stream, with request content excluded.",
+    "engine_event_count": 1673,
+    "markers": [],
+    "native_completed_call_count": 190,
+    "native_warm_reads_1_to_160_after_120k_prefix": 51,
+    "native_warm_reads_17_to_160_after_120k_prefix": 48,
+    "startup_experts": {
+      "rtx_5060_ti": 533,
+      "rtx_3060": 2152,
+      "cpu": 387
+    },
+    "kv_pool_mib": 7478,
+    "placement_evidence": "Basalt startup messages 13 and 14, read directly from the server log API before its rolling buffer evicted them.",
+    "runtime_log_sampling": "All observed matching numeric event types during the turn, including auxiliary engine calls."
+  },
+  "turn_end": {
+    "time": 1796558286191,
+    "reason": "aborted",
+    "error": null
+  },
+  "event_counts": {
+    "compaction/summary": 3,
+    "step/start": 182,
+    "assistant/message": 182,
+    "tool/call": 181,
+    "tool/result": 182,
+    "step/end": 182,
+    "compaction/prune": 1
+  },
+  "tool_calls_by_name": {
+    "read": 60,
+    "edit": 38,
+    "pwsh": 27,
+    "check_html": 20,
+    "read_image": 29,
+    "grep": 6,
+    "ask_user_question": 1
+  },
+  "identical_tool_call_repeats": 19,
+  "tool_error_counts": {
+    "tool/result": 2
+  },
+  "artifact_inventory": [
+    {
+      "name": "Living_Glass_Aquarium.html",
+      "bytes": 164555,
+      "sha256": "712ba623d6dac611ac7bb9bb7a7340349d3f2a2b138a146af93cb3df61a71a7a"
+    }
+  ],
+  "http_errors": 0
+}

@@ -10,6 +10,8 @@
     Alias = 'inkling-local-basalt'
     HostAddress = '127.0.0.1'
     Context = 131072
+    WorkingContext = 370688
+    WorkingPort = 18097
     Kv = 'fp8'
     Spec = 16
     Vision = 'dynamic'

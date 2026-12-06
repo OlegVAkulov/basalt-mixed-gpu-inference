@@ -1,0 +1,4159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living Glass Aquarium</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#070b12; }
+  body { font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  #stage { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #ui { position:fixed; left:16px; bottom:14px; z-index:10; display:flex; gap:8px; align-items:center;
+        pointer-events:none; }
+  #ui button { pointer-events:auto; appearance:none; border:1px solid rgba(255,255,255,0.20);
+    background:rgba(10,16,26,0.55); color:#e7eef6; font:500 12px/1 "Segoe UI", system-ui, sans-serif;
+    padding:9px 14px; border-radius:10px; cursor:pointer; letter-spacing:0.02em;
+    backdrop-filter:blur(6px); transition:all .18s ease; }
+  #ui button:hover { background:rgba(30,42,62,0.75); border-color:rgba(255,255,255,0.35); transform:translateY(-1px); }
+  #ui button:active { transform:translateY(0px); }
+  #title { position:fixed; top:14px; left:16px; z-index:10; pointer-events:none; color:#cfe0ee; opacity:0.86; }
+  #title h1 { margin:0; font-size:13px; font-weight:650; letter-spacing:0.28em; text-transform:uppercase; }
+  #title p { margin:3px 0 0; font-size:11px; opacity:0.7; letter-spacing:0.05em; }
+  #hint { position:fixed; right:16px; bottom:14px; z-index:10; pointer-events:none;
+    font-size:10.5px; color:rgba(200,220,240,0.5); letter-spacing:0.04em; text-align:right; line-height:1.6; }
+  @media (max-width:640px){ #title h1{font-size:11px} #hint{display:none} }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="title"><h1>Living Glass Aquarium</h1><p>Procedural Underwater World</p></div>
+<div id="ui">
+  <button id="btnReset" title="Reset camera view">Reset view</button>
+  <button id="btnPause" title="Pause / resume animation">Pause</button>
+</div>
+<div id="hint">drag&nbsp;·&nbsp;orbit&nbsp;&nbsp;|&nbsp;&nbsp;wheel&nbsp;·&nbsp;zoom&nbsp;&nbsp;|&nbsp;&nbsp;right-drag&nbsp;·&nbsp;pan</div>
+<script>
+"use strict";
+/* ============================================================
+   LIVING GLASS AQUARIUM — self-contained WebGL2 implementation
+   ============================================================ */
+
+// ===== 01-math.js =====
+// Tiny math toolkit (column-major mat4, quaternions as {x,y,z,w})
+// Everything is plain JS, no external deps.
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(a, b, v) {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function dampAngle(a, b, lambda, dt) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * (1 - Math.exp(-lambda * dt));
+}
+
+// Seeded PRNG (mulberry32)
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const RAND = mulberry32(1337);
+function rand(a = 1, b = 0) { if (b === undefined) { b = a; a = 0; } return a + RAND() * (b - a); }
+function randRange(a, b) { return a + RAND() * (b - a); }
+function pick(arr) { return arr[Math.floor(RAND() * arr.length)]; }
+
+// Value noise (JS side), hash-based smooth
+function hash2(i, j) {
+  let h = (i * 374761393 + j * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise2(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+}
+
+// Vector helpers
+const v3 = (x, y, z) => ({ x, y, z });
+const v3sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const v3add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const v3scale = (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s });
+const v3dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const v3cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+function v3len(a) { return Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+function v3norm(a) { const l = v3len(a) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; }
+function v3lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }; }
+
+// Quaternion helpers (x,y,z,w). Forward +X, up +Y, side +Z.
+function quatFromEuler(yaw, pitch, roll) {
+  // yaw about Y, pitch about Z (head/tail), roll about X (forward). Rotation order: roll, pitch, yaw.
+  const qy = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
+  const qz = { x: 0, y: 0, z: Math.sin(pitch / 2), w: Math.cos(pitch / 2) };
+  const qx = { x: Math.sin(roll / 2), y: 0, z: 0, w: Math.cos(roll / 2) };
+  return quatMult(qy, quatMult(qz, qx));
+}
+function quatMult(a, b) { // a * b (b applied first)
+  return {
+    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  };
+}
+function quatRotateV3(q, v) {
+  const qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+  const uv = { x: qy * v.z - qz * v.y, y: qz * v.x - qx * v.z, z: qx * v.y - qy * v.x };
+  const uuv = { x: qy * uv.z - qz * uv.y, y: qz * uv.x - qx * uv.z, z: qx * uv.y - qy * uv.x };
+  return {
+    x: v.x + 2 * (qw * uv.x + uuv.x),
+    y: v.y + 2 * (qw * uv.y + uuv.y),
+    z: v.z + 2 * (qw * uv.z + uuv.z),
+  };
+}
+function quatToEuler(q) {
+  // Not needed generally; kept for debugging.
+  return { yaw: 0, pitch: 0, roll: 0 };
+}
+
+// Mat4 (column-major)
+function mat4Identity() { return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+function mat4Multiply(a, b) { // a * b (apply b first)
+  const out = new Array(16);
+  for (let col = 0; col < 4; col++) {
+    for (let row = 0; row < 4; row++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[k * 4 + row] * b[col * 4 + k];
+      out[col * 4 + row] = s;
+    }
+  }
+  return out;
+}
+function mat4FromTRS(pos, quat, scale) {
+  const { x: qx, y: qy, z: qz, w: qw } = quat;
+  const xx = qx * qx, yy = qy * qy, zz = qz * qz;
+  const xy = qx * qy, xz = qx * qz, yz = qy * qz;
+  const wx = qw * qx, wy = qw * qy, wz = qw * qz;
+  const s = scale || { x: 1, y: 1, z: 1 };
+  // Rotation part (columns are local axes in world); each column is scaled.
+  // Standard quaternion rotation matrix (row r, col c):
+  //   R(0,0)=1-2(yy+zz)  R(0,1)=2(xy-wz)  R(0,2)=2(xz+wy)
+  //   R(1,0)=2(xy+wz)    R(1,1)=1-2(xx+zz) R(1,2)=2(yz-wx)
+  //   R(2,0)=2(xz-wy)    R(2,1)=2(yz+wx)  R(2,2)=1-2(xx+yy)
+  const col0b = [ (1 - 2 * (yy + zz)) * s.x, 2 * (xy + wz) * s.x, 2 * (xz - wy) * s.x, 0 ];
+  const col1b = [ 2 * (xy - wz) * s.y, (1 - 2 * (xx + zz)) * s.y, 2 * (yz + wx) * s.y, 0 ];
+  const col2b = [ 2 * (xz + wy) * s.z, 2 * (yz - wx) * s.z, (1 - 2 * (xx + yy)) * s.z, 0 ];
+  return [...col0b, ...col1b, ...col2b, pos.x, pos.y, pos.z, 1];
+}
+function mat4Perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2);
+  const nf = 1 / (near - far);
+  return [ f / aspect, 0, 0, 0,
+           0, f, 0, 0,
+           0, 0, (far + near) * nf, -1,
+           0, 0, 2 * far * near * nf, 0 ];
+}
+function mat4LookAt(eye, target, up) {
+  const z = v3norm(v3sub(eye, target));
+  const x = v3norm(v3cross(up, z));
+  const y = v3cross(z, x);
+  return [ x.x, x.y, x.z, 0,
+           y.x, y.y, y.z, 0,
+           z.x, z.y, z.z, 0,
+          -v3dot(x, eye), -v3dot(y, eye), -v3dot(z, eye), 1 ];
+}
+function vec3Sub(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+function vec4Multiply(mat4, v) { // mat4 * vec4 (column-major), returns {x,y,z,w}
+  return {
+    x: mat4[0] * v.x + mat4[4] * v.y + mat4[8] * v.z + mat4[12] * v.w,
+    y: mat4[1] * v.x + mat4[5] * v.y + mat4[9] * v.z + mat4[13] * v.w,
+    z: mat4[2] * v.x + mat4[6] * v.y + mat4[10] * v.z + mat4[14] * v.w,
+    w: mat4[3] * v.x + mat4[7] * v.y + mat4[11] * v.z + mat4[15] * v.w,
+  };
+}
+// forward = +X convention helpers
+function headingFromVelocity(vel) {
+  const h = Math.hypot(vel.x, vel.z);
+  if (h < 1e-4) return null;
+  const yaw = Math.atan2(-vel.z, vel.x);
+  const pitch = Math.asin(clamp(vel.y / (v3len(vel) || 1), -1, 1));
+  return { yaw, pitch };
+}
+
+function mat4Ortho(left, right, bottom, top, near, far) {
+  return [
+    2 / (right - left), 0, 0, 0,
+    0, 2 / (top - bottom), 0, 0,
+    0, 0, -2 / (far - near), 0,
+    -(right + left) / (right - left), -(top + bottom) / (top - bottom), -(far + near) / (far - near), 1
+  ];
+}
+
+function mat4FromLookAt(eye, target, up) { return mat4LookAt(eye, target, up); }
+
+// ===== 02-geom.js =====
+// Indexed geometry builder + smooth normal computation + primitives.
+// All geometry objects: { pos: Float32Array, nrm: Float32Array, uv: Float32Array, idx: Uint32Array|Uint16Array, posCount }
+
+function buildGeometry({ positions, uvs, indices }) {
+  const posCount = positions.length / 3;
+  const idx = positions.length > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+  const nrm = new Float32Array(posCount * 3);
+  const pos = new Float32Array(positions);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+    const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+    const bx = pos[b * 3], by = pos[b * 3 + 1], bz = pos[b * 3 + 2];
+    const cx = pos[c * 3], cy = pos[c * 3 + 1], cz = pos[c * 3 + 2];
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    let nx = e1y * e2z - e1z * e2y;
+    let ny = e1z * e2x - e1x * e2z;
+    let nz = e1x * e2y - e1y * e2x;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    nrm[a * 3] += nx; nrm[a * 3 + 1] += ny; nrm[a * 3 + 2] += nz;
+    nrm[b * 3] += nx; nrm[b * 3 + 1] += ny; nrm[b * 3 + 2] += nz;
+    nrm[c * 3] += nx; nrm[c * 3 + 1] += ny; nrm[c * 3 + 2] += nz;
+  }
+  for (let i = 0; i < posCount; i++) {
+    const x = nrm[i * 3], y = nrm[i * 3 + 1], z = nrm[i * 3 + 2];
+    const l = Math.hypot(x, y, z) || 1;
+    nrm[i * 3] = x / l; nrm[i * 3 + 1] = y / l; nrm[i * 3 + 2] = z / l;
+  }
+  const uv = uvs ? new Float32Array(uvs) : new Float32Array(posCount * 2);
+  return { pos, nrm, uv, idx, posCount };
+}
+
+// Face builder: grid over (axis1: n1 x size1) x (axis2: n2 x size2) from origin o.
+// flip=true → triangles (a,c,b),(b,c,d) (normal = edge2 x edge1); else (a,b,c),(b,d,c) (normal = edge1 x edge2)
+function addFace(pos, uv, idx, { origin, axis1, axis2, size1, size2, n1, n2, flip }) {
+  const base = pos.length / 3;
+  for (let i = 0; i <= n1; i++) {
+    for (let j = 0; j <= n2; j++) {
+      const t = i / n1, v = j / n2;
+      const x = origin[0] + axis1[0] * t * size1 + axis2[0] * v * size2;
+      const y = origin[1] + axis1[1] * t * size1 + axis2[1] * v * size2;
+      const z = origin[2] + axis1[2] * t * size1 + axis2[2] * v * size2;
+      pos.push(x, y, z); uv.push(t, v);
+    }
+  }
+  const w = n2 + 1;
+  for (let i = 0; i < n1; i++) {
+    for (let j = 0; j < n2; j++) {
+      const a = base + i * w + j;
+      const b = base + (i + 1) * w + j;
+      const c = base + i * w + (j + 1);
+      const d = base + (i + 1) * w + (j + 1);
+      if (flip) idx.push(a, c, b, b, c, d);
+      else idx.push(a, b, c, b, d, c);
+    }
+  }
+}
+
+function box(w, h, d, subX = 1, subY = 1, subZ = 1) {
+  const hw = w / 2, hh = h / 2, hd = d / 2;
+  const pos = [], uv = [], idx = [];
+  addFace(pos, uv, idx, { origin: [hw, -hh, -hd], axis1: [0, 0, 1], axis2: [0, 1, 0], size1: d, size2: h, n1: subZ, n2: subY, flip: true });
+  addFace(pos, uv, idx, { origin: [-hw, -hh, -hd], axis1: [0, 0, 1], axis2: [0, 1, 0], size1: d, size2: h, n1: subZ, n2: subY, flip: false });
+  addFace(pos, uv, idx, { origin: [-hw, hh, -hd], axis1: [1, 0, 0], axis2: [0, 0, 1], size1: w, size2: d, n1: subX, n2: subZ, flip: true });
+  addFace(pos, uv, idx, { origin: [-hw, -hh, -hd], axis1: [1, 0, 0], axis2: [0, 0, 1], size1: w, size2: d, n1: subX, n2: subZ, flip: false });
+  addFace(pos, uv, idx, { origin: [-hw, -hh, hd], axis1: [1, 0, 0], axis2: [0, 1, 0], size1: w, size2: h, n1: subX, n2: subY, flip: false });
+  addFace(pos, uv, idx, { origin: [-hw, -hh, -hd], axis1: [1, 0, 0], axis2: [0, 1, 0], size1: w, size2: h, n1: subX, n2: subY, flip: true });
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+function sphere(radius, wSeg = 24, hSeg = 16) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= hSeg; i++) {
+    const phi = Math.PI * (i / hSeg);
+    const y = Math.cos(phi), r = Math.sin(phi);
+    for (let j = 0; j <= wSeg; j++) {
+      const theta = Math.PI * 2 * (j / wSeg);
+      pos.push(Math.cos(theta) * r * radius, y * radius, Math.sin(theta) * r * radius);
+      uv.push(j / wSeg, i / hSeg);
+    }
+  }
+  const w = wSeg + 1;
+  for (let i = 0; i < hSeg; i++) {
+    for (let j = 0; j < wSeg; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+function cylinder(rt, rb, h, segs = 16, capTop = true, capBottom = true) {
+  const pos = [], uv = [], idx = [];
+  const half = h / 2;
+  for (let i = 0; i <= segs; i++) {
+    const theta = Math.PI * 2 * (i / segs);
+    const c = Math.cos(theta), s = Math.sin(theta);
+    pos.push(c * rt, half, s * rt); uv.push(i / segs, 1);
+    pos.push(c * rb, -half, s * rb); uv.push(i / segs, 0);
+  }
+  for (let i = 0; i < segs; i++) {
+    const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
+    idx.push(a, b, c, b, d, c);
+  }
+  if (capTop) {
+    const base = pos.length / 3;
+    pos.push(0, half, 0); uv.push(0.5, 0.5);
+    for (let i = 0; i <= segs; i++) {
+      const theta = Math.PI * 2 * (i / segs);
+      pos.push(Math.cos(theta) * rt, half, Math.sin(theta) * rt);
+      uv.push(0.5 + Math.cos(theta) / 2, 0.5 + Math.sin(theta) / 2);
+    }
+    for (let i = 0; i < segs; i++) idx.push(base, base + 1 + i + 1, base + 1 + i);
+  }
+  if (capBottom) {
+    const base = pos.length / 3;
+    pos.push(0, -half, 0); uv.push(0.5, 0.5);
+    for (let i = 0; i <= segs; i++) {
+      const theta = Math.PI * 2 * (i / segs);
+      pos.push(Math.cos(theta) * rb, -half, Math.sin(theta) * rb);
+      uv.push(0.5 + Math.cos(theta) / 2, 0.5 + Math.sin(theta) / 2);
+    }
+    for (let i = 0; i < segs; i++) idx.push(base, base + 1 + i, base + 1 + i + 1);
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+function plane(w, h, sw = 8, sh = 8) {
+  const pos = [], uv = [], idx = [];
+  const hw = w / 2, hh = h / 2;
+  for (let i = 0; i <= sw; i++) {
+    for (let j = 0; j <= sh; j++) {
+      const t = i / sw, v = j / sh;
+      pos.push((t - 0.5) * w, (v - 0.5) * h, 0);
+      uv.push(t, v);
+    }
+  }
+  const wCols = sw + 1;
+  for (let i = 0; i < sw; i++) {
+    for (let j = 0; j < sh; j++) {
+      const a = i * wCols + j, b = (i + 1) * wCols + j, c = i * wCols + (j + 1), d = (i + 1) * wCols + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+function mergedGeometry(geos) {
+  // variant: same as mergeColorGeometry but colors are optional (only merged when every part has colors)
+  const allColors = geos.every((g) => g.colors);
+  let posCount = 0, idxCount = 0;
+  for (const g of geos) { posCount += g.posCount; idxCount += g.idx.length; }
+  const pos = new Float32Array(posCount * 3);
+  const nrm = new Float32Array(posCount * 3);
+  const uv = new Float32Array(posCount * 2);
+  let idx = new Uint32Array(idxCount);
+  let colors = null;
+  if (allColors) colors = new Float32Array(posCount * 3);
+  let pOff = 0, iOff = 0;
+  for (const g of geos) {
+    pos.set(g.pos, pOff * 3);
+    nrm.set(g.nrm, pOff * 3);
+    uv.set(g.uv, pOff * 2);
+    if (colors) colors.set(g.colors, pOff * 3);
+    for (let i = 0; i < g.idx.length; i++) idx[iOff + i] = g.idx[i] + pOff;
+    pOff += g.posCount; iOff += g.idx.length;
+  }
+  return { pos, nrm, uv, colors, idx, posCount };
+}
+
+
+function rotateX(g, angle) {
+  const s = Math.sin(angle), c = Math.cos(angle);
+  const pos = new Float32Array(g.pos.length);
+  const nrm = new Float32Array(g.nrm.length);
+  for (let i = 0; i < g.pos.length; i += 3) {
+    const y = g.pos[i + 1], z = g.pos[i + 2];
+    pos[i] = g.pos[i];
+    pos[i + 1] = y * c - z * s;
+    pos[i + 2] = y * s + z * c;
+    const ny = g.nrm[i + 1], nz = g.nrm[i + 2];
+    nrm[i] = g.nrm[i];
+    nrm[i + 1] = ny * c - nz * s;
+    nrm[i + 2] = ny * s + nz * c;
+  }
+  return { ...g, pos, nrm };
+}
+
+function rotateY(g, angle) {
+  const s = Math.sin(angle), c = Math.cos(angle);
+  const pos = new Float32Array(g.pos.length);
+  const nrm = new Float32Array(g.nrm.length);
+  for (let i = 0; i < g.pos.length; i += 3) {
+    const x = g.pos[i], z = g.pos[i + 2];
+    pos[i] = x * c + z * s;
+    pos[i + 1] = g.pos[i + 1];
+    pos[i + 2] = -x * s + z * c;
+    const nx = g.nrm[i], nz = g.nrm[i + 2];
+    nrm[i] = nx * c + nz * s;
+    nrm[i + 1] = g.nrm[i + 1];
+    nrm[i + 2] = -nx * s + nz * c;
+  }
+  return { ...g, pos, nrm };
+}
+
+function translate(g, tx, ty, tz) {
+  const pos = new Float32Array(g.pos.length);
+  for (let i = 0; i < g.pos.length; i += 3) {
+    pos[i] = g.pos[i] + tx;
+    pos[i + 1] = g.pos[i + 1] + ty;
+    pos[i + 2] = g.pos[i + 2] + tz;
+  }
+  return { ...g, pos };
+}
+
+function scale(g, s) {
+  const pos = new Float32Array(g.pos.length);
+  const nrm = new Float32Array(g.nrm.length);
+  for (let i = 0; i < g.pos.length; i += 3) {
+    pos[i] = g.pos[i] * s; pos[i + 1] = g.pos[i + 1] * s; pos[i + 2] = g.pos[i + 2] * s;
+    nrm[i] = g.nrm[i]; nrm[i + 1] = g.nrm[i + 1]; nrm[i + 2] = g.nrm[i + 2];
+  }
+  return { ...g, pos, nrm };
+}
+
+function bakeGeometry(g, { pos = {x:0,y:0,z:0}, quat = null, scale = 1 } = {}) {
+  // transform positions+normals; quat as {x,y,z,w}
+  const s = (typeof scale === 'number') ? { x: scale, y: scale, z: scale } : scale;
+  const nrm = new Float32Array(g.nrm);
+  for (let i = 0; i < g.nrm.length; i += 3) {
+    let nx = g.nrm[i] / s.x, ny = g.nrm[i+1] / s.y, nz = g.nrm[i+2] / s.z;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nrm[i] = nx / l; nrm[i+1] = ny / l; nrm[i+2] = nz / l;
+  }
+  if (quat) {
+    const qx = quat.x, qy = quat.y, qz = quat.z, qw = quat.w;
+    for (let i = 0; i < nrm.length; i += 3) {
+      const v = { x: nrm[i], y: nrm[i+1], z: nrm[i+2] };
+      const uv = { x: qy * v.z - qz * v.y, y: qz * v.x - qx * v.z, z: qx * v.y - qy * v.x };
+      const uuv = { x: qy * uv.z - qz * uv.y, y: qz * uv.x - qx * uv.z, z: qx * uv.y - qy * uv.x };
+      nrm[i]   = v.x + 2 * (qw * uv.x + uuv.x);
+      nrm[i+1] = v.y + 2 * (qw * uv.y + uuv.y);
+      nrm[i+2] = v.z + 2 * (qw * uv.z + uuv.z);
+    }
+    // normalize after rotation
+    for (let i = 0; i < nrm.length; i += 3) {
+      const l = Math.hypot(nrm[i], nrm[i+1], nrm[i+2]) || 1;
+      nrm[i] /= l; nrm[i+1] /= l; nrm[i+2] /= l;
+    }
+  }
+  const pos2 = new Float32Array(g.pos.length);
+  for (let i = 0; i < g.pos.length; i += 3) {
+    let x = g.pos[i] * s.x, y = g.pos[i+1] * s.y, z = g.pos[i+2] * s.z;
+    if (quat) {
+      const qx = quat.x, qy = quat.y, qz = quat.z, qw = quat.w;
+      const uv = { x: qy * z - qz * y, y: qz * x - qx * z, z: qx * y - qy * x };
+      const uuv = { x: qy * uv.z - qz * uv.y, y: qz * uv.x - qx * uv.z, z: qx * uv.y - qy * uv.x };
+      const rx = x + 2 * (qw * uv.x + uuv.x);
+      const ry = y + 2 * (qw * uv.y + uuv.y);
+      const rz = z + 2 * (qw * uv.z + uuv.z);
+      x = rx; y = ry; z = rz;
+    }
+    pos2[i] = x + pos.x; pos2[i+1] = y + pos.y; pos2[i+2] = z + pos.z;
+  }
+  return { ...g, pos: pos2, nrm };
+}
+
+function mergeColorGeometry(geoms) {
+  // Merge geometries that carry per-pebble/per-part vertex colors (attribute 3).
+  // Each geometry may carry `colors`: Float32Array (3 per vertex, already in sRGB) or
+  // `colorize(i)`. We require each geometry to have a colors array.
+  let posCount = 0, idxCount = 0;
+  for (const g of geoms) { posCount += g.posCount; idxCount += g.idx.length; }
+  const pos = new Float32Array(posCount * 3);
+  const nrm = new Float32Array(posCount * 3);
+  const uv = new Float32Array(posCount * 2);
+  const colors = new Float32Array(posCount * 3);
+  const idx = new Uint32Array(idxCount);
+  let pOff = 0, iOff = 0;
+  for (const g of geoms) {
+    pos.set(g.pos, pOff * 3);
+    nrm.set(g.nrm, pOff * 3);
+    uv.set(g.uv, pOff * 2);
+    if (g.colors) colors.set(g.colors, pOff * 3);
+    for (let i = 0; i < g.idx.length; i++) idx[iOff + i] = g.idx[i] + pOff;
+    pOff += g.posCount; iOff += g.idx.length;
+  }
+  return { pos, nrm, uv, colors, idx, posCount };
+}
+
+function torus(radius, tube, tubularSegs = 24, radialSegs = 10, thetaStart = 0, thetaEnd = Math.PI * 2) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= tubularSegs; i++) {
+    const theta = thetaStart + (thetaEnd - thetaStart) * (i / tubularSegs);
+    for (let j = 0; j <= radialSegs; j++) {
+      const phi = Math.PI * 2 * (j / radialSegs);
+      const cx = (radius + tube * Math.cos(phi)) * Math.cos(theta);
+      const cy = (radius + tube * Math.cos(phi)) * Math.sin(theta);
+      const cz = tube * Math.sin(phi);
+      pos.push(cx, cy, cz);
+      uv.push(i / tubularSegs, j / radialSegs);
+    }
+  }
+  const w = radialSegs + 1;
+  for (let i = 0; i < tubularSegs; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+function setVertexColors(g, color) {
+  // color: [r,g,b], all verts
+  const n = g.posCount;
+  const colors = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { colors[i*3] = color[0]; colors[i*3+1] = color[1]; colors[i*3+2] = color[2]; }
+  g.colors = colors;
+  return g;
+}
+
+
+function tube(path, radius, radialSegs = 8, tubularSegs = 40) {
+  // path: array of {x,y,z} — centerline; build a circular-section tube along it
+  const n = tubularSegs + 1;
+  const pos = [], uv = [], idx = [];
+  // compute tangents (central difference)
+  const tangents = [];
+  const count = path.length;
+  for (let i = 0; i < count; i++) {
+    const p0 = path[Math.max(0, i - 1)], p1 = path[Math.min(count - 1, i + 1)];
+    const tx = p1.x - p0.x, ty = p1.y - p0.y, tz = p1.z - p0.z;
+    const l = Math.hypot(tx, ty, tz) || 1;
+    tangents.push({ x: tx / l, y: ty / l, z: tz / l });
+  }
+  // choose stable binormal: cross of up-ish with tangent
+  for (let i = 0; i < count; i++) {
+    const t = tangents[i];
+    let up = Math.abs(t.y) < 0.95 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+    let side = { x: t.y * up.z - t.z * up.y, y: t.z * up.x - t.x * up.z, z: t.x * up.y - t.y * up.x };
+    let sideLen = Math.hypot(side.x, side.y, side.z) || 1;
+    side.x /= sideLen; side.y /= sideLen; side.z /= sideLen;
+    let upv = { x: t.y * side.z - t.z * side.y, y: t.z * side.x - t.x * side.z, z: t.x * side.y - t.y * side.x };
+    for (let j = 0; j <= radialSegs; j++) {
+      const a = (Math.PI * 2 * j) / radialSegs;
+      const cx = Math.cos(a), sx = Math.sin(a);
+      pos.push(
+        path[i].x + side.x * cx * radius + upv.x * sx * radius,
+        path[i].y + side.y * cx * radius + upv.y * sx * radius,
+        path[i].z + side.z * cx * radius + upv.z * sx * radius
+      );
+      uv.push(i / tubularSegs, j / radialSegs);
+    }
+  }
+  const w = radialSegs + 1;
+  for (let i = 0; i < count - 1; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+// Catmull-Rom-ish path interpolation
+function catmullRom(points, samplesPerSegment = 8) {
+  // points: array of {x,y,z}. Duplicate first/last for termination.
+  const pts = [points[0], ...points, points[points.length - 1]];
+  const out = [];
+  for (let i = 0; i < pts.length - 3; i++) {
+    const p0 = pts[i], p1 = pts[i + 1], p2 = pts[i + 2], p3 = pts[i + 3];
+    for (let j = 0; j < samplesPerSegment; j++) {
+      const t = j / samplesPerSegment;
+      const t2 = t * t, t3 = t2 * t;
+      out.push({
+        x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+        z: 0.5 * (2 * p1.z + (-p0.z + p2.z) * t + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2 + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3),
+      });
+    }
+  }
+  out.push({ x: points[points.length - 1].x, y: points[points.length - 1].y, z: points[points.length - 1].z });
+  return out;
+}
+
+// ===== 04-glsl.js =====
+// Shared GLSL chunks — included into vertex/fragment shaders via concatenation.
+
+const VS_HEAD = `in vec3 aPos;\nin vec3 aNormal;\nin vec2 aUV;\n`;
+
+const VS_COMMON = `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  gl_Position = uViewProj * wp;
+}
+`;
+
+const FS_HEAD = `in vec3 vWorldPos;\nin vec3 vNormalW;\nin vec2 vUV;\n`;
+
+// Global lighting constants shared by lit surfaces (variable-precision capable)
+const GLSL_LIGHTING_FRAG = `
+const float TONE_EXPOSURE = 1.15;
+vec3 aces(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+uniform vec3 uCameraPos;
+uniform vec3 uSunDir;       // direction FROM surface TO light (normalized, world)
+uniform vec3 uSunColor;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform float uFillStrength;
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+uniform float uRimStrength;
+uniform vec3 uRimColor;
+
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  // TEMP TEST: shadow disabled
+  return 1.0;
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.004;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int idx = -1; idx <= 1; idx++) {
+    for (int jdx = -1; jdx <= 1; jdx++) {
+      vec2 off = vec2(float(idx), float(jdx)) * texel * 1.8;
+      sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+    }
+  }
+  return sum / 9.0;
+}
+
+// Packed lit-surface evaluator for opaque materials
+vec3 litSurface(vec3 N, vec3 color, float roughness, vec3 specularColor,
+                float specularStrength, float rimStrength, vec3 rimColor) {
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 Nn = normalize(N);
+  float hemi = Nn.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength;
+  float ndl = max(dot(Nn, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * uSunColor * ndl * mix(0.32, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(Nn, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 H = normalize(uSunDir + V);
+  float specPow = mix(220.0, 9.0, roughness);
+  float spec = pow(max(dot(Nn, H), 0.0), specPow) * specularStrength;
+  vec3 specCol = specularColor * spec * sh;
+  float rim = pow(1.0 - max(dot(Nn, V), 0.0), 3.0) * rimStrength;
+  vec3 rimCol = rimColor * rim;
+  return ambient + key + fill + specCol + rimCol;
+}
+`;
+
+const GLSL_CAUSTICS_FRAG = `
+uniform float uTime;
+float causticAt(vec2 p, float t) {
+  float s = 0.0;
+  s += sin(p.x * 1.9 + t * 1.4 + sin(p.y * 1.3 - t * 0.8)) * 0.5;
+  s += sin(p.y * 2.6 - t * 1.2 + sin(p.x * 1.7 + t * 0.6)) * 0.35;
+  s += sin((p.x + p.y) * 1.15 + t * 0.9) * 0.3;
+  s += sin(length(p * 1.4) * 2.1 - t * 1.55) * 0.42;
+  s = s * 0.5 + 0.5;
+  s = pow(max(s, 0.0), 4.2) * 2.6;
+  return s;
+}
+vec3 causticColor(vec3 worldPos, float strength, float scale) {
+  float c = causticAt(worldPos.xz * scale, uTime);
+  float verticalFade = 1.0 - smoothstep(0.05, 4.6, worldPos.y);
+  c *= 0.18 + 0.82 * verticalFade;
+  return vec3(c * 0.95, c * 1.05, c * 1.15) * strength;
+}
+`;
+
+
+// ===== 03-engine.js =====
+// Minimal self-contained WebGL2 renderer (three-like conventions).
+// forward = +X, up = +Y, side = +Z, column-major mat4.
+
+
+class Engine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+    if (!gl) throw new Error('WebGL2 is not available');
+    this.gl = gl;
+
+    this.programCache = new Map();
+    this.meshes = [];
+    this.time = 0;
+    this.dt = 0;
+    this._samplerLogged = new Set();
+    this._samplerTypes = [];
+
+    // --- refraction RT (scene minus water/glass) ---
+    this.rfTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.rfTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.rfDepth = gl.createRenderbuffer();
+    this.rfFbo = gl.createFramebuffer();
+
+    // --- shadow map ---
+    this.shadowTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1024, 1024);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    this.shadowFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      throw new Error('shadow FBO incomplete: ' + gl.checkFramebufferStatus(gl.FRAMEBUFFER));
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    const gl = this.gl;
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    this.dpr = dpr;
+    this.width = Math.round(w * dpr);
+    this.height = Math.round(h * dpr);
+    this.canvas.width = this.width;
+    this.canvas.height = this.height;
+    gl.viewport(0, 0, this.width, this.height);
+    const rfw = Math.max(4, Math.floor(this.width * 0.55));
+    const rfh = Math.max(4, Math.floor(this.height * 0.55));
+    gl.bindTexture(gl.TEXTURE_2D, this.rfTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, rfw, rfh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.rfDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, rfw, rfh);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rfFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.rfTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.rfDepth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.rfSize = { w: rfw, h: rfh };
+    this.aspect = w / Math.max(1, h);
+  }
+
+  // --- shaders ---
+  _compile(type, src) {
+    const gl = this.gl;
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, '#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\nprecision highp sampler2D;\n' + src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error('shader compile failed (type ' + type + '): ' + gl.getShaderInfoLog(sh) + '\n---\n' + src);
+    }
+    return sh;
+  }
+
+  makeProgram(key, vertexSrc, fragmentSrc) {
+    if (this.programCache.has(key)) return this.programCache.get(key);
+    const gl = this.gl;
+    const vert = this._compile(gl.VERTEX_SHADER, vertexSrc);
+    const frag = this._compile(gl.FRAGMENT_SHADER, fragmentSrc);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vert);
+    gl.attachShader(prog, frag);
+    gl.bindAttribLocation(prog, 0, 'aPos');
+    gl.bindAttribLocation(prog, 1, 'aNormal');
+    gl.bindAttribLocation(prog, 2, 'aUV');
+    gl.bindAttribLocation(prog, 3, 'aColor');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error('link failed: ' + gl.getProgramInfoLog(prog));
+    }
+    gl.deleteShader(vert); gl.deleteShader(frag);
+    const uniforms = {};
+    const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const info = gl.getActiveUniform(prog, i);
+      uniforms[info.name.replace(/\[\d+(\]|$)/, '')] = { loc: gl.getUniformLocation(prog, info.name), type: info.type, arrayLength: info.arrayLength };
+      if ((info.type === gl.SAMPLER_2D || info.type === gl.SAMPLER_CUBE || info.type === 0x8B5D || info.type === 0x8B61 || info.type === 0x8B5E) && !this._samplerLogged.has(prog)) {
+        this._samplerLogged.add(prog);
+        (this._samplerTypes = this._samplerTypes || []).push(info.name + ':' + info.type);
+      }
+    }
+    const obj = { program: prog, uniforms };
+    this.programCache.set(key, obj);
+    return obj;
+  }
+
+  _shadowProgram() {
+    if (this._sp) return this._sp;
+    const vs = `in vec3 aPos;\nuniform mat4 uModel;\nuniform mat4 uLightViewProj;\nvoid main() { gl_Position = uLightViewProj * uModel * vec4(aPos, 1.0); }`;
+    const fs = `layout(location = 0) out vec4 fragColor;\nvoid main() { fragColor = vec4(0.5); }`;
+    this._sp = this.makeProgram('__shadow__', vs, fs);
+    return this._sp;
+  }
+
+  // --- meshes ---
+  addMesh(program, geometry, opts = {}) {
+    const gl = this.gl;
+    const buffers = {};
+    buffers.vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, geometry.pos, gl.STATIC_DRAW);
+    buffers.nbuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.nbuf);
+    gl.bufferData(gl.ARRAY_BUFFER, geometry.nrm, gl.STATIC_DRAW);
+    buffers.uvbuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uvbuf);
+    gl.bufferData(gl.ARRAY_BUFFER, geometry.uv, gl.STATIC_DRAW);
+    buffers.ibo = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.idx, gl.STATIC_DRAW);
+    if (geometry.colors) {
+      buffers.color = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.color);
+      gl.bufferData(gl.ARRAY_BUFFER, geometry.colors, gl.STATIC_DRAW);
+    }
+    const mesh = {
+      geometry, buffers, program,
+      uniforms: {},
+      twoSided: !!opts.twoSided,
+      transparent: !!opts.transparent,
+      depthWrite: opts.depthWrite !== false,
+      blending: opts.blending !== false,
+      skipShadow: !!opts.skipShadow,
+      skipRefraction: !!opts.skipRefraction,
+      skipMain: !!opts.skipMain,
+      backdrop: !!opts.backdrop,
+      noDepthTest: !!opts.noDepthTest,
+      shadowCast: opts.shadow !== false,
+      center: opts.center || { x: 0, y: 0, z: 0 },
+      worldCenterFn: opts.worldCenterFn || null,
+      _center: { x: 0, y: 0, z: 0 },
+      _label: opts.label || null,
+    };
+    this.meshes.push(mesh);
+    return mesh;
+  }
+
+  _centerOf(mesh, frame) {
+    if (mesh.worldCenterFn) return mesh.worldCenterFn(frame);
+    if (!mesh._bbox) {
+      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+      const p = mesh.geometry.pos;
+      for (let i = 0; i < p.length; i += 3) {
+        if (p[i] < minX) minX = p[i]; if (p[i] > maxX) maxX = p[i];
+        if (p[i + 1] < minY) minY = p[i + 1]; if (p[i + 1] > maxY) maxY = p[i + 1];
+        if (p[i + 2] < minZ) minZ = p[i + 2]; if (p[i + 2] > maxZ) maxZ = p[i + 2];
+      }
+      mesh._bbox = { x: (minX + maxX) / 2, y: (minY + maxY) / 2, z: (minZ + maxZ) / 2 };
+    }
+    return mesh._bbox;
+  }
+
+  // ---- main render ----
+  render(frame) {
+    // this._shadowPass(frame);
+    this._refractionPass(frame);
+    this._mainPass(frame);
+  }
+
+  _shadowPass(frame) {
+    const gl = this.gl;
+    const sp = this._shadowProgram();
+    gl.viewport(0, 0, 1024, 1024);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
+    if (this._diag) {
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status !== gl.FRAMEBUFFER_COMPLETE) this._diag.errors.push('shadowFBO status: ' + status);
+    }
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.cullFace(gl.FRONT);
+    gl.enable(gl.CULL_FACE);
+    for (const mesh of this.meshes) {
+      if (mesh.skipShadow || mesh.shadowCast === false) continue;
+      if (typeof mesh.uniforms.uModel !== 'function') continue;
+      gl.useProgram(sp.program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.vbo);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.buffers.ibo);
+      const mU = mesh.uniforms.uModel(frame);
+      if (sp.uniforms.uModel !== undefined) gl.uniformMatrix4fv(sp.uniforms.uModel.loc, false, mU instanceof Float32Array ? mU : new Float32Array(mU));
+      if (sp.uniforms.uLightViewProj !== undefined) gl.uniformMatrix4fv(sp.uniforms.uLightViewProj.loc, false, frame.lightViewProj instanceof Float32Array ? frame.lightViewProj : new Float32Array(frame.lightViewProj));
+      gl.drawElements(gl.TRIANGLES, mesh.geometry.idx.length, mesh.geometry.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+      if (this._diag) {
+        const err = gl.getError();
+        if (err !== gl.NO_ERROR) this._diag.errors.push('shadow ' + (mesh._label || 'unnamed') + ': ' + err);
+      }
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.width, this.height);
+  }
+
+  _refractionPass(frame) {
+    const gl = this.gl;
+    const { w, h } = this.rfSize;
+    gl.viewport(0, 0, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rfFbo);
+    gl.clearColor(0.03, 0.05, 0.09, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.cullFace(gl.BACK);
+    gl.enable(gl.CULL_FACE);
+    this._bindMainTextures(gl, frame);
+    for (const mesh of this.meshes) {
+      if (mesh.backdrop && !mesh.skipRefraction) this._drawMeshPass(mesh, frame);
+    }
+    for (const mesh of this.meshes) {
+      if (mesh.skipRefraction || mesh.backdrop || mesh.skipMain) continue;
+      this._drawMeshPass(mesh, frame);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.width, this.height);
+  }
+
+  _mainPass(frame) {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.width, this.height);
+    gl.clearColor(0.02, 0.035, 0.06, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.cullFace(gl.BACK);
+    gl.enable(gl.CULL_FACE);
+    this._bindMainTextures(gl, frame);
+    for (const mesh of this.meshes) {
+      if (mesh.backdrop && !mesh.skipMain) this._drawMeshPass(mesh, frame);
+    }
+
+    const opaque = this.meshes.filter((m) => !m.transparent && !m.skipMain && !m.backdrop);
+    opaque.sort((a, b) => this._dist(frame.cameraPos, this._centerOf(a, frame)) - this._dist(frame.cameraPos, this._centerOf(b, frame)));
+    for (const mesh of opaque) this._drawMeshPass(mesh, frame);
+
+    const transp = this.meshes.filter((m) => m.transparent && !m.skipMain && !m.backdrop);
+    transp.sort((a, b) => this._dist(frame.cameraPos, this._centerOf(b, frame)) - this._dist(frame.cameraPos, this._centerOf(a, frame)));
+    for (const mesh of transp) this._drawMeshPass(mesh, frame);
+  }
+
+  _dist(cam, center) {
+    const dx = center.x - cam.x, dy = center.y - cam.y, dz = center.z - cam.z;
+    return dx * dx + dy * dy + dz * dz;
+  }
+
+  _bindMainTextures(gl, frame) {
+    // shadow map (unit 0), refraction RT (unit 1)
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.rfTex);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  _drawMeshPass(mesh, frame) {
+    const gl = this.gl;
+    if (this._diag) {
+      this._diag.drawn.push(mesh._label || 'unnamed');
+      if (this._diag.errors.length < 10) {
+        const err = gl.getError();
+        if (err !== gl.NO_ERROR) this._diag.errors.push('pre-draw ' + mesh._label + ': ' + err);
+      }
+    }
+    const program = mesh.program;
+    gl.useProgram(program.program);
+    const needsNoDepth = mesh.noDepthTest || mesh.backdrop;
+    if (needsNoDepth) gl.disable(gl.DEPTH_TEST);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.vbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.nbuf);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.uvbuf);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.buffers.ibo);
+    if (mesh.buffers.color) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.color);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
+    } else {
+      gl.disableVertexAttribArray(3);
+    }
+
+    if (mesh.twoSided) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+    gl.frontFace(gl.CCW);
+    if (mesh.transparent) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(mesh.depthWrite);
+    } else {
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+    }
+
+    const uni = program.uniforms;
+    const shared = frame.shared;
+    for (const name in uni) {
+      let value;
+      if (mesh.uniforms[name] !== undefined) {
+        const raw = mesh.uniforms[name];
+        value = typeof raw === 'function' ? raw(frame) : raw;
+      }
+      if (value === undefined) {
+        if (shared && shared[name] !== undefined && shared[name] !== true) {
+          value = shared[name];
+        }
+      }
+      if (value === undefined) continue;
+      this._uploadUniform(gl, uni[name], value);
+    }
+
+    const idx = mesh.geometry.idx;
+    gl.drawElements(gl.TRIANGLES, idx.length, idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+    if (this._diag && this._diag.errors.length < 10) {
+      const err = gl.getError();
+      if (err !== gl.NO_ERROR) this._diag.errors.push('post-draw ' + (mesh._label || 'unnamed') + ': ' + err);
+    }
+    if (needsNoDepth) gl.enable(gl.DEPTH_TEST);
+  }
+
+  _uploadUniform(gl, u, value) {
+    const { type, arrayLength } = u;
+    if (!u.loc) return;
+    try {
+      const toF32 = (v) => (v instanceof Float32Array ? v : new Float32Array(v));
+      const toI32 = (v) => (v instanceof Int32Array ? v : new Int32Array(v));
+      if (type === gl.FLOAT) {
+        if (arrayLength > 1) gl.uniform1fv(u.loc, toF32(value)); else gl.uniform1f(u.loc, value);
+      } else if (type === gl.INT) {
+        if (arrayLength > 1) gl.uniform1iv(u.loc, toI32(value)); else gl.uniform1i(u.loc, value);
+      } else if (type === gl.BOOL) {
+        gl.uniform1i(u.loc, value ? 1 : 0);
+      } else if (type === gl.FLOAT_VEC2) {
+        if (arrayLength > 1) gl.uniform2fv(u.loc, toF32(value)); else gl.uniform2f(u.loc, value[0], value[1]);
+      } else if (type === gl.FLOAT_VEC3) {
+        if (arrayLength > 1) gl.uniform3fv(u.loc, toF32(value)); else gl.uniform3f(u.loc, value[0], value[1], value[2]);
+      } else if (type === gl.FLOAT_VEC4) {
+        if (arrayLength > 1) gl.uniform4fv(u.loc, toF32(value)); else gl.uniform4f(u.loc, value[0], value[1], value[2], value[3]);
+      } else if (type === gl.FLOAT_MAT2) {
+        gl.uniformMatrix2fv(u.loc, false, toF32(value));
+      } else if (type === gl.FLOAT_MAT3) {
+        gl.uniformMatrix3fv(u.loc, false, toF32(value));
+      } else if (type === gl.FLOAT_MAT4) {
+        gl.uniformMatrix4fv(u.loc, false, toF32(value));
+      } else if (type === gl.SAMPLER_2D) {
+        gl.uniform1i(u.loc, value);
+      } else if (type === gl.SAMPLER_CUBE) {
+        gl.uniform1i(u.loc, value);
+      }
+    } catch (e) { /* optional */ }
+  }
+}
+
+function defaultCamera() { return { theta: 0.62, phi: 1.12, distance: 13.8, target: { x: 0, y: 2.25, z: 0 } }; }
+
+
+// ===== 05-camera.js =====
+// Orbit camera with inertial rotation, wheel zoom, pan (right-drag), touch pinch/pan.
+
+class OrbitCamera {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this._reset();
+    this.target = { x: this._tx, y: this._ty, z: this._tz };
+    this.targetTarget = { x: this._tx, y: this._ty, z: this._tz };
+    this.panLim = { xMin: -2.8, xMax: 2.8, yMin: 0.9, yMax: 4.1, zMin: -1.5, zMax: 1.5 };
+    this.minDist = 6.2;
+    this.maxDist = 21;
+    this.minPhi = 0.36;
+    this.maxPhi = 1.40;
+
+    this._pointers = new Map();
+    this._dragMode = null;      // 'rotate' | 'pan'
+    this._prevPinchDist = null;
+    this._prevMid = null;
+    this._velTheta = 0; this._velPhi = 0;
+
+    canvas.addEventListener('pointerdown', (e) => this._onDown(e));
+    canvas.addEventListener('pointermove', (e) => this._onMove(e));
+    window.addEventListener('pointerup', (e) => this._onUp(e));
+    window.addEventListener('pointercancel', (e) => this._onUp(e));
+    canvas.addEventListener('wheel', (e) => this._onWheel(e), { passive: false });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  _reset() {
+    this.theta = 0.62; this.phi = 1.12; this.distance = 13.8;
+    this._tx = 0; this._ty = 2.25; this._tz = 0;
+  }
+
+  reset() {
+    this._reset();
+    this.target = { x: this._tx, y: this._ty, z: this._tz };
+    this.targetTarget = { x: this._tx, y: this._ty, z: this._tz };
+    this._velTheta = 0; this._velPhi = 0;
+  }
+
+  _onDown(e) {
+    e.preventDefault();
+    this.canvas.setPointerCapture(e.pointerId);
+    this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this._velTheta = 0; this._velPhi = 0;
+    if (this._pointers.size === 2) {
+      const p = [...this._pointers.values()];
+      this._prevPinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      this._prevMid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+    }
+    // mode: left button = rotate, right button = pan
+    this._dragMode = (e.button === 2) ? 'pan' : 'rotate';
+    if (e.button === 2) this._dragMode = 'pan';
+  }
+
+  _onMove(e) {
+    if (!this._pointers.has(e.pointerId)) return;
+    const prev = this._pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (this._pointers.size === 1) {
+      if (this._dragMode === 'pan') {
+        this._pan(dx, dy);
+      } else {
+        const s = 0.0056;
+        this.theta -= dx * s;
+        this.phi = clamp(this.phi - dy * s, this.minPhi, this.maxPhi);
+        this._velTheta = -dx * s * 0.22;
+        this._velPhi = -dy * s * 0.22;
+      }
+    } else if (this._pointers.size === 2) {
+      const p = [...this._pointers.values()];
+      const dist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (this._prevPinchDist && dist > 0) {
+        this.distance = clamp(this.distance * this._prevPinchDist / dist, this.minDist, this.maxDist);
+      }
+      this._prevPinchDist = dist;
+      const mid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+      if (this._prevMid) {
+        const mx = (mid.x - this._prevMid.x), my = (mid.y - this._prevMid.y);
+        this._pan(mx, my);
+      }
+      this._prevMid = mid;
+    }
+  }
+
+  _onUp(e) {
+    this._pointers.delete(e.pointerId);
+    if (this._pointers.size < 2) { this._prevPinchDist = null; this._prevMid = null; }
+    if (this._pointers.size === 0) { this._dragMode = null; }
+  }
+
+  _onWheel(e) {
+    e.preventDefault();
+    const factor = Math.exp(e.deltaY * 0.00115);
+    this.distance = clamp(this.distance * factor, this.minDist, this.maxDist);
+  }
+
+  _pan(dx, dy) {
+    const eye = this._eyePos();
+    const f = { x: this.target.x - eye.x, y: 0, z: this.target.z - eye.z };
+    const fl = Math.hypot(f.x, f.z) || 1;
+    f.x /= fl; f.z /= fl;
+    const right = { x: -f.z, y: 0, z: f.x }; // cross(f_horizontal, up) = (f.y*? ...) — verify: cross((fx,0,fz),(0,1,0)) = (0*0 - fz*1, fz*0 - fx*0, fx*1 - 0*0) = (-fz, 0, fx) ✓
+    const s = this.distance * 0.0011;
+    // screen up = mostly world Y (keep horizontal pan along camera forward)
+    this.targetTarget.x = clamp(this.targetTarget.x + (-dx * right.x) * s, this.panLim.xMin, this.panLim.xMax);
+    this.targetTarget.z = clamp(this.targetTarget.z + (-dx * right.z) * s, this.panLim.zMin, this.panLim.zMax);
+    this.targetTarget.y = clamp(this.targetTarget.y + (dy * 0.55) * s, this.panLim.yMin, this.panLim.yMax);
+  }
+
+  _eyePos() {
+    return {
+      x: this.target.x + Math.sin(this.phi) * Math.cos(this.theta) * this.distance,
+      y: this.target.y + Math.cos(this.phi) * this.distance,
+      z: this.target.z + Math.sin(this.phi) * Math.sin(this.theta) * this.distance,
+    };
+  }
+
+  update(dt) {
+    if (this._pointers.size === 0) {
+      this.theta += this._velTheta * dt * 60;
+      this.phi = clamp(this.phi + this._velPhi * dt * 60, this.minPhi, this.maxPhi);
+      this._velTheta *= Math.exp(-5 * dt);
+      this._velPhi *= Math.exp(-5 * dt);
+      if (Math.abs(this._velTheta) < 0.0001) this._velTheta = 0;
+      if (Math.abs(this._velPhi) < 0.0001) this._velPhi = 0;
+    }
+    const l = 1 - Math.exp(-7 * dt);
+    this.target.x = lerp(this.target.x, this.targetTarget.x, l);
+    this.target.y = lerp(this.target.y, this.targetTarget.y, l);
+    this.target.z = lerp(this.target.z, this.targetTarget.z, l);
+  }
+
+  eye() { return this._eyePos(); }
+
+  getState() {
+    return { theta: this.theta, phi: this.phi, distance: this.distance, target: this.target, eye: this._eyePos() };
+  }
+}
+
+// ===== 06-shell.js =====
+// Background dome, ground, pedestal, glass, water surface, meniscus, lights info.
+
+
+
+// ----------------------------------------------------------- background dome
+function makeBackgroundDome(engine) {
+  const vs2 = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  gl_Position = uViewProj * wp;
+}
+`;
+  const fs = FS_HEAD + `
+uniform vec3 uTopColor;
+uniform vec3 uBottomColor;
+uniform vec3 uGlowColor;
+layout(location = 0) out vec4 fragColor;
+void main() {
+  float h = normalize(vWorldPos).y;
+  vec3 color = mix(uBottomColor, uTopColor, smoothstep(-1.0, 0.55, h));
+  float glow = exp(-abs(h + 0.10) * 2.3);
+  color += uGlowColor * glow * 0.40;
+  fragColor = vec4(color, 1.0);
+}`;
+  const prog = engine.makeProgram('bg-dome', vs2, fs);
+  const dome = engine.addMesh(prog, sphere(60, 32, 18), { twoSided: true, skipShadow: true, skipRefraction: true, backdrop: true, label: 'dome' });
+  dome.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; return mm; };
+  dome.uniforms.uTopColor = [0.085, 0.145, 0.205];
+  dome.uniforms.uBottomColor = [0.012, 0.02, 0.035];
+  dome.uniforms.uGlowColor = [0.14, 0.32, 0.40];
+  return dome;
+}
+
+// ----------------------------------------------------------- ground
+function makeGround(engine) {
+  const fs = FS_HEAD + GLSL_LIGHTING_FRAG + `
+uniform vec3 uBaseColor;
+layout(location = 0) out vec4 fragColor;
+void main() {
+  float hemi = 0.42;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength;
+  float d = length(vWorldPos.xz);
+  float radial = smoothstep(15.0, 2.0, d);
+  vec3 base = mix(uBaseColor * 0.78, uBaseColor, radial);
+  vec3 col = ambient + base * uSunColor * 0.5;
+  float sh = shadowFactor(vWorldPos);
+  col *= mix(0.34, 1.0, sh);
+  float far = smoothstep(10.0, 26.0, d);
+  col = mix(col, vec3(0.012, 0.018, 0.032), far);
+  col = aces(col * TONE_EXPOSURE);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + VS_COMMON;
+  const prog = engine.makeProgram('ground', vs, fs);
+  const ground = engine.addMesh(prog, rotateX(plane(64, 64, 1, 1), -Math.PI / 2), { shadowCast: false, twoSided: false, label: 'ground' });
+  ground.uniforms.uModel = () => { const m = new Array(16).fill(0); m[0]=1; m[5]=1; m[10]=1; m[15]=1; m[13]=-0.55; return m; };
+  ground.uniforms.uBaseColor = [0.038, 0.048, 0.066];
+  ground.uniforms.uRoughness = 0.9;
+  ground.uniforms.uSpecularStrength = 0.0;
+  return ground;
+}
+
+// ----------------------------------------------------------- pedestal
+function makePedestal(engine) {
+  const fs = FS_HEAD + GLSL_LIGHTING_FRAG + `
+uniform vec3 uBaseColor;
+uniform vec3 uAccentColor;
+layout(location = 0) out vec4 fragColor;
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 col = litSurface(N, uBaseColor, uRoughness, vec3(0.75, 0.85, 0.95), uSpecularStrength, 0.35, vec3(0.12, 0.16, 0.22));
+  float topGlow = smoothstep(0.45, 0.85, N.y) * 0.11;
+  col += uAccentColor * topGlow;
+  col = aces(col * TONE_EXPOSURE);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + VS_COMMON;
+  const prog = engine.makeProgram('pedestal', vs, fs);
+  const out = [];
+  const mk = (w, h, d, y, accent) => {
+    const m = engine.addMesh(prog, box(w, h, d), { label: 'pedestal' });
+    m.uniforms.uModel = () => {
+      const mm = new Array(16).fill(0);
+      mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; mm[13]=y;
+      return mm;
+    };
+    m.uniforms.uBaseColor = accent;
+    m.uniforms.uAccentColor = [0.12, 0.18, 0.26];
+    m.uniforms.uRoughness = 0.85;
+    m.uniforms.uSpecularStrength = 0.10;
+    out.push(m);
+    return m;
+  };
+  mk(9.45, 0.55, 5.45, -0.28, [0.040, 0.045, 0.058]);
+  mk(9.65, 0.09, 5.65, -0.015, [0.058, 0.065, 0.078]);
+  return out;
+}
+
+// ----------------------------------------------------------- glass
+function makeGlass(engine) {
+  const fs = FS_HEAD + `
+uniform vec3 uCameraPos;
+uniform vec3 uSunDir;
+uniform vec2 uResolution;
+uniform sampler2D uRefraction;
+uniform float uAlpha;
+uniform vec3 uTint;
+layout(location = 0) out vec4 fragColor;
+void main() {
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 N = normalize(vNormalW);
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+  vec3 right = normalize(cross(V, vec3(0.0, 1.0, 0.0)));
+  vec3 up = normalize(cross(right, V));
+  vec2 ndc = vec2(dot(N, right), dot(N, up));
+  vec2 screenUV = gl_FragCoord.xy / uResolution;
+  vec2 refrOff = ndc * 0.020 * (0.35 + 0.65 * fresnel);
+  vec3 refr = texture(uRefraction, clamp(screenUV + refrOff, vec2(0.002), vec2(0.998))).rgb;
+  vec3 reflectColor = mix(vec3(0.32, 0.44, 0.52), vec3(0.64, 0.74, 0.84), N.z * 0.25 + 0.5);
+  float sunGlint = pow(max(dot(reflect(-V, N), uSunDir), 0.0), 700.0) * 1.7;
+  vec3 col = refr * 0.82 + reflectColor * (fresnel * 0.9) + vec3(1.0, 0.95, 0.85) * sunGlint;
+  col = mix(col, uTint, 0.07);
+  float alpha = clamp(uAlpha + fresnel * 0.7, 0.0, 0.90);
+  col = aces2(col);
+  fragColor = vec4(col, alpha);
+  // helpers defined inline below
+  }
+`;
+  // Declare helper inline (simple ACES) — build source in order.
+  const fs2 = FS_HEAD + `
+uniform vec3 uCameraPos;
+uniform vec3 uSunDir;
+uniform vec2 uResolution;
+uniform sampler2D uRefraction;
+uniform float uAlpha;
+uniform vec3 uTint;
+vec3 aces2(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+layout(location = 0) out vec4 fragColor;
+void main() {
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 N = normalize(vNormalW);
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+  vec3 right = normalize(cross(V, vec3(0.0, 1.0, 0.0)));
+  vec3 up = normalize(cross(right, V));
+  vec2 ndc = vec2(dot(N, right), dot(N, up));
+  vec2 screenUV = gl_FragCoord.xy / uResolution;
+  vec2 refrOff = ndc * 0.020 * (0.35 + 0.65 * fresnel);
+  vec3 refr = texture(uRefraction, clamp(screenUV + refrOff, vec2(0.002), vec2(0.998))).rgb;
+  vec3 reflectColor = mix(vec3(0.32, 0.44, 0.52), vec3(0.64, 0.74, 0.84), N.z * 0.25 + 0.5);
+  float sunGlint = pow(max(dot(reflect(-V, N), uSunDir), 0.0), 700.0) * 1.7;
+  vec3 col = refr * 0.82 + reflectColor * (fresnel * 0.9) + vec3(1.0, 0.95, 0.85) * sunGlint;
+  col = mix(col, uTint, 0.07);
+  float alpha = clamp(uAlpha + fresnel * 0.7, 0.0, 0.90);
+  col = aces2(col);
+  fragColor = vec4(col, alpha);
+}`;
+  const vs = VS_HEAD + VS_COMMON;
+  const prog = engine.makeProgram('glass', vs, fs2);
+  const panes = [];
+  const mkPane = (w, h, d, cz) => {
+    const p = engine.addMesh(prog, box(w, h, d), { transparent: true, twoSided: true, depthWrite: false, blending: true, skipShadow: true, label: 'glass' });
+    p.uniforms.uModel = () => {
+      const mm = new Array(16).fill(0);
+      mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1;
+      mm[12]=cz.x; mm[13]=cz.y; mm[14]=cz.z;
+      return mm;
+    };
+    p.uniforms.uTint = [0.55, 0.76, 0.88];
+    p.uniforms.uAlpha = 0.07;
+    p.skipRefraction = true;
+    panes.push(p);
+    return p;
+  };
+  const innerW = 7.9, innerD = 3.9, wallT = 0.07;
+  const glassBottom = 0.05, glassTop = 4.95;
+  const glassH = glassTop - glassBottom;
+  const midY = (glassBottom + glassTop) / 2;
+  mkPane(innerW + wallT, glassH, wallT, { x: 0, y: midY, z: innerD / 2 + wallT / 2 });   // front (+z)
+  mkPane(innerW + wallT, glassH, wallT, { x: 0, y: midY, z: -innerD / 2 - wallT / 2 });  // back
+  mkPane(wallT, glassH, innerD, { x: innerW / 2 + wallT / 2, y: midY, z: 0 });          // right
+  mkPane(wallT, glassH, innerD, { x: -innerW / 2 - wallT / 2, y: midY, z: 0 });         // left
+  mkPane(innerW + wallT * 2, wallT, innerD + wallT * 2, { x: 0, y: glassBottom + wallT / 2, z: 0 }); // bottom
+  return panes;
+}
+
+// ----------------------------------------------------------- water
+function makeWater(engine) {
+  const sizeX = 7.9, sizeZ = 3.9, segX = 128, segZ = 64;
+  const pos = [], uv = [], idx = [];
+  for (let ix = 0; ix <= segX; ix++) {
+    for (let iz = 0; iz <= segZ; iz++) {
+      pos.push((ix / segX - 0.5) * sizeX, 0, (iz / segZ - 0.5) * sizeZ);
+      uv.push(ix / segX, iz / segZ);
+    }
+  }
+  const w = segZ + 1;
+  for (let ix = 0; ix < segX; ix++) {
+    for (let iz = 0; iz < segZ; iz++) {
+      const a = ix * w + iz, b = (ix + 1) * w + iz, c = ix * w + iz + 1, d = (ix + 1) * w + iz + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const n = pos.length / 3;
+  const nrm = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { nrm[i*3]=0; nrm[i*3+1]=1; nrm[i*3+2]=0; }
+  const geometry = {
+    pos: new Float32Array(pos),
+    nrm,
+    uv: new Float32Array(uv),
+    idx: new Uint16Array(idx),
+    posCount: n,
+  };
+  const vs = `in vec3 aPos;\nin vec3 aNormal;\nin vec2 aUV;\nuniform mat4 uModel;\nuniform mat4 uViewProj;\nuniform float uTime;\nuniform vec4 uRipples[16];\nout vec3 vWorldPos;\nout vec3 vNormalW;\nvoid main() {\n  vec4 wp = uModel * vec4(aPos, 1.0);\n  vec2 p = wp.xz;\n  float y = 0.0;\n  vec2 grad = vec2(0.0);\n  vec2 d1 = normalize(vec2(1.30, 0.32));\n  float ph1 = dot(p, d1) * 4.48 + uTime * 1.15;\n  y += sin(ph1) * 0.024; grad += d1 * cos(ph1) * (4.48 * 0.024);\n  vec2 d2 = normalize(vec2(0.62, 0.78));\n  float ph2 = dot(p, d2) * 2.72 + uTime * 0.75;\n  y += sin(ph2) * 0.020; grad += d2 * cos(ph2) * (2.72 * 0.020);\n  vec2 d3 = normalize(vec2(-0.62, 1.0));\n  float ph3 = dot(p, d3) * 7.85 + uTime * 1.9;\n  y += sin(ph3) * 0.013; grad += d3 * cos(ph3) * (7.85 * 0.013);\n  vec2 d4 = normalize(vec2(0.28, -1.0));\n  float ph4 = dot(p, d4) * 2.02 + uTime * 0.55;\n  y += sin(ph4) * 0.030; grad += d4 * cos(ph4) * (2.02 * 0.030);\n  for (int i = 0; i < 16; i++) {\n    vec4 r = uRipples[i];\n    if (r.z <= 0.0) continue;\n    float age = uTime - r.z;\n    if (age < 0.0 || age > 2.1) continue;\n    float radius = age * 0.95;\n    vec2 diff = p - r.xy;\n    float d = length(diff);\n    float env = (1.0 - age / 2.1) * r.w;\n    float ring = exp(-pow((d - radius) / 0.17, 2.0));\n    float ringY = ring * env * 0.075;\n    y += ringY;\n    vec2 gradDir = diff / max(d, 0.001);\n    grad += gradDir * ringY * (2.0 * (d - radius) / (2.0 * 0.17 * 0.17));\n  }\n  wp.y += y;\n  vec3 N = normalize(vec3(-grad.x, 1.0, -grad.y));\n  vWorldPos = wp.xyz;\n  vNormalW = N;\n  gl_Position = uViewProj * wp;\n}`;
+  const fs = FS_HEAD + `
+uniform float uTime;
+uniform vec2 uResolution;
+uniform sampler2D uRefraction;
+uniform vec3 uCameraPos;
+uniform vec3 uSunDir;
+layout(location = 0) out vec4 fragColor;
+vec3 aces2(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+void main() {
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 N = normalize(vNormalW);
+  vec2 screenUV = gl_FragCoord.xy / uResolution;
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  float strength = 0.028 + 0.05 * (1.0 - max(dot(N, V), 0.0));
+  vec2 offset = N.xz * strength + vec2(sin(uTime * 0.6 + vWorldPos.x * 1.3), cos(uTime * 0.5 + vWorldPos.z * 1.1)) * 0.0035;
+  vec3 refr = texture(uRefraction, clamp(screenUV + offset, vec2(0.002), vec2(0.998))).rgb;
+  vec3 R = reflect(-V, N);
+  vec3 sky = mix(vec3(0.33, 0.47, 0.58), vec3(0.62, 0.74, 0.85), R.y * 0.5 + 0.5);
+  float sunGlint = pow(max(dot(R, uSunDir), 0.0), 260.0) * 1.8;
+  vec3 reflectColor = sky * 0.85 + vec3(1.0, 0.92, 0.78) * sunGlint;
+  vec3 color = mix(refr, reflectColor, clamp(fresnel * 1.35, 0.0, 0.97));
+  color = mix(color, vec3(0.09, 0.20, 0.30), fresnel * 0.18);
+  color = mix(color, vec3(0.40, 0.58, 0.70), 0.07);
+  color = aces2(color * 1.06);
+  float alpha = clamp(0.50 + fresnel * 0.46, 0.0, 0.95);
+  fragColor = vec4(color, alpha);
+}`;
+  const prog = engine.makeProgram('water', vs, fs);
+  const water = engine.addMesh(prog, geometry, { twoSided: false, skipShadow: true, transparent: true, skipRefraction: true, depthWrite: false, blending: true, label: 'water' });
+  water.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; mm[13]=4.55; return mm; };
+  water.uniforms.uRipples = new Float32Array(16 * 4);
+  return water;
+}
+
+// ----------------------------------------------------------- meniscus
+function makeMeniscus(engine) {
+  const vs = `in vec3 aPos;\nin vec3 aNormal;\nin vec2 aUV;\nuniform mat4 uModel;\nuniform mat4 uViewProj;\nvoid main() { vec4 wp = uModel * vec4(aPos, 1.0); gl_Position = uViewProj * wp; }`;
+  const fs = `uniform vec3 uColor;\nlayout(location = 0) out vec4 fragColor;\nvoid main() { fragColor = vec4(uColor, 0.40); }`;
+  const prog = engine.makeProgram('meniscus', vs, fs);
+  const strips = [];
+  const mk = (w, d, cx, cz) => {
+    const g = rotateX(plane(w, d, 1, 1), -Math.PI / 2);
+    const m = engine.addMesh(prog, g, { twoSided: true, transparent: true, depthWrite: false, skipShadow: true, skipRefraction: true, label: 'meniscus' });
+    m.uniforms.uModel = () => {
+      const mm = new Array(16).fill(0);
+      mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1;
+      mm[12]=cx; mm[13]=4.565; mm[14]=cz;
+      return mm;
+    };
+    m.uniforms.uColor = [0.62, 0.82, 0.95];
+    strips.push(m);
+    return m;
+  };
+  const innerW = 7.86, innerD = 3.86;
+  mk(innerW, 0.12, 0, innerD / 2 - 0.06);
+  mk(innerW, 0.12, 0, -innerD / 2 + 0.06);
+  mk(0.12, innerD, innerW / 2 - 0.06, 0);
+  mk(0.12, innerD, -innerW / 2 + 0.06, 0);
+  return strips;
+}
+
+// ----------------------------------------------------------- lighting info
+function makeLights() {
+  // Direction & colors used by every lit fragment shader.
+  return {
+    dir: [0.38, 0.74, 0.30], // toward sun (normalized in shaders)
+    color: [1.0, 0.94, 0.84],
+    fillDir: [-0.42, 0.34, -0.74],
+    fillColor: [0.30, 0.42, 0.60],
+    hemiSky: [0.52, 0.70, 0.85],
+    hemiGround: [0.09, 0.12, 0.17],
+    hemiStrength: 0.66,
+    keyStrength: 1.5,
+    fillStrength: 0.34,
+  };
+}
+
+
+
+
+// ===== 07-pebbles.js =====
+// Pebble bed — dense merged stone layer with per-vertex colors + caustics.
+
+
+
+const INNER = { x: 3.95, z: 1.95, depth: 3.9 }; // half extents
+
+// Base substrate height: gentle upward slope toward the back + small noise
+function pebbleHeight(x, z) {
+  const t = (z + 1.95) / 3.9; // 0 (back) → 1 (front)
+  const slope = 0.42 - t * 0.33;
+  const n = noise2(x * 2.2 + 3.1, z * 2.2 + 7.7) * 0.075 - 0.037;
+  return slope + n;
+}
+
+const PALETTE = [
+  [0.76, 0.68, 0.56], // warm beige
+  [0.56, 0.58, 0.62], // slate gray
+  [0.30, 0.31, 0.34], // charcoal
+  [0.45, 0.36, 0.28], // muted brown
+  [0.68, 0.62, 0.52], // pale beige
+  [0.75, 0.72, 0.64], // pale gray
+];
+
+function makePebbles(engine) {
+  const geos = [];
+  const count = 470;
+  for (let i = 0; i < count; i++) {
+    const x = rand(-3.82, 3.82);
+    const z = rand(-1.82, 1.82);
+    const y = pebbleHeight(x, z);
+    // size distribution
+    let s;
+    const r = Math.random();
+    if (r < 0.06) s = rand(0.22, 0.30);         // larger accents
+    else if (r < 0.20) s = rand(0.14, 0.20);
+    else s = rand(0.075, 0.135);
+    const sy = s * rand(0.55, 0.78);
+    // gentle random tilt
+    const q = { x: Math.sin(rand(-0.35, 0.35)) * 0.5, y: Math.sin(rand(0, Math.PI * 2) / 2), z: Math.sin(rand(-0.35, 0.35)) * 0.5, w: Math.cos(0) };
+    // normalize quaternion
+    const ql = Math.hypot(q.x, q.y, q.z, q.w);
+    q.x /= ql; q.y /= ql; q.z /= ql; q.w /= ql;
+    const geo = sphere(0.5, 7, 6);
+    const baked = bakeGeometry(geo, {
+      pos: { x, y: y + sy * 0.32, z },
+      quat: q,
+      scale: { x: s, y: sy, z: s * rand(0.85, 1.15) },
+    });
+    const palette = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+    // linearize the palette color
+    const lr = Math.pow(palette[0], 2.2), lg = Math.pow(palette[1], 2.2), lb = Math.pow(palette[2], 2.2);
+    const colors = new Float32Array(baked.posCount * 3);
+    // subtle per-pebble brightness variation
+    const bright = 0.86 + Math.random() * 0.24;
+    for (let v = 0; v < baked.posCount; v++) {
+      colors[v * 3] = lr * bright; colors[v * 3 + 1] = lg * bright; colors[v * 3 + 2] = lb * bright;
+    }
+    baked.colors = colors;
+    geos.push(baked);
+  }
+  // a few larger accent stones (placed on the back-left/right corners, not blocking routes)
+  const accents = [
+    { x: -3.2, z: -1.45, s: 0.34 },
+    { x: 3.15, z: -1.5, s: 0.38 },
+    { x: -2.95, z: -0.55, s: 0.28 },
+  ];
+  for (const a of accents) {
+    const y = pebbleHeight(a.x, a.z);
+    const geo = sphere(0.5, 9, 7);
+    const q = { x: 0.05, y: Math.sin(rand(0, 1.5) / 2), z: 0.04, w: Math.cos(0.1) };
+    const ql = Math.hypot(q.x, q.y, q.z, q.w);
+    q.x /= ql; q.y /= ql; q.z /= ql; q.w /= ql;
+    const baked = bakeGeometry(geo, {
+      pos: { x: a.x, y: y + a.s * 0.28, z: a.z },
+      quat: q,
+      scale: { x: a.s, y: a.s * 0.62, z: a.s * rand(0.88, 1.12) },
+    });
+    const lr = 0.38 + Math.random() * 0.1, lg = 0.36 + Math.random() * 0.08, lb = 0.34 + Math.random() * 0.08;
+    const colors = new Float32Array(baked.posCount * 3);
+    for (let v = 0; v < baked.posCount; v++) {
+      colors[v*3] = lr; colors[v*3+1] = lg; colors[v*3+2] = lb;
+    }
+    baked.colors = colors;
+    geos.push(baked);
+  }
+  const merged = mergeColorGeometry(geos);
+
+  const fs = FS_HEAD + GLSL_CAUSTICS_FRAG + `
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform vec3 uSunColor;
+uniform vec3 uSunDir;
+uniform vec3 uCameraPos;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform float uKeyStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+uniform float uCaustics;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.0045;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.7;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+float pnoise(vec2 p) {
+  float v = sin(p.x * 12.73 + p.y * 7.31) * 43.7;
+  return fract(v);
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 color = vColorF;
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * uSunColor * ndl * mix(0.30, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(24.0, 4.0, uRoughness)) * uSpecularStrength;
+  // mottling
+  float mottling = pnoise(floor(vWorldPos.xz * 7.0)) * 0.18 + pnoise(floor(vWorldPos.xz * 19.0)) * 0.10;
+  vec3 caustics = vec3(1.0, 1.08, 1.15) * causticAt(vWorldPos.xz * 1.6, uTime) * uCaustics;
+  vec3 col = ambient + key + fill + vec3(spec) + caustics;
+  col *= (0.86 + mottling * 0.24);
+  col = aces3(col * 1.12);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+in vec3 aColor;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+out vec3 vColorF;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  vColorF = aColor;
+  gl_Position = uViewProj * wp;
+}`;
+  const fsWithColor = fs.replace('in vec2 vUV;', 'in vec2 vUV;\nin vec3 vColorF;');
+  const prog = engine.makeProgram('pebbles', vs, fsWithColor);
+  const mesh = engine.addMesh(prog, merged, { label: 'pebbles' });
+  mesh.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; return mm; };
+  mesh.uniforms.uCaustics = 0.55;
+  mesh.uniforms.uRoughness = 0.92;
+  mesh.uniforms.uSpecularStrength = 0.035;
+    return mesh;
+}
+
+
+
+
+
+// ===== 08-castle.js =====
+// Weathered stone miniature castle ornament — rear-center, with a real arched doorway.
+
+
+
+// Castle occupies x in [-2.05, +0.95], z in [-2.0, -0.62] — rear center, offset left.
+const CASTLE = { x: -0.55, z: -1.30, halfW: 1.55, halfD: 0.70, height: 2.35 };
+
+function bakePart(parts, geo, pos, quat, scale, tint) {
+  // geo: raw geometry centered at origin — bake translate/scale/rotate; add vertex colors
+  const baked = bakeGeometry(geo, { pos, quat, scale });
+  setVertexColors(baked, tint);
+  parts.push(baked);
+}
+
+function makeCastle(engine) {
+  const parts = [];
+  // --- geometry (local), origin at castle center (0,0,0) = world (-0.55, 0, -1.30)
+  const castle = CASTLE;
+  const W = 1.12;   // half wall width span
+  const Zfront = 0.60;
+  const Zback = -0.70;
+
+  // foundation (buried)
+  bakePart(parts, box(2.85, 0.60, 1.45), { x: 0, y: 0.30, z: -0.02 }, null, 1, [0.66, 0.60, 0.52]);
+  // front wall flanks (real opening between x=-0.43..+0.43)
+  bakePart(parts, box(0.70, 1.62, 0.24), { x: -0.765, y: 1.44, z: Zfront }, null, 1, [0.82, 0.76, 0.66]);
+  bakePart(parts, box(0.70, 1.62, 0.24), { x: +0.765, y: 1.44, z: Zfront }, null, 1, [0.82, 0.76, 0.66]);
+  // lintel above arch (top of arch at y≈2.20)
+  bakePart(parts, box(2.24, 0.30, 0.26), { x: 0, y: 2.26, z: Zfront }, null, 1, [0.82, 0.76, 0.66]);
+  // arch band (upper half torus) in front plane
+  {
+    const geo = torus(0.44, 0.115, 18, 8, 0, Math.PI);
+    bakePart(parts, geo, { x: 0, y: 1.74, z: Zfront }, null, 1, [0.88, 0.82, 0.71]);
+  }
+  // side walls
+  bakePart(parts, box(0.24, 1.12, 1.10), { x: -1.10, y: 1.16, z: -0.02 }, null, 1, [0.78, 0.72, 0.62]);
+  bakePart(parts, box(0.24, 1.12, 1.10), { x: +1.10, y: 1.16, z: -0.02 }, null, 1, [0.78, 0.72, 0.62]);
+  // back wall
+  bakePart(parts, box(2.35, 1.12, 0.24), { x: 0, y: 1.16, z: Zback + 0.12 }, null, 1, [0.80, 0.74, 0.64]);
+  // left tower
+  bakePart(parts, cylinder(0.40, 0.46, 1.78, 18), { x: -0.92, y: 1.51, z: -0.38 }, null, 1, [0.80, 0.74, 0.64]);
+  bakePart(parts, cylinder(0.02, 0.44, 0.42, 18), { x: -0.92, y: 2.60, z: -0.38 }, null, 1, [0.56, 0.52, 0.45]);
+  // right tower
+  bakePart(parts, cylinder(0.34, 0.40, 1.55, 18), { x: +0.92, y: 1.40, z: -0.38 }, null, 1, [0.80, 0.74, 0.64]);
+  bakePart(parts, cylinder(0.02, 0.38, 0.40, 18), { x: +0.92, y: 2.32, z: -0.38 }, null, 1, [0.56, 0.52, 0.45]);
+  // center tower
+  bakePart(parts, cylinder(0.30, 0.36, 1.45, 16), { x: 0.0, y: 1.34, z: -0.42 }, null, 1, [0.82, 0.76, 0.66]);
+  bakePart(parts, cylinder(0.02, 0.36, 0.38, 16), { x: 0.0, y: 2.22, z: -0.42 }, null, 1, [0.56, 0.52, 0.45]);
+  // crenellations on front wall top (small boxes)
+  for (let i = 0; i < 5; i++) {
+    const cx = -0.95 + i * 0.475;
+    bakePart(parts, box(0.22, 0.22, 0.26), { x: cx, y: 2.50, z: Zfront }, null, 1, [0.80, 0.74, 0.64]);
+  }
+  // recessed windows (dark) on towers + front wall
+  const dark = [0.075, 0.078, 0.095];
+  // left tower window (front face)
+  bakePart(parts, box(0.20, 0.30, 0.06), { x: -0.92, y: 1.78, z: -0.38 + 0.42 }, null, 1, dark);
+  // right tower window
+  bakePart(parts, box(0.18, 0.28, 0.06), { x: +0.92, y: 1.62, z: -0.38 + 0.36 }, null, 1, dark);
+  // center tower window
+  bakePart(parts, box(0.17, 0.26, 0.06), { x: 0.0, y: 1.62, z: -0.42 + 0.33 }, null, 1, dark);
+  // side wall windows
+  bakePart(parts, box(0.06, 0.24, 0.20), { x: -1.10 - 0.13, y: 1.35, z: -0.02 }, null, 1, dark);
+  bakePart(parts, box(0.06, 0.24, 0.20), { x: +1.10 + 0.13, y: 1.35, z: -0.02 }, null, 1, dark);
+  // interior passage (dark cavity behind doorway)
+  bakePart(parts, box(0.86, 1.30, 0.62), { x: 0, y: 1.28, z: 0.26 }, null, 1, [0.05, 0.055, 0.07]);
+
+  // bake world translation
+  const T = { x: castle.x, y: 0, z: castle.z };
+  const final = parts.map((g) => bakeGeometry(g, { pos: T }));
+  const merged = mergedGeometry(final);
+
+  const fs = FS_HEAD + GLSL_CAUSTICS_FRAG + `
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform vec3 uSunColor;
+uniform vec3 uSunDir;
+uniform vec3 uCameraPos;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+uniform float uCaustics;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.005;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.7;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+float pnoise2(vec2 p) {
+  float v = sin(p.x * 17.17 + p.y * 9.31) * 43.7;
+  return fract(v);
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 color = vColorF * vec3(0.62, 0.57, 0.50);
+  // stone course lines
+  float courseH = 0.235;
+  float line = pow(1.0 - abs(sin(vWorldPos.y * 3.108)), 30.0);
+  color *= (1.0 - 0.22 * line);
+  // vertical joints per course (rough)
+  float joints = pow(1.0 - abs(sin(vWorldPos.x * 4.4 + floor(vWorldPos.y / courseH) * 1.35)), 40.0) * 0.18;
+  color *= (1.0 - joints);
+  // greenish staining near base
+  float stain = smoothstep(1.30, 0.30, vWorldPos.y) * (0.55 + 0.45 * pnoise2(floor(vWorldPos.xz * 4.0)));
+  color = mix(color, vec3(0.10, 0.15, 0.08), clamp(stain, 0.0, 0.65));
+  // ambient + key + fill
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength * 0.92;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * uSunColor * ndl * mix(0.30, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(18.0, 4.0, uRoughness)) * uSpecularStrength;
+  // mottling
+  float mottling = pnoise2(floor(vWorldPos.xz * 12.0)) * 0.10 + pnoise2(floor(vWorldPos.xz * 31.0)) * 0.06;
+  color *= (0.90 + mottling);
+  vec3 caustics = vec3(1.0, 1.08, 1.15) * causticAt(vWorldPos.xz * 1.35, uTime) * uCaustics;
+  vec3 col = ambient + key + fill + vec3(spec) + caustics;
+  col = aces3(col * 1.12);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+in vec3 aColor;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+out vec3 vColorF;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  vColorF = aColor;
+  gl_Position = uViewProj * wp;
+}`;
+  const fsWithColor = fs.replace('in vec2 vUV;', 'in vec2 vUV;\nin vec3 vColorF;');
+  // NOTE: FS_HEAD already declares vColorF? No — FS_HEAD declares vWorldPos/vNormalW/vUV only. Add:
+  const prog = engine.makeProgram('castle', vs, fsWithColor);
+  const mesh = engine.addMesh(prog, merged, { label: 'castle' });
+  mesh.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; return mm; };
+  mesh.uniforms.uCaustics = 0.42;
+  mesh.uniforms.uRoughness = 0.78;
+  mesh.uniforms.uSpecularStrength = 0.05;
+  return mesh;
+}
+
+// Simple AABB for avoidance — doorway side (+z) is approachable
+const CASTLE_COLLISION = { xMin: -2.05, xMax: 0.95, zMin: -2.0, zMax: -0.62, height: 2.35 };
+
+
+
+
+// ===== 09-filter.js =====
+// Black internal sponge filter with aeration — airlift outlet, hose over rear rim, bubble plume.
+
+
+
+
+// Wraps a geometry with sRGB-ish vertex colors (kept in 0..1 linear range)
+function coloredGeo(geo, color) {
+  setVertexColors(geo, color);
+  return geo;
+}
+
+function makeFilter(engine, onBubbleSpawn) {
+  const FX = 2.60, FZ = -1.32; // filter world position (back-right)
+  const parts = [];
+
+  const spongeColor = [0.045, 0.05, 0.058];
+  const tubeColor = [0.085, 0.092, 0.105];
+  const baseColor = [0.075, 0.08, 0.09];
+
+  // weighted base
+  const base = box(0.92, 0.15, 0.62);
+  coloredGeo(bakeGeometry(base, { pos: { x: FX, y: 0.55, z: FZ } }), baseColor);
+  parts.push(base);
+
+  // sponge body (slightly tapered) — grooves handled in shader
+  const sponge = cylinder(0.34, 0.40, 1.06, 24);
+  coloredGeo(bakeGeometry(sponge, { pos: { x: FX, y: 1.18, z: FZ } }), spongeColor);
+  parts.push(sponge);
+
+  // suction cups at base bottom
+  for (const dx of [-0.30, 0.30]) {
+    const cup = torus(0.075, 0.022, 12, 6);
+    const cupBaked = bakeGeometry(cup, {
+      pos: { x: FX + dx, y: 0.50, z: FZ + 0.24 },
+      quat: quatFromEuler(0, Math.PI / 2, 0),
+    });
+    coloredGeo(cupBaked, [0.03, 0.032, 0.04]);
+    parts.push(cupBaked);
+  }
+
+  // airlift tube + spout (curved tube toward viewer)
+  const airPath = catmullRom([
+    { x: FX + 0.20, y: 1.55, z: FZ },
+    { x: FX + 0.24, y: 1.95, z: FZ },
+    { x: FX + 0.26, y: 2.16, z: FZ + 0.28 },
+    { x: FX + 0.26, y: 2.18, z: FZ + 0.47 },
+  ], 5);
+  const airTube = tube(airPath, 0.035, 7, Math.max(6, airPath.length - 1));
+  coloredGeo(airTube, tubeColor);
+  parts.push(airTube);
+
+  // spout bowl
+  const spout = cylinder(0.065, 0.045, 0.16, 14);
+  const spoutBaked = bakeGeometry(spout, {
+    pos: { x: FX + 0.26, y: 2.20, z: FZ + 0.55 },
+    quat: quatFromEuler(0, Math.PI / 2, 0),
+  });
+  coloredGeo(spoutBaked, tubeColor);
+  parts.push(spoutBaked);
+
+  // airline hose over the rear rim
+  const hosePath = catmullRom([
+    { x: FX - 0.30, y: 0.66, z: FZ - 0.10 },
+    { x: FX - 0.55, y: 1.42, z: FZ - 0.35 },
+    { x: FX - 0.45, y: 3.15, z: FZ - 0.52 },
+    { x: FX - 0.20, y: 4.78, z: -1.88 },
+    { x: FX - 0.10, y: 5.18, z: -2.42 },
+  ], 6);
+  const hose = tube(hosePath, 0.038, 7, Math.max(6, hosePath.length - 1));
+  coloredGeo(hose, [0.075, 0.082, 0.095]);
+  parts.push(hose);
+
+  const merged = mergedGeometry(parts);
+  const fs = FS_HEAD + `
+uniform float uRoughness;
+uniform vec3 uSunColor;
+uniform vec3 uSunDir;
+uniform vec3 uCameraPos;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+uniform float uSpecularStrength;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.006;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.6;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+float pnoiseF(vec2 p) {
+  float v = sin(p.x * 21.13 + p.y * 11.7) * 43.7;
+  return fract(v);
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 color = vColorF;
+  // sponge grooves (horizontal bands) — like coarse sponge structure
+  float groove = sin(vWorldPos.y * 30.0 + sin(vWorldPos.z * 7.0)) * 0.5 + 0.5;
+  color *= 0.72 + 0.28 * groove;
+  // porosity speckle
+  float pop = pnoiseF(floor(vWorldPos.xz * 30.0 + vec2(vWorldPos.y * 14.0)));
+  color *= 0.90 + pop * 0.20;
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength * 0.9;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * uSunColor * ndl * mix(0.30, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(26.0, 5.0, uRoughness)) * uSpecularStrength;
+  vec3 col = ambient + key + fill + vec3(spec);
+  col = aces3(col * 1.12);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+in vec3 aColor;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+out vec3 vColorF;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  vColorF = aColor;
+  gl_Position = uViewProj * wp;
+}`;
+  const fsWithColor = fs.replace('in vec2 vUV;', 'in vec2 vUV;\nin vec3 vColorF;');
+  const prog = engine.makeProgram('filter', vs, fsWithColor);
+  const mesh = engine.addMesh(prog, merged, { label: 'filter' });
+  mesh.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; return mm; };
+  mesh.uniforms.uRoughness = 0.9;
+  mesh.uniforms.uSpecularStrength = 0.04;
+  // bubble emitters
+  const outlet = { x: FX + 0.26, y: 2.24, z: FZ + 0.62 };
+
+  // --- bubble pool ---
+  const POOL = 110;
+  const bubbleGeo = new Float32Array(0); // placeholder
+  const bubbleVs = `in vec3 aPos;\nin vec3 aNormal;\nin vec2 aUV;\nuniform mat4 uModel;\nuniform mat4 uViewProj;\nout vec3 vWorldPos;\nout vec3 vNormalW;\nout vec2 vUV;\nvoid main() {\n  vec4 wp = uModel * vec4(aPos, 1.0);\n  vWorldPos = wp.xyz;\n  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);\n  vUV = aUV;\n  gl_Position = uViewProj * wp;\n}`;
+  const bubbleFs = FS_HEAD + `
+uniform vec3 uCameraPos;
+uniform vec3 uSunDir;
+uniform float uAlpha;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+void main() {
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 N = normalize(vNormalW);
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+  float highlight = pow(max(dot(N, normalize(uSunDir + V)), 0.0), 32.0);
+  vec3 col = mix(vec3(0.66, 0.80, 0.92), vec3(0.97, 0.99, 1.0), fresnel);
+  col += vec3(1.25, 1.18, 0.98) * highlight;
+  float alpha = (0.10 + fresnel * 0.50 + highlight * 0.40) * uAlpha;
+  fragColor = vec4(aces3(col * 1.08), alpha);
+}`;
+  const bubbleProg = engine.makeProgram('bubble', bubbleVs, bubbleFs);
+  const bubbles = [];
+  for (let i = 0; i < POOL; i++) {
+    const geo = (function () {
+      // unit sphere geometry — built inline, low-poly
+      const pos = [], nrm = [], uv = [], idx = [];
+      const wSeg = 10, hSeg = 7;
+      for (let i = 0; i <= hSeg; i++) {
+        const phi = Math.PI * i / hSeg;
+        for (let j = 0; j <= wSeg; j++) {
+          const theta = Math.PI * 2 * j / wSeg;
+          const y = Math.cos(phi), r = Math.sin(phi);
+          pos.push(Math.cos(theta) * r, y, Math.sin(theta) * r);
+          nrm.push(Math.cos(theta) * r, y, Math.sin(theta) * r);
+          uv.push(j / wSeg, i / hSeg);
+        }
+      }
+      const w = wSeg + 1;
+      for (let i = 0; i < hSeg; i++) for (let j = 0; j < wSeg; j++) {
+        const a = i * w + j, b = (i + 1) * w + j, c = i * w + j + 1, d = (i + 1) * w + j + 1;
+        idx.push(a, b, c, b, d, c);
+      }
+      return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), idx: new Uint16Array(idx), posCount: pos.length / 3 };
+    })();
+    const m = engine.addMesh(bubbleProg, geo, { transparent: true, depthWrite: false, skipShadow: true, blending: true, label: 'bubble' });
+    m.uniforms.uModel = () => ZERO_MAT;
+    m.uniforms.uAlpha = 0;
+    m._bubble = null;
+    bubbles.push(m);
+  }
+
+  // bubble state
+  const pool = bubbles.map((m) => ({ mesh: m, active: false, x: 0, y: -10, z: 0, r: 0.03, speed: 0.6, phase: 0, drift: 0 }));
+  let emitAcc = 0;
+  const WATER_Y = 4.55;
+
+  function update(dt, time, onRipple) {
+    // emit new bubble
+    emitAcc += dt;
+    const rate = 0.055 + Math.random() * 0.03; // ~30/s with jitter — tune for elegance
+    if (emitAcc >= 0.075 && time > 0.4) {
+      emitAcc = 0;
+      // small change: 10-20/s
+      const idx = pool.findIndex((b) => !b.active);
+      if (idx >= 0) {
+        const b = pool[idx];
+        b.active = true;
+        const big = Math.random() < 0.12;
+        b.r = big ? 0.062 + Math.random() * 0.03 : 0.022 + Math.random() * 0.030;
+        b.x = outlet.x + (Math.random() - 0.5) * 0.05;
+        b.z = outlet.z + (Math.random() - 0.5) * 0.05;
+        b.y = outlet.y;
+        b.speed = 0.42 + Math.random() * 0.28 + (b.r - 0.02) * 3.2;
+        b.phase = Math.random() * Math.PI * 2;
+        b.drift = (Math.random() - 0.5) * 0.22;
+      }
+    }
+    // update existing
+    for (const b of pool) {
+      if (!b.active) { b.mesh.uniforms.uModel = () => ZERO_MAT; b.mesh.uniforms.uAlpha = 0; continue; }
+      b.y += b.speed * dt;
+      // gentle wobble + plume widen with height
+      const rise = b.y - outlet.y;
+      const widen = Math.min(1, 0.15 + rise * 0.30);
+      b.x += (Math.sin(time * 2.2 + b.phase) * 0.16 + b.drift) * widen * dt;
+      b.z += (Math.cos(time * 1.9 + b.phase) * 0.10 + b.drift * 0.5) * widen * dt;
+      // keep plume within tank
+      b.x = Math.max(-3.7, Math.min(3.7, b.x));
+      b.z = Math.max(-1.7, Math.min(1.7, b.z));
+      // reached surface?
+      if (b.y >= WATER_Y - 0.04) {
+        b.active = false;
+        onRipple(b.x, b.z, b.r);
+        continue;
+      }
+      // age fade just above surface
+      const fade = Math.min(1, (b.y - outlet.y + 0.05) * 6);
+      b.mesh.uniforms.uAlpha = fade;
+      const s = b.r / 0.5; // geometry is unit radius 0.5? no — geometry is radius 1; scale = radius
+      b.mesh.uniforms.uAlpha = fade;
+      b.mesh.uniforms.uModel = () => {
+        const mm = new Array(16).fill(0);
+        mm[0] = b.r; mm[5] = b.r; mm[10] = b.r; mm[15] = 1;
+        mm[12] = b.x; mm[13] = b.y; mm[14] = b.z;
+        return mm;
+      };
+    }
+  }
+
+  return { mesh, bubbles: pool, update, outlet };
+}
+
+const ZERO_MAT = (function () { const m = new Array(16).fill(0); m[15] = 1; return m; })();
+
+
+
+
+
+// ===== 10-plants.js =====
+// Plants — Vallisneria, Java Fern, Anubias, Cabomba (shared leaf shader).
+
+
+
+
+// ---------- leaf geometry (baked in world space) ----------
+function leafGeom({ length, width, segments = 16, cross = 4, cup = 0.10, leanX = 0, leanZ = 0,
+                    tipTaper = 0.42, waviness = 0, yaw = 0, tx = 0, ty = 0, tz = 0 } = {}) {
+  const pos = [], nrm = [], uv = [], idx = [];
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  for (let i = 0; i <= segments; i++) {
+    const v = i / segments;
+    const taper = 1 - smoothstepLocal(tipTaper, 1.0, v) * 0.88;
+    let wprof = Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * v));
+    wprof = Math.max(wprof, 0.16) * taper;
+    const w = (width / 2) * wprof;
+    const y = v * length;
+    const lean = 0.38 * v * v;
+    const bx = leanX * lean, bz = leanZ * lean;
+    for (let j = 0; j <= cross; j++) {
+      const u = (j / cross) * 2 - 1;
+      const w2 = u * w;
+      const wob = waviness > 0 ? Math.sin(v * 16 + u * 9.0) * waviness * (u * u) : 0;
+      // local → world (yaw around Y)
+      const lx = w2 + bx, lz = -cup * (u * u) + bz + wob;
+      pos.push(lx * c + lz * s + tx, y + ty, lz * c - lx * s + tz);
+      nrm.push(0, 1, 0);
+      uv.push(j / cross, v);
+    }
+  }
+  const w = cross + 1;
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < cross; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c2 = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c2, b, d, c2);
+    }
+  }
+  // recompute normals via proper buildGeometry — it accumulates from the positions
+  const g = buildGeometry({ positions: pos, uvs: uv, indices: idx });
+  return g;
+}
+function smoothstepLocal(a, b, v) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+// ---------- shared leaf shader ----------
+const LEAF_VS = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+uniform float uTime;
+uniform float uBendAmp;
+uniform float uBendSpeed;
+uniform float uSwayPhase;
+uniform vec2 uLean;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+void main() {
+  vec3 p = aPos;
+  float v = aUV.y;
+  float sway = sin(uTime * uBendSpeed + uSwayPhase + v * 2.6) + 0.5 * sin(uTime * uBendSpeed * 1.71 + uSwayPhase * 1.2 + v * 1.9);
+  float amp = uBendAmp * pow(v, 1.65);
+  p.x += uLean.x * amp * sway;
+  p.z += uLean.y * amp * sway;
+  vec4 wp = uModel * vec4(p, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  gl_Position = uViewProj * wp;
+}`;
+
+const LEAF_FS = FS_HEAD + GLSL_CAUSTICS_FRAG + `
+uniform vec3 uColor;
+uniform vec3 uTipColor;
+uniform float uVeinStrength;
+uniform float uMottle;
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform vec3 uSunColor;
+uniform vec3 uSunDir;
+uniform vec3 uCameraPos;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+uniform float uCaustics;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.005;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.6;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+float n2(vec2 p) {
+  float v = sin(p.x * 12.73 + p.y * 7.31) * 43.7;
+  return fract(v);
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  float v = vUV.y;
+  vec3 base = mix(uColor, uTipColor, smoothstep(0.12, 1.0, v));
+  float vein = smoothstep(0.34, 0.0, abs(vUV.x - 0.5));
+  base += vein * uVeinStrength;
+  float mottle = n2(vUV * vec2(7.0, 21.0) + vec2(1.7, 3.1));
+  base *= 1.0 - uMottle * 0.5 + mottle * uMottle;
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength * 0.92;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = base * uSunColor * ndl * mix(0.32, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = base * uFillColor * ndl2 * uFillStrength;
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(40.0, 8.0, uRoughness)) * uSpecularStrength;
+  vec3 caustics = vec3(1.0, 1.10, 1.18) * causticAt(vWorldPos.xz * 1.5, uTime) * uCaustics;
+  vec3 col = ambient + key + fill + vec3(spec) + caustics;
+  col = aces3(col * 1.12);
+  fragColor = vec4(col, 1.0);
+}`;
+
+function plantProgram(engine) {
+  return engine.makeProgram('leaf', LEAF_VS, LEAF_FS);
+}
+
+function makeLeafAt(engine, program, tx, ty, tz, yaw, leafOpts) {
+  const g = leafGeom(Object.assign({}, leafOpts, { yaw, tx, ty, tz }));
+  const mesh = engine.addMesh(program, g, { twoSided: true, skipShadow: true, label: 'plant' });
+  mesh.uniforms.uLean = leafOpts.lean || [0, 0];
+  mesh.uniforms.uBendAmp = leafOpts.bendAmp !== undefined ? leafOpts.bendAmp : 0.12;
+  mesh.uniforms.uBendSpeed = leafOpts.bendSpeed !== undefined ? leafOpts.bendSpeed : 0.9;
+  mesh.uniforms.uSwayPhase = rand(0, Math.PI * 2);
+  mesh.uniforms.uColor = leafOpts.color;
+  mesh.uniforms.uTipColor = leafOpts.tipColor;
+  mesh.uniforms.uVeinStrength = leafOpts.veinStrength !== undefined ? leafOpts.veinStrength : 0.12;
+  mesh.uniforms.uMottle = leafOpts.mottling !== undefined ? leafOpts.mottling : 0.16;
+  mesh.uniforms.uRoughness = 0.62;
+  mesh.uniforms.uSpecularStrength = 0.06;
+  mesh.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; return mm; };
+  return mesh;
+}
+
+// ---------- plants ----------
+
+function makeVallisneria(engine, tx, tz) {
+  const program = plantProgram(engine);
+  const meshes = [];
+  const y0 = pebbleHeight(tx, tz) - 0.06;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + rand(-0.25, 0.25);
+    const r = rand(0.04, 0.34);
+    const x = tx + Math.cos(a) * r;
+    const z = tz + Math.sin(a) * r * 0.6;
+    const length = rand(2.35, 3.45);
+    const mesh = makeLeafAt(engine, program, x, y0, z, rand(0, Math.PI * 2), {
+      length,
+      width: rand(0.15, 0.24),
+      segments: 22, cross: 4, cup: 0.08,
+      color: [0.10, 0.42, 0.16],
+      tipColor: [0.34, 0.78, 0.35],
+      bendAmp: rand(0.10, 0.17),
+      bendSpeed: rand(0.55, 0.95),
+      mottling: 0.12,
+      veinStrength: 0.10,
+      leanX: Math.cos(a) * rand(0.10, 0.34),
+      leanZ: Math.sin(a) * rand(0.10, 0.34),
+    });
+    meshes.push(mesh);
+  }
+  return { meshes, type: 'vallisneria' };
+}
+
+function makeJavaFern(engine, tx, tz) {
+  const program = plantProgram(engine);
+  const meshes = [];
+  const y0 = pebbleHeight(tx, tz) - 0.04;
+  for (let s = 0; s < 6; s++) {
+    const stemYaw = (s / 6) * Math.PI * 2 + rand(-0.4, 0.4);
+    const stemLean = rand(0.32, 0.62);
+    const length = rand(0.95, 1.45);
+    const x0 = tx + rand(-0.10, 0.10);
+    const z0 = tz + rand(-0.10, 0.10);
+    meshes.push(makeLeafAt(engine, program, x0, y0, z0, stemYaw, {
+      length,
+      width: 0.60,
+      segments: 16, cross: 6, cup: 0.07,
+      color: [0.22, 0.40, 0.18],
+      tipColor: [0.42, 0.62, 0.28],
+      bendAmp: rand(0.07, 0.11),
+      bendSpeed: rand(0.9, 1.25),
+      mottling: 0.22,
+      veinStrength: 0.06,
+      leanX: Math.cos(stemYaw) * stemLean,
+      leanZ: Math.sin(stemYaw) * stemLean,
+      waviness: 0.030,
+    }));
+  }
+  return { meshes, type: 'javafern' };
+}
+
+function makeAnubias(engine, tx, tz) {
+  const program = plantProgram(engine);
+  const meshes = [];
+  const y0 = pebbleHeight(tx, tz) - 0.05;
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + rand(-0.4, 0.4);
+    const r = rand(0.05, 0.30);
+    const x = tx + Math.cos(a) * r;
+    const z = tz + Math.sin(a) * r * 0.7;
+    const length = rand(0.55, 0.95);
+    const mesh = makeLeafAt(engine, program, x, y0 + 0.06, z, rand(0, Math.PI * 2), {
+      length,
+      width: rand(0.34, 0.46),
+      segments: 10, cross: 5, cup: 0.22,
+      color: [0.16, 0.36, 0.18],
+      tipColor: [0.32, 0.56, 0.28],
+      bendAmp: rand(0.035, 0.07),
+      bendSpeed: rand(0.45, 0.70),
+      mottling: 0.30,
+      veinStrength: 0.16,
+      leanX: Math.cos(a) * rand(0.10, 0.32),
+      leanZ: Math.sin(a) * rand(0.10, 0.32),
+      waviness: 0.022,
+    });
+    meshes.push(mesh);
+  }
+  return { meshes, type: 'anubias' };
+}
+
+function makeCabomba(engine, tx, tz) {
+  const program = plantProgram(engine);
+  const meshes = [];
+  const y0 = pebbleHeight(tx, tz) - 0.05;
+  for (let s = 0; s < 7; s++) {
+    const a = (s / 7) * Math.PI * 2 + rand(-0.35, 0.35);
+    const r = rand(0.04, 0.30);
+    const x = tx + Math.cos(a) * r;
+    const z = tz + Math.sin(a) * r * 0.7;
+    const length = rand(1.45, 2.35);
+    const mesh = makeLeafAt(engine, program, x, y0, z, rand(0, Math.PI * 2), {
+      length,
+      width: rand(0.16, 0.26),
+      segments: 20, cross: 4, cup: 0.10,
+      color: [0.22, 0.56, 0.20],
+      tipColor: [0.48, 0.82, 0.34],
+      bendAmp: rand(0.09, 0.15),
+      bendSpeed: rand(1.05, 1.55),
+      mottling: 0.20,
+      veinStrength: 0.08,
+      leanX: Math.cos(a) * rand(0.12, 0.30),
+      leanZ: Math.sin(a) * rand(0.12, 0.30),
+      waviness: 0.040,
+    });
+    meshes.push(mesh);
+  }
+  return { meshes, type: 'cabomba' };
+}
+
+// ---------- all four plants ----------
+function makePlants(engine) {
+  const meshes = [];
+  const v1 = makeVallisneria(engine, -2.75, -1.15);
+  const v2 = makeJavaFern(engine, -1.85, 1.12);
+  const v3 = makeAnubias(engine, 2.85, 1.05);
+  const v4 = makeCabomba(engine, 1.30, -1.42);
+  meshes.push(...v1.meshes, ...v2.meshes, ...v3.meshes, ...v4.meshes);
+  return { meshes, groups: [v1, v2, v3, v4] };
+}
+
+
+
+// ===== 11-fish.js =====
+// Shared fish shader + procedural builders — 4 species: guppy, clownfish, angelfish, betta.
+
+
+
+// ---------- fan fin geometry ----------
+function fan({ length, maxWidth, profile = 'sin', segments = 14, cross = 10,
+                      scallopAmp = 0, scallopFreq = 4, ruffle = 0.12, curl = 0.03 } = {}) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments; // 0 root → 1 tip
+    const x = -t * length;
+    let full;
+    if (profile === 'sin') full = Math.sin(Math.PI * Math.pow(t, 0.78));
+    else if (profile === 'triangle') full = Math.max(0.02, 1 - t * 0.82);
+    else if (profile === 'rounded') full = Math.sin(Math.PI * Math.pow(t, 0.55));
+    else full = Math.sin(Math.PI * t);
+    full = Math.max(0.02, full) * maxWidth;
+    for (let j = 0; j <= cross; j++) {
+      const u = j / cross; // 0 top → 1 bottom
+      const rim = Math.abs(u - 0.5) * 2;
+      let y = (u - 0.5) * 2 * full * 0.5;
+      if (scallopAmp > 0) y -= rim * rim * scallopAmp * full * 0.16 * (0.5 + 0.5 * Math.cos(u * scallopFreq * Math.PI * 2));
+      const z = curl * rim * rim;
+      pos.push(x, y, z);
+      uv.push(t, u);
+    }
+  }
+  const w = cross + 1;
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < cross; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+// ---------- elliptical body ----------
+const PROFILES = {
+  guppy: { h: (t) => (0.56 + 0.44 * Math.sin(Math.PI * Math.min(1, t / 0.55))) * (1 - smoothstepJS(0.72, 1.0, t) * 0.88),
+           d: (t) => (0.50 + 0.50 * Math.sin(Math.PI * Math.min(1, t / 0.48))) * (1 - smoothstepJS(0.78, 1.0, t) * 0.9) },
+  clown: { h: (t) => (0.80 + 0.20 * Math.sin(Math.PI * Math.min(1, t / 0.62))) * (1 - smoothstepJS(0.66, 1.0, t) * 0.86),
+           d: (t) => (0.74 + 0.26 * Math.sin(Math.PI * Math.min(1, t / 0.55))) * (1 - smoothstepJS(0.72, 1.0, t) * 0.82) },
+  angel: { h: (t) => (0.55 + 0.45 * Math.sin(Math.PI * Math.pow(Math.min(1, t * 1.05), 0.82))) * (t < 0.16 ? (0.6 + 0.4 * (t / 0.16)) : 1) * (1 - smoothstepJS(0.88, 1.0, t) * 0.78),
+           d: (t) => 0.46 * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t / 0.70))) },
+  betta: { h: (t) => (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t / 0.58))) * (1 - smoothstepJS(0.70, 1.0, t) * 0.76),
+           d: (t) => (0.60 + 0.40 * Math.sin(Math.PI * Math.min(1, t / 0.52))) * (1 - smoothstepJS(0.74, 1.0, t) * 0.80) },
+};
+function smoothstepJS(a, b, v) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+function body({ length, height, depth, profile = 'guppy', ringSegs = 30, crossSegs = 16 }) {
+  const prof = PROFILES[profile] || PROFILES.guppy;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= ringSegs; i++) {
+    const t = i / ringSegs;
+    const x = (0.5 - t) * length; // head at +X
+    const hh = (height / 2) * prof.h(t);
+    const dd = (depth / 2) * prof.d(t);
+    for (let j = 0; j <= crossSegs; j++) {
+      const a = (Math.PI * 2 * j) / crossSegs;
+      const y = Math.cos(a) * hh;
+      const z = Math.sin(a) * dd;
+      pos.push(x, y, z);
+      uv.push(t, j / crossSegs);
+    }
+  }
+  const w = crossSegs + 1;
+  for (let i = 0; i < ringSegs; i++) {
+    for (let j = 0; j < crossSegs; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return buildGeometry({ positions: pos, uvs: uv, indices: idx });
+}
+
+// ----- fish shader -----
+const FISH_VS = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+uniform float uTime;
+uniform float uLength;
+uniform float uWaveAmp;
+uniform float uWaveFreq;
+uniform float uWaveSpeed;
+uniform float uWavePhase;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+void main() {
+  vec3 p = aPos;
+  float headness = clamp(0.5 - aPos.x / uLength, 0.0, 1.3);
+  float travel = uWaveFreq * (0.5 - aPos.x / uLength) - uTime * uWaveSpeed + uWavePhase;
+  float amp = uWaveAmp * (0.12 + 0.88 * headness * headness);
+  p.z += sin(travel) * amp;
+  p.y += sin(travel * 0.5 + 1.1) * amp * 0.16;
+  vec4 wp = uModel * vec4(p, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  gl_Position = uViewProj * wp;
+}`;
+
+const FISH_FS = FS_HEAD + `
+uniform float uTime;
+uniform vec3 uCameraPos;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform float uRimStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+uniform int uPattern;
+uniform int uIsFin;
+uniform vec3 uBaseColor;
+uniform vec3 uAccentColor;
+uniform vec3 uSecondColor;
+uniform vec3 uDarkColor;
+uniform float uAlpha;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.005;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.5;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+float n2(vec2 p) {
+  float v = sin(p.x * 12.73 + p.y * 7.31) * 43.7;
+  return fract(v);
+}
+float snoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = n2(i), b = n2(i + vec2(1.0, 0.0)), c = n2(i + vec2(0.0, 1.0)), d = n2(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  float t = vUV.x;          // 0 head → 1 tail
+  float y = vUV.y;          // 0..1 around / across
+  float tt = t + 0.035 * (snoise(vec2(y * 6.0, 0.0)) - 0.5); // irregular band positions
+  vec3 color;
+  float alpha = uAlpha;
+
+  if (uIsFin == 0) {
+    // ---------- body patterns ----------
+    if (uPattern == 0) {
+      // guppy — silver-blue with turquoise iridescent patches
+      float pat = smoothstep(0.42, 0.60, snoise(vec2(tt * 7.0, y * 3.4)));
+      color = mix(uBaseColor, uAccentColor, pat * 0.85);
+      color = mix(color, vec3(0.15, 0.72, 0.52), max(0.0, vNormalW.y) * 0.42);
+    } else if (uPattern == 1) {
+      // clownfish — orange with 3 white bands + dark borders
+      color = uBaseColor;
+      for (int i = 0; i < 3; i++) {
+        float center = i == 0 ? 0.20 : (i == 1 ? 0.50 : 0.78);
+        float d_c = abs(tt - center);
+        float whiteBand = smoothstep(0.075, 0.045, d_c);
+        float darkBorder = smoothstep(0.125, 0.085, d_c) * (1.0 - whiteBand);
+        color = mix(color, vec3(0.92, 0.90, 0.86), whiteBand);
+        color = mix(color, uDarkColor, darkBorder);
+      }
+    } else if (uPattern == 2) {
+      // angelfish — silver with 3 dark vertical bands + pearlescent sheen
+      color = uBaseColor;
+      for (int i = 0; i < 3; i++) {
+        float center = i == 0 ? 0.26 : (i == 1 ? 0.52 : 0.76);
+        float d_c = abs(tt - center);
+        float darkBand = smoothstep(0.065, 0.040, d_c);
+        color = mix(color, uDarkColor, darkBand * 0.92);
+      }
+      color = mix(color, vec3(0.48, 0.80, 0.70), (max(0.0, vNormalW.y) * 0.5 + 0.5) * 0.30);
+    } else {
+      // betta — turquoise head → deep violet body, subtle scales
+      color = mix(uAccentColor, uBaseColor, smoothstep(0.05, 0.72, tt));
+      float scaleBand = sin(tt * 24.0 + sin(y * 6.28318) * 1.8) * 0.5 + 0.5;
+      color *= 0.92 + 0.08 * scaleBand;
+    }
+  } else {
+    // ---------- fin patterns ----------
+    if (uPattern == 0) {
+      // guppy fan — warm orange with dark speckles
+      color = mix(uAccentColor, vec3(0.90, 0.330, 0.12), 0.35);
+      float speckle = step(0.74, n2(vec2(tt * 9.0, y * 26.0)));
+      color = mix(color, uDarkColor, speckle * 0.75);
+      alpha = mix(uAlpha, 0.55, smoothstep(0.70, 1.0, tt));
+    } else if (uPattern == 1) {
+      // clownfish fins — orange with dark edging
+      color = mix(uBaseColor, uAccentColor, 0.25);
+      float rim = smoothstep(0.74, 0.94, tt);
+      color = mix(color, uDarkColor, rim * 0.90);
+      alpha = mix(uAlpha, 0.62, smoothstep(0.75, 1.0, tt));
+    } else if (uPattern == 2) {
+      // angelfish fins — silver with dark bands continuing body
+      color = uBaseColor;
+      for (int i = 0; i < 3; i++) {
+        float center = i == 0 ? 0.26 : (i == 1 ? 0.52 : 0.76);
+        float d_c = abs(tt - center);
+        float darkBand = smoothstep(0.075, 0.045, d_c);
+        color = mix(color, uDarkColor, darkBand * 0.85);
+      }
+      alpha = mix(uAlpha, 0.60, smoothstep(0.62, 1.0, tt));
+    } else {
+      // betta fins — blue → magenta flow with radial rays
+      color = mix(uAccentColor, uSecondColor, smoothstep(0.05, 0.85, tt));
+      float rays = 0.5 + 0.5 * sin(y * 21.0 + tt * 4.0);
+      color *= 0.80 + 0.22 * rays;
+      alpha = mix(uAlpha, 0.52, smoothstep(0.55, 1.0, tt));
+    }
+  }
+
+  // ---------- lighting ----------
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * uSunColor * ndl * mix(0.32, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(260.0, 42.0, uRoughness)) * uSpecularStrength;
+  vec3 specCol = vec3(1.0, 0.98, 0.92) * spec;
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.2) * uRimStrength;
+  vec3 rimCol = rim * mix(vec3(0.55, 0.75, 0.85), vec3(0.9, 0.95, 1.0), N.y * 0.5 + 0.5);
+  vec3 col = ambient + key + fill + specCol + rimCol;
+  col = aces3(col * 1.12);
+  fragColor = vec4(col, alpha);
+}`;
+
+function makeFishProgram(engine) {
+  return engine.makeProgram('fish', FISH_VS, FISH_FS);
+}
+
+// ----- fish assembly -----
+function mkMesh(engine, fish, program, geo, meshOpts = {}) {
+  const m = engine.addMesh(program, geo, Object.assign({ twoSided: true, label: 'fish' }, meshOpts));
+  // fish-specific flag set later via setFishUniforms
+  fish.meshes.push(m);
+  return m;
+}
+
+// Attach a part mesh to a fish: its local matrix (relative to fish origin) is combined
+// with the fish world transform each frame. `localMatrixFn` — (frame) => Float32Array(16)
+function attachPart(fish, mesh, localMatrixFn) {
+  mesh.localMatrixFn = localMatrixFn;
+  mesh.uniforms.uModel = (frame) => {
+    const local = mesh.localMatrixFn(frame);
+    const world = fish.worldMatrix;
+    return world ? mat4Multiply(world, local) : local;
+  };
+  mesh.worldCenterFn = () => fish.worldCenter || { x: 0, y: 3, z: 0 };
+  return mesh;
+}
+
+function makeEyes(engine, fish, program, radius, eyeHeadX, eyeOffsetY, eyeOffsetZ) {
+  const eyeGeo = sphere(1, 10, 8);
+  const eyes = [];
+  for (const side of [-1, 1]) {
+    const e = mkMesh(engine, fish, program, eyeGeo, { twoSided: false, transparent: false, depthWrite: true });
+    e.uniforms.uPattern = -1;
+    e.uniforms.uIsFin = 0;
+    e.uniforms.uBaseColor = [0.030, 0.035, 0.045];
+    e.uniforms.uAccentColor = [0.030, 0.035, 0.045];
+    e.uniforms.uSecondColor = [0.030, 0.035, 0.045];
+    e.uniforms.uDarkColor = [0.030, 0.035, 0.045];
+    e.uniforms.uRoughness = 0.10;
+    e.uniforms.uSpecularStrength = 1.25;
+    e.uniforms.uRimStrength = 0.30;
+    e.uniforms.uLength = fish.length;
+    e.uniforms.uWaveAmp = 0.0;
+    e.uniforms.uWaveFreq = 1.0;
+    e.uniforms.uWaveSpeed = 1.0;
+    e.uniforms.uWavePhase = 0;
+    attachPart(fish, e, () => {
+      const mm = new Array(16).fill(0);
+      mm[0] = radius; mm[5] = radius; mm[10] = radius; mm[15] = 1;
+      mm[12] = eyeHeadX; mm[13] = eyeOffsetY; mm[14] = side * eyeOffsetZ;
+      return mm;
+    });
+    eyes.push(e);
+  }
+  return eyes;
+}
+
+function makeEyeDots(engine, fish, program, radius, eyeHeadX, eyeOffsetY, eyeOffsetZ) {
+  const dotGeo = sphere(1, 6, 5);
+  const dots = [];
+  for (const side of [-1, 1]) {
+    const d = mkMesh(engine, fish, program, dotGeo, { twoSided: false, transparent: false, depthWrite: false });
+    d.uniforms.uPattern = -1;
+    d.uniforms.uIsFin = 0;
+    d.uniforms.uBaseColor = [0.92, 0.93, 0.92];
+    d.uniforms.uAccentColor = [0.92, 0.93, 0.92];
+    d.uniforms.uSecondColor = [0.92, 0.93, 0.92];
+    d.uniforms.uDarkColor = [0.92, 0.93, 0.92];
+    d.uniforms.uRoughness = 0.06;
+    d.uniforms.uSpecularStrength = 1.0;
+    d.uniforms.uRimStrength = 0.0;
+    d.uniforms.uLength = fish.length;
+    d.uniforms.uWaveAmp = 0.0;
+    d.uniforms.uWaveFreq = 1.0;
+    d.uniforms.uWaveSpeed = 1.0;
+    d.uniforms.uWavePhase = 0;
+    attachPart(fish, d, () => {
+      const mm = new Array(16).fill(0);
+      mm[0] = radius; mm[5] = radius; mm[10] = radius; mm[15] = 1;
+      mm[12] = eyeHeadX + radius * 1.6; mm[13] = eyeOffsetY + radius * 0.8; mm[14] = side * eyeOffsetZ - radius * 0.6;
+      return mm;
+    });
+    dots.push(d);
+  }
+  return dots;
+}
+
+function makeMouth(engine, fish, program, radius, eyeHeadX) {
+  // mouth = thin dark box at the snout (unit box scaled in local matrix)
+  const geo = box(1, 1, 1);
+  const m = mkMesh(engine, fish, program, geo, { twoSided: false, transparent: false });
+  m.uniforms.uPattern = -1;
+  m.uniforms.uIsFin = 0;
+  m.uniforms.uBaseColor = [0.04, 0.05, 0.08];
+  m.uniforms.uAccentColor = [0.04, 0.05, 0.08];
+  m.uniforms.uSecondColor = [0.04, 0.05, 0.08];
+  m.uniforms.uDarkColor = [0.04, 0.05, 0.08];
+  m.uniforms.uRoughness = 0.35;
+  m.uniforms.uSpecularStrength = 0.0;
+  m.uniforms.uRimStrength = 0.0;
+  m.uniforms.uLength = fish.length;
+  m.uniforms.uWaveAmp = 0.0;
+  m.uniforms.uWaveFreq = 1.0;
+  m.uniforms.uWaveSpeed = 1.0;
+  m.uniforms.uWavePhase = 0;
+  attachPart(fish, m, () => {
+    const mm = new Array(16).fill(0);
+    mm[0] = 0.055; mm[5] = 0.028; mm[10] = 0.05; mm[15] = 1;
+    mm[12] = eyeHeadX + 0.06; mm[13] = -0.03; mm[14] = 0;
+    return mm;
+  });
+  return m;
+}
+
+function setFishUniforms(mesh, fish, isFin) {
+  mesh.uniforms.uLength = fish.length;
+  mesh.uniforms.uPattern = fish.pattern;
+  mesh.uniforms.uIsFin = isFin ? 1 : 0;
+  mesh.uniforms.uBaseColor = fish.baseColor;
+  mesh.uniforms.uAccentColor = fish.accentColor;
+  mesh.uniforms.uSecondColor = fish.secondColor;
+  mesh.uniforms.uDarkColor = fish.darkColor;
+  mesh.uniforms.uRoughness = fish.roughness;
+  mesh.uniforms.uSpecularStrength = fish.specularStrength;
+  mesh.uniforms.uRimStrength = fish.rimStrength;
+}
+
+function initFishState(species) {
+  return {
+    length: species.length,
+    pattern: species.pattern,
+    baseColor: species.baseColor,
+    accentColor: species.accentColor,
+    secondColor: species.secondColor,
+    darkColor: species.darkColor,
+    roughness: 0.28,
+    specularStrength: 0.85,
+    rimStrength: 0.55,
+    eyeHeadX: species.length * 0.40,
+    eyeOffsetY: species.height * 0.26,
+    eyeOffsetZ: species.depth * 0.44,
+    personality: species.personality,
+    meshes: [],
+    fins: [],
+    bodyMesh: null,
+    filaments: [],
+    pectorals: [],
+    // world state
+    worldMatrix: mat4Identity(),
+    worldCenter: { x: 0, y: 3, z: 0 },
+    pos: { x: 0, y: 3, z: 0 },
+    vel: { x: 0.12, y: 0, z: 0 },
+    yaw: 0, pitch: 0,
+    targetPos: null,
+    hoverUntil: 0,
+    burstUntil: 0,
+    nextTargetAt: 0,
+    phase: rand(0, Math.PI * 2),
+  };
+}
+
+function buildFishParts(engine, fish, species, build) {
+  const program = makeFishProgram(engine);
+  fish.program = program;
+  const L = species.length;
+
+  // body
+  const bodyMesh = mkMesh(engine, fish, program, body({ length: species.length, height: species.height, depth: species.depth, profile: species.profile }));
+  setFishUniforms(bodyMesh, fish, false);
+  bodyMesh.uniforms.uWaveAmp = 0.028;
+  bodyMesh.uniforms.uWaveFreq = 5.2;
+  bodyMesh.uniforms.uWaveSpeed = 6.0;
+  bodyMesh.uniforms.uWavePhase = rand(0, Math.PI * 2);
+  bodyMesh.uniforms.uAlpha = 1.0;
+  attachPart(fish, bodyMesh, () => mat4Identity());
+  fish.bodyMesh = bodyMesh;
+
+  // eyes + dots + mouth
+  const eyes = makeEyes(engine, fish, program, species.height * 0.16, fish.eyeHeadX, fish.eyeOffsetY, fish.eyeOffsetZ);
+  const dots = makeEyeDots(engine, fish, program, species.height * 0.05, fish.eyeHeadX, fish.eyeOffsetY, fish.eyeOffsetZ);
+  const mouth = makeMouth(engine, fish, program, 0, fish.eyeHeadX);
+
+  // fins + filaments
+  build(engine, fish, program);
+
+  return fish;
+}
+
+// pectoral fin builder — attaches as rotating mesh
+function pectoralFin(engine, fish, program, species, side, length, maxWidth, liftScale) {
+  const L = species.length;
+  const p = mkMesh(engine, fish, program, fan({ length, maxWidth, profile: 'sin', segments: 7, cross: 6, curl: 0.02 }), { transparent: true, depthWrite: false });
+  setFishUniforms(p, fish, true);
+  p.uniforms.uWaveAmp = 0.011;
+  p.uniforms.uWaveFreq = 7.0;
+  p.uniforms.uWaveSpeed = 9.0;
+  p.uniforms.uWavePhase = rand(0, Math.PI * 2);
+  p.uniforms.uAlpha = 0.62;
+  p.skipShadow = true;
+  attachPart(fish, p, (frame) => {
+    const flutter = Math.sin(frame.time * 10.0 + side * 2.2 + fish.phase) * 0.45;
+    const mm = new Array(16).fill(0);
+    mm[0] = 1;
+    const c = Math.cos(flutter), s = Math.sin(flutter);
+    mm[5] = c; mm[6] = -s; mm[9] = s; mm[10] = c; mm[15] = 1;
+    mm[12] = L * 0.22;
+    mm[13] = -species.height * 0.14 * liftScale;
+    mm[14] = side * species.depth * 0.55;
+    return mm;
+  });
+  p._side = side;
+  fish.pectorals.push(p);
+  return p;
+}
+
+function backFin(engine, fish, program, species, geo, alpha, amp, freq, speed) {
+  const fin = mkMesh(engine, fish, program, geo, { transparent: true, depthWrite: false });
+  setFishUniforms(fin, fish, true);
+  fin.uniforms.uWaveAmp = amp;
+  fin.uniforms.uWaveFreq = freq;
+  fin.uniforms.uWaveSpeed = speed;
+  fin.uniforms.uWavePhase = rand(0, Math.PI * 2);
+  fin.uniforms.uAlpha = alpha;
+  fin.skipShadow = true;
+  attachPart(fish, fin, () => mat4Identity());
+  return fin;
+}
+
+function setBackFinLocal(fin, offsetX, offsetY, offsetZ) {
+  const mm = new Array(16).fill(0);
+  mm[0] = 1; mm[5] = 1; mm[10] = 1; mm[15] = 1;
+  mm[12] = offsetX; mm[13] = offsetY; mm[14] = offsetZ;
+  fin.localMatrixFn = () => mm;
+  return fin;
+}
+
+function buildGuppy(engine) {
+  const species = {
+    pattern: 0, profile: 'guppy',
+    length: 0.86, height: 0.27, depth: 0.15,
+    baseColor: [0.66, 0.80, 0.92], accentColor: [0.16, 0.82, 0.68], secondColor: [0.94, 0.48, 0.18],
+    darkColor: [0.10, 0.09, 0.10],
+    personality: { name: 'guppy', depth: [2.55, 3.95], speed: 0.52, dart: 1.35, hoverChance: 0.30, turnRate: 3.6, hoverTime: [1.2, 2.6], burstTime: [1.0, 1.8] },
+  };
+  const fish = initFishState(species);
+  buildFishParts(engine, fish, species, (engine, fish, program) => {
+    const L = species.length;
+    const tail = backFin(engine, fish, program, species,
+      fan({ length: 0.52, maxWidth: 0.40, profile: 'sin', segments: 16, cross: 12, scallopAmp: 0.8, scallopFreq: 5, curl: 0.035 }),
+      0.90, 0.052, 6.0, 7.0);
+    setBackFinLocal(tail, -L / 2, 0, 0);
+    fish.fins.push(tail);
+    const dorsal = backFin(engine, fish, program, species,
+      fan({ length: 0.40, maxWidth: 0.20, profile: 'triangle', segments: 10, cross: 8, curl: 0.02 }),
+      0.75, 0.022, 5.4, 6.4);
+    setBackFinLocal(dorsal, 0.04, species.height * 0.42, 0);
+    fish.fins.push(dorsal);
+    const anal = backFin(engine, fish, program, species,
+      fan({ length: 0.30, maxWidth: 0.14, profile: 'triangle', segments: 9, cross: 7, curl: 0.015 }),
+      0.72, 0.020, 5.6, 6.2);
+    setBackFinLocal(anal, -L * 0.12, -species.height * 0.42, 0);
+    fish.fins.push(anal);
+    for (const side of [-1, 1]) pectoralFin(engine, fish, program, species, side, 0.17, 0.085, 1.0);
+  });
+  return fish;
+}
+
+function buildClownfish(engine) {
+  const species = {
+    pattern: 1, profile: 'clown',
+    length: 1.04, height: 0.50, depth: 0.29,
+    baseColor: [0.88, 0.38, 0.08], accentColor: [0.98, 0.46, 0.12], secondColor: [0.96, 0.48, 0.16],
+    darkColor: [0.10, 0.075, 0.06],
+    personality: { name: 'clown', depth: [1.85, 3.35], speed: 0.40, dart: 0.62, hoverChance: 0.35, turnRate: 2.1, hoverTime: [1.6, 2.8], burstTime: [1.2, 2.0] },
+  };
+  const fish = initFishState(species);
+  buildFishParts(engine, fish, species, (engine, fish, program) => {
+    const L = species.length;
+    const tail = backFin(engine, fish, program, species,
+      fan({ length: 0.46, maxWidth: 0.36, profile: 'sin', segments: 15, cross: 12, scallopAmp: 0.6, scallopFreq: 4, curl: 0.03 }),
+      0.92, 0.048, 5.8, 6.6);
+    setBackFinLocal(tail, -L / 2, 0, 0);
+    fish.fins.push(tail);
+    const dorsal = backFin(engine, fish, program, species,
+      fan({ length: 0.44, maxWidth: 0.24, profile: 'triangle', segments: 10, cross: 8, curl: 0.02 }),
+      0.78, 0.024, 5.6, 6.4);
+    setBackFinLocal(dorsal, 0.02, species.height * 0.46, 0);
+    fish.fins.push(dorsal);
+    const anal = backFin(engine, fish, program, species,
+      fan({ length: 0.34, maxWidth: 0.16, profile: 'triangle', segments: 9, cross: 7, scallopAmp: 0.5, scallopFreq: 3, curl: 0.015 }),
+      0.76, 0.020, 5.8, 6.2);
+    setBackFinLocal(anal, -L * 0.14, -species.height * 0.46, 0);
+    fish.fins.push(anal);
+    for (const side of [-1, 1]) pectoralFin(engine, fish, program, species, side, 0.19, 0.10, 1.0);
+  });
+  return fish;
+}
+
+function buildAngelfish(engine) {
+  const species = {
+    pattern: 2, profile: 'angel',
+    length: 0.92, height: 0.74, depth: 0.115,
+    baseColor: [0.72, 0.78, 0.84], accentColor: [0.48, 0.80, 0.70], secondColor: [0.55, 0.80, 0.74],
+    darkColor: [0.10, 0.12, 0.18],
+    personality: { name: 'angel', depth: [1.95, 3.55], speed: 0.36, dart: 0.55, hoverChance: 0.42, turnRate: 1.5, hoverTime: [2.2, 3.6], burstTime: [1.6, 2.6] },
+  };
+  const fish = initFishState(species);
+  buildFishParts(engine, fish, species, (engine, fish, program) => {
+    const L = species.length;
+    const dorsal = backFin(engine, fish, program, species,
+      fan({ length: 0.66, maxWidth: 0.62, profile: 'triangle', segments: 12, cross: 10, curl: 0.018 }),
+      0.74, 0.026, 4.6, 5.2);
+    setBackFinLocal(dorsal, 0.02, species.height * 0.40, 0);
+    fish.fins.push(dorsal);
+    const anal = backFin(engine, fish, program, species,
+      fan({ length: 0.56, maxWidth: 0.44, profile: 'triangle', segments: 11, cross: 9, curl: 0.012 }),
+      0.72, 0.024, 4.7, 5.4);
+    setBackFinLocal(anal, -L * 0.10, -species.height * 0.44, 0);
+    fish.fins.push(anal);
+    const tail = backFin(engine, fish, program, species,
+      fan({ length: 0.32, maxWidth: 0.25, profile: 'sin', segments: 12, cross: 9, scallopAmp: 0.5, scallopFreq: 3, curl: 0.03 }),
+      0.85, 0.034, 5.6, 6.2);
+    setBackFinLocal(tail, -L / 2, 0, 0);
+    fish.fins.push(tail);
+    for (const side of [-1, 1]) pectoralFin(engine, fish, program, species, side, 0.16, 0.085, 0.9);
+    // pelvic filaments
+    for (const side of [-1, 1]) {
+      const fragPos = [], fragUv = [], fragIdx = [];
+      for (let i = 0; i <= 6; i++) {
+        const t = i / 6;
+        const w = 0.030 * (1 - t * 0.78);
+        for (let j = 0; j <= 4; j++) {
+          const a = (Math.PI * 2 * j) / 4;
+          fragPos.push(0.04 - t * 0.10, -0.24 - t * 0.60, Math.sin(a) * w);
+          fragUv.push(t, j / 4);
+        }
+      }
+      const wF = 5;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+        const a = i * wF + j, b = (i + 1) * wF + j, c = i * wF + (j + 1), d = (i + 1) * wF + (j + 1);
+        fragIdx.push(a, b, c, b, d, c);
+      }
+      const filGeo = buildGeometry({ positions: fragPos, uvs: fragUv, indices: fragIdx });
+      const fil = mkMesh(engine, fish, program, filGeo, { transparent: true, depthWrite: false });
+      setFishUniforms(fil, fish, true);
+      fil.uniforms.uAlpha = 0.70;
+      fil.uniforms.uWaveAmp = 0.0;
+      fil.uniforms.uWaveFreq = 1.0; fil.uniforms.uWaveSpeed = 1.0; fil.uniforms.uWavePhase = rand(0, 6.28);
+      fil.skipShadow = true;
+      fil._swayPhase = rand(0, Math.PI * 2);
+      attachPart(fish, fil, (frame) => {
+        const sway = Math.sin(frame.time * 1.35 + fil._swayPhase) * 0.14;
+        const c = Math.cos(sway), s = Math.sin(sway);
+        const mm = new Array(16).fill(0);
+        mm[0] = 1;
+        mm[5] = c; mm[6] = -s; mm[9] = s; mm[10] = c; mm[15] = 1;
+        mm[12] = 0.0; mm[13] = -species.height * 0.28; mm[14] = side * 0.04;
+        return mm;
+      });
+      fish.filaments.push(fil);
+    }
+  });
+  return fish;
+}
+
+function buildBetta(engine) {
+  const species = {
+    pattern: 3, profile: 'betta',
+    length: 0.78, height: 0.42, depth: 0.23,
+    baseColor: [0.16, 0.14, 0.46], accentColor: [0.12, 0.58, 0.78], secondColor: [0.78, 0.28, 0.86],
+    darkColor: [0.08, 0.07, 0.15],
+    personality: { name: 'betta', depth: [2.45, 3.85], speed: 0.30, dart: 0.48, hoverChance: 0.38, turnRate: 1.9, hoverTime: [1.8, 3.0], burstTime: [1.0, 1.7] },
+  };
+  const fish = initFishState(species);
+  buildFishParts(engine, fish, species, (engine, fish, program) => {
+    const L = species.length;
+    const tail = backFin(engine, fish, program, species,
+      fan({ length: 0.88, maxWidth: 0.74, profile: 'rounded', segments: 18, cross: 14, scallopAmp: 0.9, scallopFreq: 5, ruffle: 0.5, curl: 0.05 }),
+      0.86, 0.072, 6.6, 7.4);
+    setBackFinLocal(tail, -L / 2, 0, 0);
+    fish.fins.push(tail);
+    const dorsal = backFin(engine, fish, program, species,
+      fan({ length: 0.78, maxWidth: 0.52, profile: 'rounded', segments: 14, cross: 12, scallopAmp: 0.8, scallopFreq: 4, curl: 0.045 }),
+      0.80, 0.036, 5.4, 6.4);
+    setBackFinLocal(dorsal, 0.04, species.height * 0.44, 0);
+    fish.fins.push(dorsal);
+    const anal = backFin(engine, fish, program, species,
+      fan({ length: 0.62, maxWidth: 0.40, profile: 'rounded', segments: 12, cross: 10, scallopAmp: 0.7, scallopFreq: 4, curl: 0.04 }),
+      0.78, 0.034, 5.3, 6.2);
+    setBackFinLocal(anal, -L * 0.10, -species.height * 0.44, 0);
+    fish.fins.push(anal);
+    for (const side of [-1, 1]) pectoralFin(engine, fish, program, species, side, 0.17, 0.085, 1.0);
+  });
+  return fish;
+}
+
+
+
+
+
+// ===== 12-swim.js =====
+// Fish wandering AI — per-personality motion, obstacle avoidance, wall-bound steering.
+
+
+const TANK = { x: 3.55, z: 1.62, yMin: 1.05, yMax: 4.12 };
+
+const CASTLE_BOX = { xMin: -2.05, xMax: 0.95, zMin: -2.0, zMax: -0.62, height: 2.35 };
+const FILTER = { x: 2.60, z: -1.32, radius: 0.55 };
+const PLANTS = [
+  { x: -2.75, z: -1.15, r: 0.55 },
+  { x: -1.85, z: 1.12, r: 0.55 },
+  { x: 2.85, z: 1.05, r: 0.55 },
+  { x: 1.30, z: -1.42, r: 0.55 },
+];
+
+function avoidance(fish, out) {
+  // returns vector of steering push
+  let px = 0, py = 0, pz = 0;
+  const pos = fish.pos;
+  // tank bounds — gentle push away from edges
+  const bx = TANK.x - Math.abs(pos.x);
+  const bz = TANK.z - Math.abs(pos.z);
+  const yTop = TANK.yMax - pos.y, yBot = pos.y - TANK.yMin;
+  if (bx < 0.55) px += (pos.x > 0 ? -1 : 1) * (0.55 - bx) * 1.9;
+  if (bz < 0.50) pz += (pos.z > 0 ? -1 : 1) * (0.50 - bz) * 1.9;
+  if (yTop < 0.42) py += (0.42 - yTop) * 1.6;
+  if (yBot < 0.34) py -= (0.34 - yBot) * 1.7;
+  // castle — push fish out of the footprint or around it
+  if (pos.x > CASTLE_BOX.xMin - 0.35 && pos.x < CASTLE_BOX.xMax + 0.35 && pos.z > CASTLE_BOX.zMin - 0.35 && pos.z < CASTLE_BOX.zMax + 0.35) {
+    if (pos.y < CASTLE_BOX.height + 0.30) {
+      // push out of the front (doorway side) or laterally
+      const dFront = CASTLE_BOX.zMax + 0.35 - pos.z;
+      const dBack = pos.z - (CASTLE_BOX.zMin - 0.35);
+      if (dFront < dBack) pz += 2.6 * Math.max(0, dFront) + 0.6;
+      else pz -= 2.2 * Math.max(0, dBack) + 0.5;
+      // also push up so fish glides over the top if desperate
+      py += 0.35;
+    }
+  }
+  // filter — circular push
+  const dx = pos.x - FILTER.x, dz = pos.z - FILTER.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < FILTER.radius + 0.30) {
+    const push = (FILTER.radius + 0.30 - dist) * 2.6;
+    px += (dx / (dist || 1)) * push;
+    pz += (dz / (dist || 1)) * push;
+  }
+  // plants — circular push (they are low; push laterally)
+  for (const pl of PLANTS) {
+    const ddx = pos.x - pl.x, ddz = pos.z - pl.z;
+    const d = Math.hypot(ddx, ddz);
+    if (d < pl.r) {
+      const push = (pl.r - d) * 2.0;
+      px += (ddx / (d || 1)) * push;
+      pz += (ddz / (d || 1)) * push;
+    }
+  }
+  out.x = px; out.y = py; out.z = pz;
+}
+
+function randomTarget(fish, time) {
+  const p = fish.personality;
+  const depthBand = p.depth;
+  const t = rand(0.15, 0.85);
+  return {
+    x: rand(-2.4, 2.4),
+    y: depthBand[0] + (depthBand[1] - depthBand[0]) * t,
+    z: rand(-1.05, 1.05),
+  };
+}
+
+function updateFish(fish, dt, time, others) {
+  const p = fish.personality;
+  const pos = fish.pos, vel = fish.vel;
+
+  // movement phase machine: hover vs dart
+  if (!fish.phase) fish.phase = 0;
+  if (time >= fish.nextTargetAt || !fish.targetPos) {
+    // new target + phase decision
+    fish.targetPos = randomTarget(fish, time);
+    fish.nextTargetAt = time + rand(2.4, 4.6);
+    const dart = Math.random() < (p.dart > p.speed ? (1 - p.hoverChance) : 0.5);
+    if (dart) {
+      fish.hoverUntil = 0;
+      fish.burstUntil = time + rand(p.burstTime[0], p.burstTime[1]);
+    } else {
+      fish.hoverUntil = time + rand(p.hoverTime[0], p.hoverTime[1]);
+      fish.burstUntil = 0;
+    }
+  }
+
+  const isHovering = time < fish.hoverUntil || (!fish.burstUntil || time > fish.burstUntil);
+  const isBurst = time < fish.burstUntil;
+  const targetSpeed = isBurst ? p.dart : p.speed;
+
+  // direction toward target
+  const dx = fish.targetPos.x - pos.x, dy = fish.targetPos.y - pos.y, dz = fish.targetPos.z - pos.z;
+  let desiredSpeed = targetSpeed;
+  const dist = Math.hypot(dx, dy, dz);
+  if (dist < 0.35) desiredSpeed = targetSpeed * 0.35;
+  const des = { x: dx, y: dy, z: dz };
+  const l = Math.hypot(des.x, des.y, des.z) || 1;
+  des.x = (des.x / l) * desiredSpeed;
+  des.y = (des.y / l) * desiredSpeed;
+  des.z = (des.z / l) * desiredSpeed;
+
+  // avoidance pushes
+  const push = { x: 0, y: 0, z: 0 };
+  avoidance(fish, push);
+
+  // other-fish repulsion
+  for (const o of others) {
+    if (o === fish) continue;
+    const ox = pos.x - o.pos.x, oy = pos.y - o.pos.y, oz = pos.z - o.pos.z;
+    const d = Math.hypot(ox, oy, oz);
+    if (d < 0.72 && d > 0.0001) {
+      const push2 = (0.72 - d) * 5.5;
+      push.x += (ox / d) * push2;
+      push.y += (oy / d) * push2;
+      push.z += (oz / d) * push2;
+    }
+  }
+
+  // steer
+  const turn = p.turnRate;
+  const alpha = Math.min(1, dt * turn);
+  vel.x += (des.x + push.x - vel.x) * alpha;
+  vel.y += (des.y + push.y - vel.y) * alpha;
+  vel.z += (des.z + push.z - vel.z) * alpha;
+
+  // speed limit
+  const sp = Math.hypot(vel.x, vel.y, vel.z);
+  const maxSp = Math.max(p.dart, p.speed) * 1.35;
+  if (sp > maxSp) {
+    vel.x = (vel.x / sp) * maxSp;
+    vel.y = (vel.y / sp) * maxSp;
+    vel.z = (vel.z / sp) * maxSp;
+  }
+
+  pos.x += vel.x * dt;
+  pos.y += vel.y * dt;
+  pos.z += vel.z * dt;
+
+  // hard bounds (safety net, in case push wasn't enough)
+  pos.x = Math.max(-TANK.x, Math.min(TANK.x, pos.x));
+  pos.z = Math.max(-TANK.z, Math.min(TANK.z, pos.z));
+  pos.y = Math.max(TANK.yMin, Math.min(TANK.yMax, pos.y));
+
+  // orientation
+  const heading = headingFromVelocity(vel);
+  if (heading) {
+    // smooth turn toward heading
+    let dYaw = heading.yaw - fish.yaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    fish.yaw += dYaw * Math.min(1, dt * 5.5);
+    fish.pitch += (heading.pitch - fish.pitch) * Math.min(1, dt * 4.5);
+  }
+
+  // body undulation amplitude scales with speed
+  const speedNorm = Math.min(1, Math.hypot(vel.x, vel.y, vel.z) / Math.max(0.4, p.dart));
+  if (fish.bodyMesh) {
+    fish.bodyMesh.uniforms.uWaveAmp = 0.020 + 0.052 * speedNorm;
+  }
+  for (const fin of fish.fins) fin.uniforms.uWaveAmp = 0.012 + 0.055 * speedNorm;
+
+  // build world transform (yaw about Y, pitch about Z)
+  fish.worldMatrix = mat4FromTRS(
+    { x: pos.x, y: pos.y, z: pos.z },
+    quatFromEuler(fish.yaw, fish.pitch, 0),
+    { x: 1, y: 1, z: 1 }
+  );
+  fish.worldCenter = { x: pos.x, y: pos.y, z: pos.z };
+  fish.phase += dt * (1.2 + speedNorm * 2.2);
+}
+function initFishPose(fish, x, y, z, yawFirst) {
+  fish.pos.x = x; fish.pos.y = y; fish.pos.z = z;
+  fish.yaw = yawFirst !== undefined ? yawFirst : rand(0, Math.PI * 2);
+  fish.pitch = 0;
+  fish.vel.x = Math.cos(fish.yaw) * 0.18;
+  fish.vel.y = 0;
+  fish.vel.z = -Math.sin(fish.yaw) * 0.18;
+  fish.worldCenter = { x: fish.pos.x, y: fish.pos.y, z: fish.pos.z };
+  fish.worldMatrix = mat4FromTRS(
+    { x: fish.pos.x, y: fish.pos.y, z: fish.pos.z },
+    quatFromEuler(fish.yaw, 0, 0),
+    { x: 1, y: 1, z: 1 }
+  );
+}
+
+
+// ===== 13-crab.js =====
+// Walking crab — sideways movement, pinchers, 4 legs per side, pause/reverse behavior.
+
+
+
+
+function buildLegGeometry(side) {
+  const seg1 = catmullRom([
+    { x: 0, y: 0, z: 0 },
+    { x: 0.10, y: -0.09, z: -0.02 },
+    { x: 0.26, y: -0.20, z: -0.06 },
+  ], 4);
+  const legGeo = tube(seg1, 0.042, 5, 6);
+  if (side === -1) {
+    // mirror the leg to the opposite side with a proper 180° rotation about Y
+    const quat = quatFromEuler(Math.PI, 0, 0);
+    return bakeGeometry(legGeo, { quat });
+  }
+  return legGeo;
+}
+
+function buildClawGeometry(size) {
+  const g = sphere(1, 12, 9);
+  const bg = bakeGeometry(g, { scale: { x: 0.115 * size, y: 0.095 * size, z: 0.21 * size } });
+  return bg;
+}
+
+function makeCrabMaterial(engine) {
+  const fs = FS_HEAD + `
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform float uStripes;
+uniform vec3 uSunColor;
+uniform vec3 uSunDir;
+uniform vec3 uCameraPos;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.006;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.6;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+float pnoise2(vec2 p) {
+  float v = sin(p.x * 17.17 + p.y * 9.31) * 43.7;
+  return fract(v);
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 color = vColorF * uSunColor;
+  float stripe = smoothstep(0.10, 0.02, abs(vWorldPos.x)) * uStripes;
+  float mottling = pnoise2(floor(vWorldPos.xz * 16.0)) * 0.12 + pnoise2(floor(vWorldPos.xz * 40.0)) * 0.06;
+  color *= 1.0 - stripe * 0.55;
+  color *= (0.90 + mottling);
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength * 0.9;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * ndl * mix(0.30, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(34.0, 8.0, uRoughness)) * uSpecularStrength;
+  vec3 col = ambient + key + fill + vec3(spec);
+  col = aces3(col * 1.14);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+in vec3 aColor;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+out vec3 vColorF;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  vColorF = aColor;
+  gl_Position = uViewProj * wp;
+}`;
+  return engine.makeProgram('crab', vs, fs.replace('in vec2 vUV;', 'in vec2 vUV;\nin vec3 vColorF;'));
+}
+
+function makeCrabMesh(engine, prog, geo, tint, stripes) {
+  const mesh = engine.addMesh(prog, geo, { twoSided: true, label: 'crab' });
+  mesh.uniforms.uStripes = stripes;
+  mesh.uniforms.uRoughness = 0.42;
+  mesh.uniforms.uSpecularStrength = 0.38;
+  mesh.uniforms.uModel = () => mat4Identity();
+  return mesh;
+}
+
+function colored(geo, tint) {
+  setVertexColors(geo, tint);
+  return geo;
+}
+
+function makeCrab(engine) {
+  const prog = makeCrabMaterial(engine);
+
+  // ---- body ----
+  const bodyGeo = colored(bakeGeometry(sphere(1, 22, 15), { scale: { x: 0.36, y: 0.175, z: 0.27 } }), [0.72, 0.34, 0.16]);
+  const bodyMesh = makeCrabMesh(engine, prog, bodyGeo, [0.72, 0.34, 0.16], 1.0);
+
+  // ---- chelae (pinchers) — left dominant ----
+  const chelae = [];
+  for (const side of [-1, 1]) {
+    const size = side === 1 ? 1.0 : 0.86;
+    const clawGeo = colored(buildClawGeometry(size), [0.70, 0.32, 0.15]);
+    const claw = makeCrabMesh(engine, prog, clawGeo, [0.70, 0.32, 0.15], 0.0);
+    claw.uniforms.uRoughness = 0.40;
+    claw.uniforms.uSpecularStrength = 0.42;
+    claw._side = side;
+    claw._local = { x: side * 0.11, y: 0.035, z: 0.185 };
+    chelae.push(claw);
+  }
+
+  // ---- legs — 4 per side ----
+  const legOffsetZ = [-0.11, -0.04, 0.04, 0.11];
+  const legs = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const legGeo = colored(buildLegGeometry(side), [0.60, 0.27, 0.13]);
+      const leg = makeCrabMesh(engine, prog, legGeo, [0.60, 0.27, 0.13], 0.0);
+      leg.uniforms.uRoughness = 0.46;
+      leg.uniforms.uSpecularStrength = 0.30;
+      leg._side = side;
+      leg._index = i;
+      leg._local = { x: side * 0.22, y: -0.02, z: legOffsetZ[i] };
+      legs.push(leg);
+    }
+  }
+
+  // ---- antennae ----
+  const antennae = [];
+  for (const side of [-1, 1]) {
+    const antGeo = tube(catmullRom([
+      { x: 0, y: 0, z: 0 },
+      { x: side * 0.045, y: 0.055, z: 0.06 },
+      { x: side * 0.09, y: 0.10, z: 0.13 },
+    ], 4), 0.012, 4, 6);
+    colored(antGeo, [0.72, 0.34, 0.16]);
+    const ant = makeCrabMesh(engine, prog, antGeo, [0.72, 0.34, 0.16], 0.0);
+    ant.uniforms.uRoughness = 0.55;
+    ant.uniforms.uSpecularStrength = 0.2;
+    ant._side = side;
+    ant._local = { x: side * 0.055, y: 0.075, z: 0.22 };
+    antennae.push(ant);
+  }
+
+  const state = {
+    pos: { x: -1.9, y: 0.42, z: 0.95 },
+    walkDir: 1,
+    walkSpeed: 0.26,
+    walkPhase: 0,
+    walking: true,
+    holdUntil: 0,
+    minX: -2.30, maxX: 0.78,
+  };
+
+  const allMeshes = [bodyMesh, ...chelae, ...legs, ...antennae];
+
+  function update(dt, time) {
+    const p = state.pos;
+    const surf = pebbleHeight(p.x, p.z);
+    p.y = surf + 0.150 + Math.abs(Math.sin(state.walkPhase * 2)) * 0.018;
+
+    if (time < state.holdUntil) {
+      state.walking = false;
+    } else {
+      if (!state.walking && Math.random() < dt * 0.35) state.walking = true;
+      if (state.walking) {
+        p.x += state.walkDir * state.walkSpeed * dt;
+        state.walkPhase += dt * 3.4;
+        if (p.x < state.minX || p.x > state.maxX) {
+          state.walkDir *= -1;
+          state.holdUntil = time + rand(0.4, 1.0);
+          state.walking = false;
+        } else if (Math.random() < dt * 0.20) {
+          state.walking = false;
+          state.holdUntil = time + rand(0.7, 2.0);
+        }
+      }
+    }
+
+    const rock = state.walking ? Math.sin(state.walkPhase * 2) * 0.045 : 0;
+    const bodyQuat = quatFromEuler(0, 0, rock);
+    const parent = mat4FromTRS({ x: p.x, y: p.y, z: p.z }, bodyQuat, { x: 1, y: 1, z: 1 });
+
+    bodyMesh.uniforms.uModel = () => parent;
+    bodyMesh.worldCenterFn = () => p;
+
+    // legs
+    for (const leg of legs) {
+      const side = leg._side, idx = leg._index;
+      const lift = state.walking ? 0.22 * Math.max(0, Math.sin(state.walkPhase + idx * 1.57)) : 0;
+      const angle = (side === 1 ? 1 : -1) * lift;
+      const attachLocal = leg._local;
+      const attachMat = mat4FromTRS({ x: attachLocal.x, y: attachLocal.y, z: attachLocal.z }, mat4Identity(), { x: 1, y: 1, z: 1 });
+      const rotMat = mat4FromTRS({ x: 0, y: 0, z: 0 }, quatFromEuler(0, angle, 0), { x: 1, y: 1, z: 1 });
+      const world = mat4Multiply(parent, mat4Multiply(attachMat, rotMat));
+      leg.uniforms.uModel = () => world;
+      leg.worldCenterFn = () => p;
+    }
+
+    // chelae
+    for (const claw of chelae) {
+      const side = claw._side;
+      const isSide = side;
+      const liftAng = state.walking ? 0.07 : (0.32 + 0.10 * Math.sin(time * 2.1 + isSide));
+      const pinch = 1.0 + Math.sin(time * 2.4 + side * 0.8) * 0.10;
+      const local = claw._local;
+      const rotMat = mat4FromTRS({ x: local.x, y: local.y, z: local.z }, quatFromEuler(0, liftAng * 0.45, 0), { x: 1, y: 1, z: 1 });
+      // pinch the claw in z-scale — keep z = pinch on local matrix
+      const world = mat4Multiply(parent, rotMat);
+      // scale z via parent compose: apply pinch on local matrix
+      const pinchMat = mat4FromTRS({ x: 0, y: 0, z: 0 }, quatFromEuler(0, 0, 0), { x: 1, y: 1, z: pinch });
+      const world2 = mat4Multiply(world, pinchMat);
+      claw.uniforms.uModel = () => world2;
+      claw.worldCenterFn = () => p;
+    }
+
+    // antennae
+    for (const ant of antennae) {
+      const side = ant._side;
+      const sway = Math.sin(time * 4.3 + side * 2.4) * 0.28;
+      const local = ant._local;
+      const attachMat = mat4FromTRS({ x: local.x, y: local.y, z: local.z }, mat4Identity(), { x: 1, y: 1, z: 1 });
+      const rotMat = mat4FromTRS({ x: 0, y: 0, z: 0 }, quatFromEuler(0, 0.3 + sway, 0), { x: 1, y: 1, z: 1 });
+      const world = mat4Multiply(parent, mat4Multiply(attachMat, rotMat));
+      ant.uniforms.uModel = () => world;
+      ant.worldCenterFn = () => p;
+    }
+  }
+
+  return {
+    meshes: allMeshes,
+    update,
+    bodyMesh,
+  };
+}
+
+
+
+
+// ===== 14-snails.js =====
+// Two snails — one crawling the substrate, one drifting on the inside front glass.
+
+
+
+
+function makeSnailMaterial(engine) {
+  const fs = FS_HEAD + `
+uniform float uRoughness;
+uniform float uSpecularStrength;
+uniform float uRings;
+uniform vec3 uSunColor;
+uniform vec3 uSunDir;
+uniform vec3 uCameraPos;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillStrength;
+uniform vec3 uHemiSky;
+uniform vec3 uHemiGround;
+uniform float uHemiStrength;
+uniform float uKeyStrength;
+uniform sampler2DShadow uShadowMap;
+uniform mat4 uLightViewProj;
+layout(location = 0) out vec4 fragColor;
+vec3 aces3(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float shadowFactor(vec3 worldPos) {\n  return 1.0; // TEMP
+  vec4 clip = uLightViewProj * vec4(worldPos, 1.0);
+  vec3 ndc = clip.xyz / clip.w;
+  if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) return 1.0;
+  float depth = ndc.z * 0.5 + 0.5;
+  vec2 uv = vec2(ndc.x * 0.5 + 0.5, ndc.y * 0.5 + 0.5);
+  float bias = 0.006;
+  float sum = 0.0;
+  const float texel = 1.0 / 1024.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+    vec2 off = vec2(float(i), float(j)) * texel * 1.6;
+    sum += texture(uShadowMap, vec3(uv + off, depth - bias));
+  }
+  return sum / 9.0;
+}
+void main() {
+  vec3 N = normalize(vNormalW);
+  vec3 color = vColorF * uSunColor;
+  // shell ridge rings along the spiral (uv.x runs along the tube path)
+  float rings = 1.0 - uRings * 0.16 * (0.5 + 0.5 * sin(vUV.x * 38.0));
+  color *= rings;
+  float hemi = N.y * 0.5 + 0.5;
+  vec3 ambient = mix(uHemiGround, uHemiSky, hemi) * uHemiStrength * 0.9;
+  float ndl = max(dot(N, uSunDir), 0.0);
+  float sh = shadowFactor(vWorldPos);
+  vec3 key = color * ndl * mix(0.30, 1.0, sh) * uKeyStrength;
+  float ndl2 = max(dot(N, normalize(uFillDir)), 0.0);
+  vec3 fill = color * uFillColor * ndl2 * uFillStrength;
+  vec3 V = normalize(uCameraPos - vWorldPos);
+  vec3 H = normalize(uSunDir + V);
+  float spec = pow(max(dot(N, H), 0.0), mix(32.0, 8.0, uRoughness)) * uSpecularStrength;
+  vec3 col = ambient + key + fill + vec3(spec);
+  col = aces3(col * 1.12);
+  fragColor = vec4(col, 1.0);
+}`;
+  const vs = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+in vec3 aColor;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+out vec3 vColorF;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+  vUV = aUV;
+  vColorF = aColor;
+  gl_Position = uViewProj * wp;
+}`;
+  return engine.makeProgram('snail', vs, fs.replace('in vec2 vUV;', 'in vec2 vUV;\nin vec3 vColorF;'));
+}
+
+function colored(geo, tint) { setVertexColors(geo, tint); return geo; }
+
+function makeShellGeometry(radius = 0.30, height = 0.30) {
+  // spire-like spiral shell — axis vertical — apex at top
+  const steps = 26;
+  const total = Math.PI * 2.30;
+  const path = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const theta = t * total;
+    const r = 0.045 + (radius - 0.045) * Math.pow(t, 0.82);
+    const y = height * (1.0 - t * 0.86);
+    path.push({ x: Math.cos(theta) * r, y: y, z: Math.sin(theta) * r });
+  }
+  // vary tube radius along the path by building it in segments
+  return buildSegmentedShell(path, radius);
+}
+
+function buildSegmentedShell(path, maxR) {
+  // tube with varying radius — build manually
+  const pos = [], nrm = [], uv = [], idx = [];
+  const radialSegs = 10;
+  const n = path.length;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const tubeR = (0.035 + 0.100 * Math.pow(t, 0.9));
+    // tangent (central difference)
+    const p0 = path[Math.max(0, i - 1)], p1 = path[Math.min(n - 1, i + 1)];
+    const tx = p1.x - p0.x, ty = p1.y - p0.y, tz = p1.z - p0.z;
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    const ux = tx / tl, uy = ty / tl, uz = tz / tl;
+    const up = Math.abs(uy) < 0.95 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+    let side = { x: uy * up.z - uz * up.y, y: uz * up.x - ux * up.z, z: ux * up.y - uy * up.x };
+    const sl = Math.hypot(side.x, side.y, side.z) || 1;
+    side.x /= sl; side.y /= sl; side.z /= sl;
+    let upv = { x: uy * side.z - uz * side.y, y: uz * side.x - ux * side.z, z: ux * side.y - uy * side.x };
+    for (let j = 0; j <= radialSegs; j++) {
+      const a = (Math.PI * 2 * j) / radialSegs;
+      const cx = Math.cos(a), sx = Math.sin(a);
+      pos.push(
+        path[i].x + side.x * cx * tubeR + upv.x * sx * tubeR,
+        path[i].y + side.y * cx * tubeR + upv.y * sx * tubeR,
+        path[i].z + side.z * cx * tubeR + upv.z * sx * tubeR
+      );
+      nrm.push(side.x * cx + upv.x * sx, side.y * cx + upv.y * sx, side.z * cx + upv.z * sx);
+      uv.push(t, j / radialSegs);
+    }
+  }
+  const w = radialSegs + 1;
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = i * w + j, b = (i + 1) * w + j, c = i * w + (j + 1), d = (i + 1) * w + (j + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), idx: new Uint32Array(idx), posCount: pos.length / 3 };
+}
+
+function makeBodyGeometry() {
+  // elongated capsule + head wedge — squash the sphere
+  const bodyGeo = sphere(1, 20, 12);
+  return bakeGeometry(bodyGeo, { scale: { x: 0.26, y: 0.13, z: 0.185 } });
+}
+
+function makeStalT(side) {
+  // single eyestalk — thin tapered tube
+  const path = catmullRom([
+    { x: 0, y: 0, z: 0 },
+    { x: 0.035, y: 0.10, z: 0 },
+    { x: 0.07, y: 0.16, z: 0 },
+  ], 3);
+  const geo = tube(path, 0.016, 4, 4);
+  return geo;
+}
+
+function makeSnail(engine, shellRadius, bodyLen, shellTint, bodyTint) {
+  const prog = makeSnailMaterial(engine);
+  // shell
+  const shellGeo = colored(makeShellGeometry(shellRadius, shellRadius * 1.05), shellTint);
+  const shellMesh = engine.addMesh(prog, shellGeo, { twoSided: true, label: 'snail' });
+  shellMesh.uniforms.uRings = 1.0;
+  shellMesh.uniforms.uRoughness = 0.52;
+  shellMesh.uniforms.uSpecularStrength = 0.30;
+  shellMesh.uniforms.uModel = () => mat4Identity();
+
+  // body — squash (forward axis +X), scaled to this snail's size
+  const s = bodyLen / 0.52;
+  const bodyGeo = colored(bakeGeometry(makeBodyGeometry(), { scale: { x: s, y: s, z: s } }), bodyTint);
+  const bodyMesh = engine.addMesh(prog, bodyGeo, { twoSided: false, label: 'snail' });
+  bodyMesh.uniforms.uRings = 0.55;
+  bodyMesh.uniforms.uRoughness = 0.66;
+  bodyMesh.uniforms.uSpecularStrength = 0.18;
+  bodyMesh.uniforms.uModel = () => mat4Identity();
+
+  // eyestalks (static geometry, per-frame rotation not required — body already moves)
+  const stalks = [];
+  for (const side of [-1, 1]) {
+    const stalkGeo = colored(makeStalT(side), bodyTint);
+    const stalk = engine.addMesh(prog, stalkGeo, { twoSided: true, label: 'snail' });
+    stalk.uniforms.uRings = 0;
+    stalk.uniforms.uRoughness = 0.7;
+    stalk.uniforms.uSpecularStrength = 0.15;
+    stalk._side = side;
+    stalks.push(stalk);
+  }
+
+  const meshes = [shellMesh, bodyMesh, ...stalks];
+  return { shellMesh, bodyMesh, stalks, meshes, scale: s };
+}
+
+function makeSnails(engine) {
+  // bottom snail
+  const bottom = makeSnail(engine, 0.21, 0.52, [0.55, 0.44, 0.33], [0.66, 0.56, 0.44]);
+  // front glass snail (smaller)
+  const glass = makeSnail(engine, 0.15, 0.36, [0.48, 0.38, 0.30], [0.62, 0.54, 0.42]);
+
+  const state = {
+    bottom: {
+      pos: { x: -0.55, y: 0.38, z: 0.95 },
+      yaw: 0.4, pitch: 0,
+      target: { x: -0.55, z: 0.95 },
+      pausedUntil: 0, nextTargetAt: 0,
+      speed: 0.075, stepPhase: 0,
+    },
+    glass: {
+      pos: { x: 1.10, y: 0.85, z: 1.90 },
+      xTarget: 1.10, yTarget: 2.3,
+      pausedUntil: 0, nextTargetAt: 0,
+      stepPhase: 0,
+      climbPhase: 0,
+    },
+  };
+
+  // front-glass snail — static vertical climb
+  state.glass.yTarget = 0.7 + Math.random() * 1.6;
+
+  function update(dt, time) {
+    // ---- bottom snail ----
+    const b = state.bottom;
+    const sub = pebbleHeight(b.pos.x, b.pos.z);
+    b.pos.y = sub + 0.115 + Math.abs(Math.sin(b.stepPhase)) * 0.012;
+    if (time > b.pausedUntil && time > b.nextTargetAt) {
+      // pick new target
+      const a = rand(0, Math.PI * 2);
+      b.target = { x: Math.max(-2.3, Math.min(2.3, b.pos.x + Math.cos(a) * rand(0.4, 1.1))),
+                   z: Math.max(0.15, Math.min(1.55, b.pos.z + Math.sin(a) * rand(0.3, 0.85))) };
+      b.nextTargetAt = time + rand(2.5, 5.5);
+      b.pausedUntil = time + rand(0.8, 2.2);
+      if (Math.random() < 0.45) {
+        b.target = { x: b.pos.x, z: b.pos.z };
+        b.nextTargetAt = time + rand(2.2, 5.0);
+        b.pausedUntil = time + rand(1.4, 2.6);
+      }
+    }
+    const dx = b.target.x - b.pos.x, dz = b.target.z - b.pos.z;
+    const d = Math.hypot(dx, dz);
+    const moving = d > 0.10 && time > b.pausedUntil;
+    if (moving) {
+      b.yaw = Math.atan2(-dz, dx);
+      b.pos.x += (dx / d) * b.speed * dt;
+      b.pos.z += (dz / d) * b.speed * dt;
+      b.stepPhase += dt * 3.6;
+    }
+    const bottomQuat = quatFromEuler(b.yaw, 0, Math.sin(b.stepPhase * 0.8) * 0.03);
+    const bottomWorld = mat4FromTRS(
+      { x: b.pos.x, y: b.pos.y, z: b.pos.z },
+      bottomQuat,
+      { x: 1, y: 1, z: 1 }
+    );
+    const shellLocal = mat4FromTRS({ x: -0.10, y: 0.135, z: 0 }, quatFromEuler(0, 0, 0), { x: 1, y: 1, z: 1 });
+    const stalkL = mat4FromTRS({ x: 0.24 * bottom.scale, y: 0.06 * bottom.scale, z: 0.055 * bottom.scale }, quatFromEuler(0, -(Math.PI / 2 - 0.25), (moving ? Math.sin(time * 3.6) * 0.22 : 0)), { x: 1, y: 1, z: 1 });
+    const stalkR = mat4FromTRS({ x: 0.24 * bottom.scale, y: 0.06 * bottom.scale, z: -0.055 * bottom.scale }, quatFromEuler(0, -(Math.PI / 2 - 0.25), (moving ? -Math.sin(time * 3.6) * 0.22 : 0)), { x: 1, y: 1, z: 1 });
+    bottom.shellMesh.uniforms.uModel = () => mat4Multiply(bottomWorld, shellLocal);
+    bottom.bodyMesh.uniforms.uModel = () => bottomWorld;
+    bottom.stalks[0].uniforms.uModel = () => mat4Multiply(bottomWorld, stalkL);
+    bottom.stalks[1].uniforms.uModel = () => mat4Multiply(bottomWorld, stalkR);
+    bottom.shellMesh.worldCenterFn = () => b.pos;
+    bottom.bodyMesh.worldCenterFn = () => b.pos;
+    bottom.stalks[0].worldCenterFn = () => b.pos;
+    bottom.stalks[1].worldCenterFn = () => b.pos;
+
+    // ---- glass snail ----
+    const g = state.glass;
+    // creeps up slowly; at the top pauses
+    if (time > g.pausedUntil) {
+      if (g.yTarget > 2.55) {
+        g.pausedUntil = time + rand(3.0, 6.0); // dwell
+        g.yTarget = 0.7 + Math.random() * 0.4;
+      } else {
+        g.yTarget = 2.2 + Math.random() * 0.5;
+      }
+      g.stepPhase += 0.5;
+      if (Math.random() < dt * 0.06) g.xTarget = Math.max(-2.2, Math.min(2.2, g.xTarget + rand(-0.35, 0.35)));
+    }
+    const ddY = g.yTarget - g.pos.y, ddX = g.xTarget - g.pos.x;
+    const dTotal = Math.hypot(ddX, ddY);
+    const glassMoving = dTotal > 0.08 && time > g.pausedUntil;
+    if (glassMoving) {
+      g.pos.x += (ddX / (dTotal || 1)) * 0.10 * dt;
+      g.pos.y += (ddY / (dTotal || 1)) * 0.060 * dt;
+      g.stepPhase += dt * 3.1;
+    }
+    const glassYaw = Math.atan2(0.0, 1.0); // faces forward (+Z)
+    const glassQuat = quatFromEuler(0, 0, 0);
+    const glassWorld = mat4FromTRS(
+      { x: g.pos.x, y: g.pos.y, z: g.pos.z },
+      glassQuat,
+      { x: 1, y: 1, z: 1 }
+    );
+    const glassShellLocal = mat4FromTRS({ x: 0.0, y: 0.115, z: 0 }, quatFromEuler(0, 0, 0), { x: 1, y: 1, z: 1 });
+    const glassStalkL = mat4FromTRS({ x: 0.0, y: 0.055, z: 0.14 * glass.scale }, quatFromEuler(0, -(Math.PI / 2 - 0.25), Math.sin(time * 3.2) * 0.20), { x: 1, y: 1, z: 1 });
+    const glassStalkR = mat4FromTRS({ x: 0.0, y: 0.055, z: -0.14 * glass.scale }, quatFromEuler(0, -(Math.PI / 2 - 0.25), -Math.sin(time * 3.2) * 0.20), { x: 1, y: 1, z: 1 });
+    glass.shellMesh.uniforms.uModel = () => mat4Multiply(glassWorld, glassShellLocal);
+    glass.bodyMesh.uniforms.uModel = () => glassWorld;
+    glass.stalks[0].uniforms.uModel = () => mat4Multiply(glassWorld, glassStalkL);
+    glass.stalks[1].uniforms.uModel = () => mat4Multiply(glassWorld, glassStalkR);
+    glass.shellMesh.worldCenterFn = () => g.pos;
+    glass.bodyMesh.worldCenterFn = () => g.pos;
+    glass.stalks[0].worldCenterFn = () => g.pos;
+    glass.stalks[1].worldCenterFn = () => g.pos;
+  }
+
+  return {
+    meshes: [...bottom.meshes, ...glass.meshes],
+    bottom, glass,
+    update,
+  };
+}
+
+
+
+
+// ===== 15-particles.js =====
+// Dust motes (air) + plankton specks (water) — one billboard mesh, shader-animated.
+
+
+
+function makeParticles(engine) {
+  const COUNT = 90;
+  const pos = [], nrm = [], uv = [], idx = [];
+  let vi = 0;
+  for (let i = 0; i < COUNT; i++) {
+    const inWater = Math.random() < 0.42;
+    const bx = rand(-3.5, 3.5);
+    const bz = rand(-1.55, 1.55);
+    const yBase = inWater ? 0.35 : 4.78;
+    const phase = Math.random() * 6.28318;
+    const seed = Math.random();
+    const corners = [
+      { x: -1, y: -1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: 1, y: 1 },
+    ];
+    for (let j = 0; j < 4; j++) {
+      pos.push(bx, yBase, bz);
+      nrm.push(corners[j].x, corners[j].y, 0);
+      uv.push(phase, seed);
+    }
+    const a = vi, b = vi + 1, c = vi + 2, d = vi + 3;
+    idx.push(a, b, c, b, d, c);
+    vi += 4;
+  }
+  const geometry = buildGeometry({ positions: pos, uvs: uv, indices: idx });
+
+  const vs = VS_HEAD + `
+uniform mat4 uModel;
+uniform mat4 uViewProj;
+uniform float uTime;
+uniform vec3 uCameraPos;
+out vec2 vCorner;
+out float vSeed;
+void main() {
+  float phase = aUV.x;
+  float seed = aUV.y;
+  float speed = 0.05 + seed * 0.11;
+  float y = aPos.y + mod(phase * 4.0 + uTime * speed, 4.25);
+  vec3 pos = vec3(aPos.x + sin(uTime * 0.35 + phase * 12.0) * 0.32, y, aPos.z + cos(uTime * 0.28 + phase * 9.0) * 0.22);
+  vec3 toCam = uCameraPos - pos;
+  vec3 right = normalize(cross(toCam, vec3(0.0, 1.0, 0.0)));
+  vec3 up = normalize(cross(right, toCam));
+  float size = 0.030 + seed * 0.045;
+  pos += right * (aNormal.x * size) + up * (aNormal.y * size);
+  vCorner = aNormal.xy;
+  vSeed = seed;
+  vec4 wp = uModel * vec4(pos, 1.0);
+  gl_Position = uViewProj * wp;
+}`;
+
+  const fs = `layout(location = 0) out vec4 fragColor;
+in vec2 vCorner;
+in float vSeed;
+vec3 aces2(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+void main() {
+  float d = length(vCorner);
+  float alpha = smoothstep(1.05, 0.20, d) * 0.55;
+  if (alpha <= 0.012) discard;
+  vec3 col = mix(vec3(0.62, 0.75, 0.90), vec3(0.98, 0.96, 0.88), vSeed * 0.55);
+  fragColor = vec4(aces2(col * 1.1), alpha);
+}`;
+  const prog = engine.makeProgram('particles', vs, fs);
+  const mesh = engine.addMesh(prog, geometry, { transparent: true, depthWrite: false, twoSided: true, skipShadow: true, skipRefraction: true, blending: true, label: 'particles' });
+  mesh.uniforms.uModel = () => { const mm = new Array(16).fill(0); mm[0]=1; mm[5]=1; mm[10]=1; mm[15]=1; return mm; };
+  return { mesh };
+}
+
+
+// ===== 16-main.js =====
+// Main loop — wiring: scene, animation, camera, HUD, reset/pause.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function startAquarium() {
+  const canvas = document.getElementById('c');
+  const engine = new Engine(canvas);
+  const camera = new OrbitCamera(canvas);
+  // TEMP DEBUG: close-up of guppy
+  camera.theta = 0.30; camera.phi = 1.02; camera.distance = 3.4;
+  camera.target = { x: 2.05, y: 3.25, z: 0.85 };
+  camera.targetTarget = { x: 2.05, y: 3.25, z: 0.85 };
+
+  // ---- scene ----
+  const dome = makeBackgroundDome(engine);
+  const ground = makeGround(engine);
+  const pedestal = makePedestal(engine);
+  const glass = makeGlass(engine);
+  const water = makeWater(engine);
+  const meniscus = makeMeniscus(engine);
+  const lights = makeLights();
+  const pebbles = makePebbles(engine);
+  const castle = makeCastle(engine);
+  const filter = makeFilter(engine);
+  const plants = makePlants(engine);
+  const particles = makeParticles(engine);
+
+  // ---- creatures ----
+  const fishList = [buildGuppy(engine), buildClownfish(engine), buildAngelfish(engine), buildBetta(engine)];
+  initFishPose(fishList[0],  2.05, 3.25, 0.85, -2.35);
+  initFishPose(fishList[1], -2.15, 2.50, 0.90, 0.55);
+  initFishPose(fishList[2], -0.45, 2.85, 0.55, 2.35);
+  initFishPose(fishList[3],  1.75, 3.55, -0.45, 3.30);
+
+  const crab = makeCrab(engine);
+  const snails = makeSnails(engine);
+
+  // ---- lights ----
+  const sunLen = Math.hypot(lights.dir[0], lights.dir[1], lights.dir[2]) || 1;
+  const sunDir = { x: lights.dir[0] / sunLen, y: lights.dir[1] / sunLen, z: lights.dir[2] / sunLen };
+  const fillDirN = Math.hypot(lights.fillDir[0], lights.fillDir[1], lights.fillDir[2]) || 1;
+  const fillDir = { x: lights.fillDir[0] / fillDirN, y: lights.fillDir[1] / fillDirN, z: lights.fillDir[2] / fillDirN };
+
+  // ---- state ----
+  let time = 0;
+  let paused = false;
+  const ripples = []; // {x, z, age, strength}
+  let lastTs = null;
+  let pendingGlError = 0;
+
+  const shared = {
+    uTime: 0,
+    uViewProj: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    uCameraPos: [0, 2.25, 12],
+    uSunDir: [sunDir.x, sunDir.y, sunDir.z],
+    uSunColor: lights.color,
+    uFillDir: [fillDir.x, fillDir.y, fillDir.z],
+    uFillColor: lights.fillColor,
+    uHemiSky: lights.hemiSky,
+    uHemiGround: lights.hemiGround,
+    uHemiStrength: lights.hemiStrength,
+    uKeyStrength: lights.keyStrength,
+    uFillStrength: lights.fillStrength,
+    uShadowMap: 0,
+    uRefraction: 1,
+    uLightViewProj: mat4Identity(),
+    uResolution: [1, 1],
+  };
+
+  const onRipple = (x, z, r) => {
+    ripples.push({ x, z, age: 0, strength: 0.55 + Math.min(0.4, r * 3) });
+    if (ripples.length > 16) ripples.shift();
+  };
+
+  // ---- HUD ----
+  const btnReset = document.getElementById('btnReset');
+  const btnPause = document.getElementById('btnPause');
+  const dbgPanel = document.createElement('pre');
+  dbgPanel.style.cssText = 'position:fixed;top:40px;right:10px;color:#9f9;z-index:99;font-size:11px;background:rgba(0,0,0,.7);padding:6px;max-width:40vw;white-space:pre-wrap;';
+  document.body.appendChild(dbgPanel);
+  let diagFrame = 0;
+  setInterval(() => {
+    const d = engine._diag || { drawn: [], errors: [] };
+    let pebbleCount = 'n/a';
+    try { pebbleCount = String(pebbles.geometry.posCount); } catch (e) { pebbleCount = 'err'; }
+    dbgPanel.textContent = 'frames=' + diagFrame +
+      '\npendingGl=' + pendingGlError +
+      '\nsamplerTypes=' + (engine._samplerTypes || []).join(',') +
+      '\nmeshes=' + engine.meshes.length +
+      '\npebbles=' + pebbleCount +
+      '\nerr=' + d.errors.join(' | ') +
+      '\ndrawn-last10=' + d.drawn.slice(-10).join(',');
+  }, 1000);
+  btnReset.addEventListener('click', () => { camera.reset(); ripples.length = 0; });
+  btnPause.addEventListener('click', () => {
+    paused = !paused;
+    btnPause.textContent = paused ? 'Resume' : 'Pause';
+  });
+
+  // light view-projection — rebuild once per resize (cheap enough to do per frame)
+  const lightTarget = { x: 0, y: 2.3, z: 0 };
+  const buildLightViewProj = () => {
+    const eye = { x: lightTarget.x + sunDir.x * 22, y: lightTarget.y + sunDir.y * 22, z: lightTarget.z + sunDir.z * 22 };
+    const view = mat4LookAt(eye, lightTarget, { x: 0, y: 1, z: 0 });
+    const proj = mat4Ortho(-7.5, 7.5, -7.5, 7.5, 6, 36);
+    return mat4Multiply(proj, view);
+  };
+  shared.uLightViewProj = buildLightViewProj();
+
+  function frame(ts) {
+    diagFrame++;
+    requestAnimationFrame(frame);
+    if (lastTs === null) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.05) dt = 0.05;
+    if (dt < 0) dt = 0;
+    engine._diag = { drawn: [], errors: [] };
+    try {
+      frameBody(ts, dt);
+    } catch (err) {
+      const d = document.getElementById('dbg');
+      if (!d) {
+        const el = document.createElement('pre');
+        el.id = 'dbg';
+        el.style.cssText = 'position:fixed;top:40px;left:10px;color:#ff9;z-index:99;font-size:12px;background:rgba(0,0,0,.7);padding:8px;max-width:90vw;white-space:pre-wrap;';
+        el.textContent = 'ERROR: ' + (err && err.message ? err.message : err) + '\n' + (err && err.stack ? err.stack.split('\n').slice(0,3).join('\n') : '');
+        document.body.appendChild(el);
+      }
+      console.error(err);
+    }
+  }
+
+  function frameBody(ts, dt) {
+
+    const w = canvas.width, h = canvas.height;
+
+    pendingGlError = engine.gl.getError();
+
+    if (!paused) {
+      time += dt;
+      camera.update(dt);
+      // per-frame view
+      const eye = camera.eye();
+      const target = camera.target;
+      const view = mat4LookAt(eye, target, { x: 0, y: 1, z: 0 });
+      const proj = mat4Perspective(0.72, w / Math.max(1, h), 0.08, 160);
+      const viewProj = mat4Multiply(proj, view);
+      shared.uViewProj = viewProj;
+      shared.uCameraPos = [eye.x, eye.y, eye.z];
+      shared.uTime = time;
+      shared.uResolution = [w, h];
+
+      // ripples
+      for (const r of ripples) r.age += dt;
+      for (let i = ripples.length - 1; i >= 0; i--) if (ripples[i].age > 2.15) ripples.splice(i, 1);
+      const rippleArr = water.uniforms.uRipples;
+      for (let i = 0; i < 16; i++) {
+        if (i < ripples.length) {
+          rippleArr[i * 4] = ripples[i].x;
+          rippleArr[i * 4 + 1] = ripples[i].z;
+          rippleArr[i * 4 + 2] = (time - ripples[i].age);
+          rippleArr[i * 4 + 3] = ripples[i].strength;
+        } else {
+          for (let j = 0; j < 4; j++) rippleArr[i * 4 + j] = 0;
+        }
+      }
+
+      // filter + bubbles
+      filter.update(dt, time, onRipple);
+
+      // plants sway via shared uTime (no update)
+
+      // crab / snails / fish
+      crab.update(dt, time);
+      snails.update(dt, time);
+      for (const f of fishList) updateFish(f, dt, time, fishList);
+    } else {
+      // paused: freeze time — but still compute the view so resize works
+      const eye = camera.eye();
+      const target = camera.target;
+      const view = mat4LookAt(eye, target, { x: 0, y: 1, z: 0 });
+      const proj = mat4Perspective(0.72, w / Math.max(1, h), 0.08, 160);
+      shared.uViewProj = mat4Multiply(proj, view);
+      shared.uCameraPos = [eye.x, eye.y, eye.z];
+      shared.uResolution = [w, h];
+    }
+
+    const viewProjFinal = shared.uViewProj;
+    const stat = {
+      time, dt,
+      shared,
+      lightViewProj: shared.uLightViewProj,
+      cameraPos: { x: shared.uCameraPos[0], y: shared.uCameraPos[1], z: shared.uCameraPos[2] },
+    };
+    engine.render(stat);
+  }
+
+  requestAnimationFrame(frame);
+  return { engine, camera, ripples };
+}
+
+
+
+startAquarium();
+
+</script>
+</body>
+</html>

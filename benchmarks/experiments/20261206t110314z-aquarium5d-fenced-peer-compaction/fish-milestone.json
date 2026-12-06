@@ -1,0 +1,17 @@
+{
+  "html": {
+    "path": "fish-milestone.html",
+    "sha256": "e8269aec4d6061cdd3b6932f2e7f70d699a0c2aa38ab6c3be09e82255b00601d"
+  },
+  "frame": {
+    "path": "fish-milestone-3s.png",
+    "sha256": "a86d068884ca09f4c6b4eaa0a97ad0865b5fd2a31bf1532f321dab2c0a3a0e4d"
+  },
+  "browser_status": "pass",
+  "viewport": [
+    1440,
+    900
+  ],
+  "seconds": 3,
+  "stage": "Intermediate HTML during the running application benchmark."
+}

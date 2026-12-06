@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "profile": "inkling-peer-370688",
+  "status": "working-lab-deployment",
+  "as_of": "2026-12-06",
+  "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+  "gpu_source_revision": "373e39b1e7fd2aa283238da9442481d6b995f444",
+  "server_source_revision": "0b93c6b2b64159296f030f7df7c1f8e4df2b50d3",
+  "gpu_binary_sha256": "1b412ce62079d5766574a0709cbb1ff059cd1b08572d727cfabd793d9b68e518",
+  "patches": [
+    "0001-ampere-bringup-and-tools",
+    "0002-native-expert-block-stride",
+    "0003-sparse-peer-mmq-bounds",
+    "0004-remaining-context-opt-in",
+    "0005-openai-prefill-watchdog-recovery",
+    "0006-single-slot-admission",
+    "0007-text-watchdog-recovery",
+    "0008-continuous-slot-admission",
+    "0009-windows-sm86-short-prefill-fence"
+  ],
+  "model": {
+    "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+    "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+    "quantization": "NVFP4",
+    "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+  },
+  "inference": {
+    "gpu_mode": "peer",
+    "context_tokens": 370688,
+    "kv_cache": "fp8",
+    "dspark_spec": 16,
+    "vision": "dynamic",
+    "slots": 1,
+    "default_port": 18097,
+    "primary": "RTX 5060 Ti 16 GB (SM120)",
+    "peer": "RTX 3060 12 GB (SM86)"
+  },
+  "expert_placement": {
+    "primary": 533,
+    "peer": 2152,
+    "cpu": 387,
+    "basis": "Native startup placement before elastic copies and cache resizing. Counts are unique experts in the initial placement."
+  },
+  "source_reconstruction": {
+    "profile": "PeerShortPrefill",
+    "tree_sha1": "11412c450913cd6652a0fa7cd61b75ef7c0fdf1d"
+  },
+  "harness": {
+    "checker_revision": "f1e911e9fde8757d8a17c3e15de5f11ebc8616d3",
+    "task_reasoning_effort": "high",
+    "summary_output_tokens": 16384,
+    "summary_reasoning_tokens": 1024,
+    "trigger_ratio": 0.6,
+    "trigger_tokens": 222412,
+    "preserved_tail_tokens": 54067
+  },
+  "evidence_experiments": [
+    "20261206t104254z-peer-warm-prefill-fence-146k",
+    "20261206t104455z-peer-warm-prefill-fence-182k",
+    "20261206t110314z-aquarium5d-fenced-peer-compaction"
+  ],
+  "qualification": "Two synthetic warm-prefill controls and one live, operator-stopped continuation. The live continuation accepted three checkpoints and recorded no native CUDA or CPU-expert watchdog errors. The full numerical quality gate on this binary and the complete 5D acceptance checklist remain unvalidated."
+}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin the working 370,688-token Inkling Peer deployment and archive the operator-stopped follow-up with three accepted 16K-profile summaries.
 - Synchronize consecutive short Inkling prefill windows for a Windows SM86 Peer and propagate short-window CUDA synchronization errors.
 
 - Keep an active generation in the only Inkling slot while overlapping requests queue. The one-slot regression covers request admission and completion.

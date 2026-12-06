@@ -4,12 +4,18 @@ param(
     [Parameter(Mandatory)][string]$Model,
     [Parameter(Mandatory)][string]$CudaToolkit,
     [Parameter(Mandatory)][string]$Python,
+    [ValidateSet('Release', 'Working370688')][string]$Profile = 'Release',
     [ValidateRange(1024,65535)][int]$Port = 18096,
     [switch]$WithoutDSpark
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/gpu-selection.ps1"
 $config = Import-PowerShellDataFile "$PSScriptRoot/../configs/peer.psd1"
+$context = $config.Context
+if ($Profile -eq 'Working370688') {
+    $context = $config.WorkingContext
+    if (!$PSBoundParameters.ContainsKey('Port')) { $Port = $config.WorkingPort }
+}
 $Source = (Resolve-Path -LiteralPath $Source).Path
 $Model = (Resolve-Path -LiteralPath $Model).Path
 $Python = (Resolve-Path -LiteralPath $Python).Path
@@ -25,7 +31,7 @@ $opts = @(
     'serve', $Model, '--python', $Python, '--alias', $config.Alias,
     '--host', $config.HostAddress, '--port', "$Port",
     '--gpu', '0,1', '--gpu-mode', 'peer', '--max-running', "$($config.Slots)",
-    '--max-context', "$($config.Context)", '--kv', $config.Kv,
+    '--max-context', "$context", '--kv', $config.Kv,
     '--vision', $config.Vision, '--spec', "$spec", '--request-lines'
 )
 

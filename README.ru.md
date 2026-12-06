@@ -24,6 +24,8 @@ KLD измерена с teacher forcing на одном эталоне. Парн
 
 ## Воспроизведение
 
+Текущий рабочий профиль лаборатории — [Windows Peer на 370 688 токенов](configs/inkling-peer-370688.json) с исправлением коротких окон prefill на SM86. В [прогоне 6 декабря](benchmarks/experiments/20261206t110314z-aquarium5d-fenced-peer-compaction) зафиксированы три принятые сводки Harness и HTML на момент ручной остановки задачи.
+
 1. [Инструкция для Windows](docs/build-windows.md) фиксирует исходную ревизию, порядок патчей, параметры сборки, SHA‑256 весов и эталона.
 2. [run-peer.ps1](scripts/run-peer.ps1) запускает сервер на loopback. [quality.ps1](scripts/quality.ps1) повторяет замер Single и Peer после освобождения GPU.
 3. `python scripts/verify-release.py` проверяет опубликованные артефакты без GPU. [Результаты измерений](benchmarks/README.md) содержат данные и методику.

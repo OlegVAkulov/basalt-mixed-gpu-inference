@@ -149,6 +149,9 @@ def main():
     template("space", "README.md", space, args.namespace)
     template("space", "index.html", space, args.namespace)
     for folder in (space, dataset):
+        profiles = folder / "profiles"
+        profiles.mkdir()
+        shutil.copyfile(ROOT / "configs/inkling-peer-370688.json", profiles / "inkling-peer-370688.json")
         for name in ("LICENSE", "NOTICE.md"):
             shutil.copyfile(ROOT / name, folder / name)
         shutil.copytree(ROOT / "licenses", folder / "licenses")

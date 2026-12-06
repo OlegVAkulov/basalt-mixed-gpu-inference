@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "id": "20261206t110314z-aquarium5d-fenced-peer-compaction",
+  "task": "Aquarium 5D continuation with a 16K Harness checkpoint and fenced Windows Peer",
+  "status": "cancelled",
+  "started_at": "2026-12-06T11:03:14.508000+00:00",
+  "finished_at": "2026-12-06T11:58:06.191000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "373e39b1e7fd2aa283238da9442481d6b995f444",
+    "server_source_revision": "0b93c6b2b64159296f030f7df7c1f8e4df2b50d3",
+    "gpu_binary_sha256": "1b412ce62079d5766574a0709cbb1ff059cd1b08572d727cfabd793d9b68e518",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery",
+      "0006-single-slot-admission",
+      "0007-text-watchdog-recovery",
+      "0008-continuous-slot-admission",
+      "0009-windows-sm86-short-prefill-fence"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High for the task. Separate low-effort summary with 1024 configured thinking tokens.",
+      "output_budget_policy": "16384 total output tokens for the early compaction summary. Task responses request remaining context within the configured cap.",
+      "harness_threshold_ratio": 0.6,
+      "harness_trigger_tokens": 222412,
+      "harness_preserved_tail_tokens": 54067
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Native startup placement before elastic copies and cache resizing. Counts are unique experts in the initial placement."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 3291.683,
+    "api_requests": 185,
+    "agent_steps_started": 182,
+    "agent_steps_completed": 182,
+    "tool_calls": 181,
+    "prefill_tokens_per_s": 933.4,
+    "decode_tokens_per_s": 97.2,
+    "ttft_s": 1.305,
+    "prompt_tokens_total": 28166653,
+    "output_tokens_total": 199137,
+    "cached_tokens_total": 27437386,
+    "peak_prompt_tokens": 223542,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11942
+      }
+    ],
+    "process_ram_peak_mib": 15547.02,
+    "system_ram_peak_sampled_mib": 41856.29,
+    "sampling": {
+      "samples": 981,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T14:05:04.135718+03:00",
+      "last_at": "2026-12-06T14:58:03.897017+03:00"
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "b01e41ee0f57f1582099cc83e34fda984a4b560b22f6dc4d0dbda12b45812b4b"
+  },
+  "artifact": {
+    "path": "aquarium.html",
+    "sha256": "712ba623d6dac611ac7bb9bb7a7340349d3f2a2b138a146af93cb3df61a71a7a"
+  },
+  "checks": [
+    {
+      "name": "Accept live Harness compaction with the 16384-token ceiling",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "bb45cee86071eb0fbf209fda4cf54a97d5c355b324d9ffe5af1a068c691b56e4"
+      }
+    },
+    {
+      "name": "Observe native watchdog, CUDA illegal access and reported recovery during the turn",
+      "status": "pass",
+      "evidence": {
+        "path": "engine-events.json",
+        "sha256": "f6cc47d16595e6683cf2e01a511c239ba23baa93aec3ca42d69cfea6e8d06cc6"
+      }
+    },
+    {
+      "name": "Verify the captured HTML in Edge at 1440x900 and 390x844",
+      "status": "pass",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "aa2e6e8072718b017ce12f37356b1cc18f63aa6b58e17a8243b5f03e2b3cd05d"
+      }
+    },
+    {
+      "name": "Keep the displayed frame fixed while paused",
+      "status": "fail",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "aa2e6e8072718b017ce12f37356b1cc18f63aa6b58e17a8243b5f03e2b3cd05d"
+      }
+    },
+    {
+      "name": "Verify the full scene inventory and presentation",
+      "status": "fail",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "aa2e6e8072718b017ce12f37356b1cc18f63aa6b58e17a8243b5f03e2b3cd05d"
+      }
+    },
+    {
+      "name": "Match the first inspected visible-fish capture to the intermediate HTML",
+      "status": "pass",
+      "evidence": {
+        "path": "fish-milestone.json",
+        "sha256": "a9967f0281e6c6cae34c0477675813dd373492346897a8ec59af0cd8d607a2c1"
+      }
+    }
+  ],
+  "errors": [
+    "Two edit-tool calls returned errors. Both were followed by further successful tool use.",
+    "Interim WebGL diagnostics showed INVALID_OPERATION (1282) and the main scene failed to render. Later frames show fish and scenery.",
+    "The final browser pause frame-equality check failed on both viewports."
+  ],
+  "unfinished": [
+    "Operator stopped this turn. Complete Stage 1–16 acceptance, full scene inventory verification and final visual polish remain open.",
+    "Full WikiText-2 Quality Gate for this exact fenced build remains unmeasured."
+  ],
+  "visual_limitations": [
+    "Fish, castle, substrate and bubbles appear, but lighting and glass wash out the scene.",
+    "Fish fins show jagged geometry and some silhouettes are difficult to identify.",
+    "The default close-up crops the tank, prominently on mobile. Debug overlay remains on screen."
+  ],
+  "notes": [
+    "The original prompt required Three.js. This resumed conversation used the separately operator-approved offline WebGL2 adaptation from the earlier turn.",
+    "One in-app user decision selected work on restoring the render pipeline. Published artifacts are model output, with screenshots from separate verification.",
+    "The release v0.1.0 numerical benchmarks apply to its pinned binary. This record validates the newer profile on the reported workload.",
+    "GPU memory values are sampled whole-card use. Sampling began after initial prefill started, so peaks cover the observed interval.",
+    "185 monitored HTTP completions returned status 200. Native counters include auxiliary engine calls as well as requests."
+  ],
+  "related_experiments": [
+    "20261206t091831z-aquarium5d-resumed-compaction",
+    "20261206t104254z-peer-warm-prefill-fence-146k",
+    "20261206t104455z-peer-warm-prefill-fence-182k"
+  ],
+  "supporting_files": [
+    {
+      "path": "follow-up.txt",
+      "sha256": "c7588121f5042ad00542bd28382382bd1df5ed44f0385b01185a22b725c78038"
+    },
+    {
+      "path": "request-metrics.json",
+      "sha256": "c805e56110dc1f83e4a8799c02b038ad4be8711110787fdbfe044098861504af"
+    },
+    {
+      "path": "engine-events.json",
+      "sha256": "f6cc47d16595e6683cf2e01a511c239ba23baa93aec3ca42d69cfea6e8d06cc6"
+    },
+    {
+      "path": "fish-milestone.html",
+      "sha256": "e8269aec4d6061cdd3b6932f2e7f70d699a0c2aa38ab6c3be09e82255b00601d"
+    },
+    {
+      "path": "fish-milestone-3s.png",
+      "sha256": "a86d068884ca09f4c6b4eaa0a97ad0865b5fd2a31bf1532f321dab2c0a3a0e4d"
+    },
+    {
+      "path": "fish-milestone.json",
+      "sha256": "a9967f0281e6c6cae34c0477675813dd373492346897a8ec59af0cd8d607a2c1"
+    },
+    {
+      "path": "desktop-0s.png",
+      "sha256": "ee445fcbb7c0d021baee49defcbeec6268db77d18a71f991906a13abfcf3bdb8"
+    },
+    {
+      "path": "desktop-3s.png",
+      "sha256": "9f406ddfc46750a1c5575da1481d42725ff3b08da6334976afca07ba8d80d060"
+    },
+    {
+      "path": "desktop-orbit.png",
+      "sha256": "833af7b57249789cd7ead7b1cda25bdf616de33d1abc3ec061e75fcb5d6c3dac"
+    },
+    {
+      "path": "mobile-0s.png",
+      "sha256": "f9ba959d158df4c8731fec6c14707af6b56f3c2275f0ecab46001d02dd023176"
+    },
+    {
+      "path": "mobile-3s.png",
+      "sha256": "cfbc87cea1b8387b4fa1c40ae0b1e380e76f02f52a2a75f96e63a1fca24ebabf"
+    }
+  ],
+  "outcome_summary": "Three 16K-profile summaries accepted. No native watchdog across 185 HTTP requests. Operator stopped the unfinished scene after fish became visible."
+}
