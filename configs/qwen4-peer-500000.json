@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "profile": "qwen4-peer-500000",
+  "status": "direct-text-probe",
+  "default_port": 18130,
+  "evidence_experiments": [
+    "20261206t150826z-qwen4-peer-500000-auto",
+    "20261206t151147z-qwen4-peer-500000-cache4600"
+  ],
+  "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+  "gpu_source_revision": "6575889dc7eaf8da3d513bf57042252a38a54b7d",
+  "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+  "gpu_binary_sha256": "692eb671d426cc55b3b3fa65fd95f13ed190f7bf0bd01fdda3b055291113f629",
+  "patches": [
+    "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+    "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch"
+  ],
+  "model": {
+    "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+    "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+    "quantization": "NVFP4 routed experts",
+    "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+  },
+  "inference": {
+    "gpu_mode": "peer",
+    "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+    "context_tokens": 500000,
+    "kv_cache": "int8",
+    "dspark_spec": 0,
+    "vision": "dynamic",
+    "slots": 1,
+    "reasoning_effort": "off",
+    "output_budget_policy": null,
+    "ple_io": "direct",
+    "fit_max_tokens": true,
+    "vram_reserve_mib": 1024,
+    "ram_reserve_mib": 4096,
+    "peer_reserve_mib": 600,
+    "primary_expert_cache_cap": 4600
+  },
+  "serve_args": [
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18130",
+    "--gpu",
+    "0,1",
+    "--gpu-mode",
+    "peer",
+    "--max-context",
+    "500000",
+    "--max-running",
+    "1",
+    "--kv",
+    "int8",
+    "--ple-io",
+    "direct",
+    "--vision",
+    "dynamic",
+    "--spec",
+    "0",
+    "--vram-reserve-mib",
+    "1024",
+    "--peer-reserve-mib",
+    "600",
+    "--ram-reserve-mib",
+    "4096",
+    "--fit-max-tokens",
+    "--expert-cache",
+    "4600"
+  ],
+  "notes": [
+    "Use the two patches in order and expose RTX 5060 Ti as CUDA 0 and RTX 3060 as CUDA 1.",
+    "Provide the model pack path and the Python runtime path separately when launching basalt serve.",
+    "Omit --expert-cache 4600 to reproduce the automatic placement control."
+  ]
+}

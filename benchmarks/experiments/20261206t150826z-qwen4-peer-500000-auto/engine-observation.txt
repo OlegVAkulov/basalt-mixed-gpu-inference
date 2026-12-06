@@ -1,0 +1,10 @@
+12-06 18:07:26 basalt serve: image encoder staged: 864 MiB of weights in pinned memory, an image borrows up to 3.53 GiB of expert-cache slots while it is read (2.2 s)
+12-06 18:07:28 basalt generate: elastic KV: 4096 cells backed per session, the other 5.58 GiB of KV are the expert cache's last 3387 slots until a request needs them
+12-06 18:07:32 basalt generate: peer GPU 1: 3061 experts, 5.05 GiB (read in the start's pass)
+12-06 18:07:41 basalt: gpus: RTX 5060 Ti dense, KV, 7179 experts (11.8 GiB); RTX 3060 3061 experts (5.0 GiB)
+12-06 18:07:42 basalt hc: CUDA0: the hyper-connection read runs as staged (the norm per token and stream, the down projection's activations staged ahead by cp.async); checked bit for bit against the plain read on this card
+12-06 18:07:42 basalt generate: experts live in VRAM 11.8 GiB (70%), peer GPU 5.0 GiB (30%), RAM 0.0 GiB (0%), file (SSD) 0.0 GiB (0%); 16.9 GiB in all
+12-06 18:07:42 basalt serve: elastic KV: about 500000 cells fit in the 1 session (500000 at full context) before the expert cache reaches the 382 slots a prompt chunk needs
+12-06 18:08:28 basalt serve: elastic KV: the peer took 3061 of the 3429 experts the KV moved off CUDA0 (844.0 ms)
+12-06 18:08:28 basalt serve: elastic KV: 490288 cells backed (+5592 MiB), the expert cache 7151 -> 3722 slots, in 1783.3 ms
+s1 done  pp=490015/0c 71.9s 6819t/s  tg=73 58.0t/s  ttft=73.7s  end=stop  hit=90.1%  pcie=30.2%

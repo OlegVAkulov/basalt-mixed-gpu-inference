@@ -127,4 +127,26 @@ The [first continuation](../benchmarks/experiments/20261206t141850z-qwen4-single
 
 The first [SM86 patch](../patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch) adds an opt-in CUDA build and an NVFP4 MMQ check for Qwen4 expert dimensions. The [synthetic test](../benchmarks/experiments/20261206t144726z-qwen4-nvfp4-mmq-parity-sm120-sm86/) passed independently on SM120 and SM86. The SM86 RMS error against the same-rounding reference was 2.362 × 10⁻⁷. The test did not use model weights or measure peer transfer, long-context behavior or speed.
 
-The [expert-only admission patch](../patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch) allowed the pair to load a 370,688-token context. One cold direct request read 350,000 input tokens and matched all three reference fields with 7,491.7 tokens/s prefill and 48.441 s TTFT. The engine reported 3,059 experts on the RTX 3060 at startup and moved 2,479 more to it as the KV pool grew. Decode was 58.0 tokens/s over 60 tokens. This run establishes placement and recall on the probe workload. [Experiment](../benchmarks/experiments/20261206t150514z-qwen4-peer-370688-long-recall/)
+The [expert-only admission patch](../patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch) allowed the pair to load a 370,688-token context. One cold direct request read 350,000 input tokens and matched all three reference fields with 7,491.7 tokens/s prefill and 48.441 s TTFT. The engine reported 3,059 experts on the RTX 3060 at startup and replaced experts in 2,479 existing peer slots as the KV pool grew. Decode was 58.0 tokens/s over 60 tokens. This run establishes placement and recall on the probe workload. [Experiment](../benchmarks/experiments/20261206t150514z-qwen4-peer-370688-long-recall/)
+
+
+## Qwen4 Peer 500,000 context and RTX 3060 placement
+
+Basalt loaded a 500,000-token window with int8 KV, one running request and dynamic Vision. The two cold direct API runs used the same patched binary, model pack, prompt and sampling settings, with drafting off. Both accepted 490,015 input tokens, generated 73 tokens, and ended normally. Both returned the two recall codes exactly and stated the correct archive rule in a full sentence. The exact-match check expected a short phrase, so the two experiments are marked partial.
+
+| Measurement | Auto placement | `--expert-cache 4600` |
+| --- | ---: | ---: |
+| RTX 3060 experts at startup | 3,061 of 10,240 | 5,640 of 10,240 |
+| Expert weights on RTX 3060 at startup | 5.05 GiB | 9.30 GiB |
+| Peak sampled RTX 5060 Ti VRAM | 15,109 MiB | 14,913 MiB |
+| Peak sampled RTX 3060 VRAM | 6,944 MiB | 11,081 MiB |
+| Minimum sampled available system RAM | 6,390 MiB | 6,570 MiB |
+| Cold prefill | 6,818.6 tok/s | 6,727.4 tok/s |
+| Client TTFT | 73.753 s | 74.298 s |
+| Decode over 73 tokens | 58.0 tok/s | 69.3 tok/s |
+
+The primary card holds the dense path and int8 KV. The cap applies to the primary expert cache and moves more expert weights to the RTX 3060. Elastic KV grew to 490,288 cells in both trials. It replaced experts in existing peer slots, so those swaps are accounted for separately from startup placement. The tuned trial used about 91% of the RTX 3060's device memory at its sampled peak. Sampling covered total device use, including other processes. The reserve settings were 1,024 MiB for the primary GPU, 600 MiB for the peer and 4,096 MiB for system RAM.
+
+These are two measurements of a single synthetic text fixture. The 19.5% decode difference applies to the 73-token response, and the full request took about 75 seconds with either placement. The load advertised Vision. Image inference, Harness compaction, sustained decode and a full model quality comparison remain untested at this window.
+
+[500K profile and launch arguments](../configs/qwen4-peer-500000.json) · [Automatic placement](../benchmarks/experiments/20261206t150826z-qwen4-peer-500000-auto/) · [Tuned placement](../benchmarks/experiments/20261206t151147z-qwen4-peer-500000-cache4600/)

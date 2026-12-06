@@ -40,7 +40,7 @@
       "primary": 7181,
       "peer": 3059,
       "cpu": 0,
-      "basis": "Startup expert placement. KV expansion then moved 2,479 experts to the peer."
+      "basis": "Startup expert placement. KV expansion then replaced experts in 2,479 of the existing peer slots."
     }
   },
   "metrics": {
@@ -103,13 +103,13 @@
   "visual_limitations": [],
   "notes": [
     "One direct API probe using the existing synthetic recall fixture, greedy with thinking off.",
-    "The engine logged 3,059 startup experts on the peer and 2,479 more when growing the KV cache. The server summary cuda1=0.0 GiB misses the expert tier in its load accounting.",
+    "The engine logged 3,059 startup experts on the peer and 2,479 slot replacements when growing the KV cache. The server summary cuda1=0.0 GiB misses the expert tier in its load accounting.",
     "Readiness memory values are snapshots, not full run peaks. The fast device-planned MoE tail remains unavailable at this geometry."
   ],
   "related_experiments": [
     "20261206t144726z-qwen4-nvfp4-mmq-parity-sm120-sm86",
     "20261206t131349z-qwen4-single-370688-harness-recall"
   ],
-  "outcome_summary": "350,000 input tokens with all three facts exact. The RTX 3060 held 3,059 startup experts and took 2,479 more during KV growth.",
+  "outcome_summary": "350,000 input tokens with all three facts exact. The RTX 3060 held 3,059 startup experts and replaced experts in 2,479 of its existing slots during KV growth.",
   "supporting_files": []
 }

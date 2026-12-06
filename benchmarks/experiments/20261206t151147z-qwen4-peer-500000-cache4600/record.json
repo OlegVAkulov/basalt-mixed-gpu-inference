@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "id": "20261206t151147z-qwen4-peer-500000-cache4600",
+  "task": "Qwen4 NVFP4 Peer 500K · cache4600 expert cache",
+  "status": "partial",
+  "started_at": "2026-12-06T15:11:47.578546+00:00",
+  "finished_at": "2026-12-06T15:13:02.948343+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "6575889dc7eaf8da3d513bf57042252a38a54b7d",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "692eb671d426cc55b3b3fa65fd95f13ed190f7bf0bd01fdda3b055291113f629",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600,
+      "primary_expert_cache_cap": 4600
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5640,
+      "cpu": 0,
+      "basis": "Startup expert placement before any elastic KV eviction."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 75.375,
+    "api_requests": 1,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 6727.4,
+    "decode_tokens_per_s": 69.3,
+    "ttft_s": 74.298,
+    "prompt_tokens_total": 490015,
+    "output_tokens_total": 73,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 490015,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14913
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11081
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "samples": 25,
+      "nominal_interval_s": 3
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "95a58e26c03c6f82e956771e30d49fb0e12f69252a0bb626c0c04cbef3b47721"
+  },
+  "artifact": {
+    "path": "result.json",
+    "sha256": "e35bd728758f78cfeaaa36b26d486fc8c1f65f568eb8b3152219e85f2f9e4d50"
+  },
+  "checks": [
+    {
+      "name": "Candidate loaded 500,000 and advertised Vision",
+      "status": "pass",
+      "evidence": {
+        "path": "engine-observation.txt",
+        "sha256": "932e11a4e30a78016df32f43b7ada749d7d9865594f02038f98ba361a4a50710"
+      }
+    },
+    {
+      "name": "490,015 input tokens and normal stream termination",
+      "status": "pass",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "e35bd728758f78cfeaaa36b26d486fc8c1f65f568eb8b3152219e85f2f9e4d50"
+      }
+    },
+    {
+      "name": "Exact synthetic recall of all three fields",
+      "status": "fail",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "e35bd728758f78cfeaaa36b26d486fc8c1f65f568eb8b3152219e85f2f9e4d50"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "No Vision image workload, numerical KLD comparison or sustained decode benchmark."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Same engine, model, cold fixture and decoding settings for both 500K trials.",
+    "The model returned both codes exactly. For the archive rule it used the correct full sentence where the rubric expected a short phrase.",
+    "Expert swaps at KV growth replace existing peer slots. They do not add to the startup count."
+  ],
+  "related_experiments": [
+    "20261206t150514z-qwen4-peer-370688-long-recall"
+  ],
+  "outcome_summary": "490,015 input tokens, 6,727.4 tok/s prefill. RTX 3060 held 5,640 experts at startup.",
+  "supporting_files": [
+    {
+      "path": "memory.json",
+      "sha256": "d87ea5dc411bf5ca18e5888728b173c42888cf0c85f87605bb0a4edc9c199075"
+    }
+  ]
+}

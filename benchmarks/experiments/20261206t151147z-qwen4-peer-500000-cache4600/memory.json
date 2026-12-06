@@ -1,0 +1,16 @@
+{
+  "startup_available_ram_mib": 6811.98,
+  "minimum_available_ram_sampled_mib": 6569.74,
+  "vram_by_gpu": [
+    {
+      "gpu": "RTX 5060 Ti",
+      "peak_sampled_mib": 14913
+    },
+    {
+      "gpu": "RTX 3060",
+      "peak_sampled_mib": 11081
+    }
+  ],
+  "scope": "Three-second device-wide samples during the API probe. The values include other processes.",
+  "samples": 25
+}
