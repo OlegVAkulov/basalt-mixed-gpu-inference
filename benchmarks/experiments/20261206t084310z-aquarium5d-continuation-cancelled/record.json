@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "20261206t084310z-aquarium5d-continuation-cancelled",
+  "task": "Aquarium 5D resumed after the watchdog and cancelled during the fourth summary",
+  "status": "cancelled",
+  "started_at": "2026-12-06T08:43:10.659000+00:00",
+  "finished_at": "2026-12-06T09:04:17.661000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "7a1e99e48b455f3e25c6b23b62e353ab6f363765",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Summary requests allowed up to 8,192 total output tokens.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No per-device expert placement breakdown was captured across these requests."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1267.002,
+    "api_requests": 8,
+    "agent_steps_started": 4,
+    "agent_steps_completed": 4,
+    "tool_calls": 4,
+    "prefill_tokens_per_s": 1201.8,
+    "decode_tokens_per_s": 88.5,
+    "ttft_s": 183.575,
+    "prompt_tokens_total": 1328693,
+    "cached_tokens_total": 724738,
+    "output_tokens_total": 54291,
+    "peak_prompt_tokens": 231803,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Cold prefill after the watchdog",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d667e2739434f02125a7cb4247fb69e5df60d2ccecaec93c4ab34b55a4031678"
+      }
+    },
+    {
+      "name": "Compaction checkpoint",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d667e2739434f02125a7cb4247fb69e5df60d2ccecaec93c4ab34b55a4031678"
+      }
+    }
+  ],
+  "errors": [
+    "The first three summary attempts reached their output cap. The fourth was cancelled by the user."
+  ],
+  "unfinished": [
+    "Final self-contained WebGL2 HTML and browser checks."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "This is the continuation of the original user task in the same chat. The three cap failures also have a separate scoped record.",
+    "GPU memory and RAM were sampled only in a subset of this interval and are not reported as full-run peaks.",
+    "Prefill and decode rates refer to the first completed cold request. Token totals include only completed requests with usage.",
+    "The agent-step and tool-call counters cover the recorded continuation events."
+  ],
+  "related_experiments": [
+    "20261206t080908z-aquarium5d-warm-prefix-watchdog",
+    "20261206t085118z-harness-compaction-cap-retries"
+  ],
+  "outcome_summary": "The restart processed a cold 207,909-token input. The user stopped during compaction, with no completed aquarium artifact."
+}

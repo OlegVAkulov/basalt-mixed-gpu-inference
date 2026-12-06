@@ -19,7 +19,7 @@ Invoke-Git init --quiet $Source
 Invoke-Git -C $Source -c core.autocrlf=false fetch --quiet --no-tags --depth=1 $UpstreamRepository $config.Revision
 Invoke-Git -C $Source -c core.autocrlf=false checkout --quiet --detach FETCH_HEAD
 if ((Invoke-Git -C $Source rev-parse HEAD) -ne $config.Revision) { throw 'Unexpected upstream commit' }
-$limit = @{ Aquarium = 3; Server = 4; PeerSingleSlot = 7 }[$Profile]
+$limit = @{ Aquarium = 3; Server = 4; PeerSingleSlot = 8 }[$Profile]
 foreach ($number in 1..$limit) {
     $pattern = '{0:D4}-*.patch' -f $number
     $matchingPatches = @(Get-ChildItem -LiteralPath "$PSScriptRoot/../patches" -Filter $pattern -File)

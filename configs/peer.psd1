@@ -3,7 +3,7 @@
     Revision = '3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7'
     AquariumTree = '5e34906147877dc07afed3be2b61e037570f5d75'
     ServerTree = 'd5c576aaecdf5133c2587c59b825ded6a3eb3549'
-    PeerSingleSlotTree = '125748a706903f3d9c424b231d735488563229c8'
+    PeerSingleSlotTree = 'b14d50bc137f1d4a29e4267045648e2278efd6fc'
     ModelSha256 = '45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b'
     ReferenceSha256 = '918fc09a7ded81db1a8b72fe10fb58722eb4ca80bae3bc8127f4900caa06635c'
     Alias = 'inkling-local-basalt'

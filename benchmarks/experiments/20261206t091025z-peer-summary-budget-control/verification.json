@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-12-06T09:10:25.353046+00:00",
+  "ended_at": "2026-12-06T09:12:02.155329+00:00",
+  "elapsed_s": 96.802,
+  "limits": {
+    "thinking": 1024,
+    "output": 8192
+  },
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 141898,
+    "completion_tokens": 208,
+    "total_tokens": 142106,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "fact_matches": {
+    "start_key": true,
+    "working_constraint": true,
+    "current_file": true,
+    "next_action": true,
+    "last_key": true
+  },
+  "summary_pass": true
+}

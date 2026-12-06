@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "20261206t091025z-peer-summary-budget-control",
+  "task": "Peer summary with a separate 1024-token thinking budget",
+  "status": "passed",
+  "started_at": "2026-12-06T09:10:25.353046+00:00",
+  "finished_at": "2026-12-06T09:12:02.155329+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "0b93c6b2b64159296f030f7df7c1f8e4df2b50d3",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery",
+      "0006-single-slot-admission",
+      "0007-text-watchdog-recovery",
+      "0008-continuous-slot-admission"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "low, 1024-token thinking budget",
+      "output_budget_policy": "The summary request explicitly capped output at 8,192 tokens.",
+      "harness_threshold_ratio": null
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No request-wide placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 96.802,
+    "api_requests": 1,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": 141898,
+    "output_tokens_total": 208,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 141898,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Completed summary within its output cap",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "1a9aba16b687c2451006b4082d3f86b389d1e42c79f641d9a66ca88cdde06537"
+      }
+    },
+    {
+      "name": "All five seeded facts retained",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "1a9aba16b687c2451006b4082d3f86b389d1e42c79f641d9a66ca88cdde06537"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Verify checkpoint acceptance and retention on a live Harness turn."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "This synthetic direct API request approximates the input size of the first truncated Harness summary.",
+    "The cold control used synthetic filler and five seeded facts. It is not a replay of the failed session.",
+    "No per-device memory or placement samples were collected during this control."
+  ],
+  "related_experiments": [
+    "20261206t085118z-harness-compaction-cap-retries",
+    "20261206t090911z-peer-continuous-slot-overlap"
+  ],
+  "outcome_summary": "The 141,898-token request finished normally and preserved all five seeded facts."
+}

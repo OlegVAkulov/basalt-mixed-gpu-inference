@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Keep an active generation in the only Inkling slot while overlapping requests queue. The one-slot regression covers request admission and completion.
+- Keep continuous-engine requests in their existing slots, with a CUDA control on the SM120/SM86 pair.
 - Retry a text chat after the confirmed native watchdog exit before model output. The same HTTP request retains its reply ID and prior history.
 - Add the `PeerSingleSlot` source replay with the HTTP recovery and admission patches.
 

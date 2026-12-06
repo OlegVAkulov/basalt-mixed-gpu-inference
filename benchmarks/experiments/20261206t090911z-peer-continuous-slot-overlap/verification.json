@@ -1,0 +1,81 @@
+{
+  "latest_control": {
+    "main": {
+      "started_at": "2026-12-06T09:09:11.392001+00:00",
+      "finished_at": "2026-12-06T09:09:21.395528+00:00",
+      "elapsed_s": 10.003377800007001,
+      "usage": {
+        "prompt_tokens": 13855,
+        "completion_tokens": 501,
+        "total_tokens": 14356,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "answer_ok": true
+    },
+    "title": {
+      "started_at": "2026-12-06T09:09:20.608118+00:00",
+      "finished_at": "2026-12-06T09:09:22.232200+00:00",
+      "elapsed_s": 1.6244422999880044,
+      "usage": {
+        "prompt_tokens": 118,
+        "completion_tokens": 40,
+        "total_tokens": 158,
+        "prompt_tokens_details": {
+          "cached_tokens": 10
+        }
+      },
+      "finish": "stop",
+      "answer_ok": true
+    }
+  },
+  "earlier_control_with_partial_fix": {
+    "main": {
+      "started_at": "2026-12-06T09:05:51.348474+00:00",
+      "finished_at": "2026-12-06T09:06:11.094500+00:00",
+      "elapsed_s": 19.746307699999306,
+      "usage": {
+        "prompt_tokens": 13855,
+        "completion_tokens": 768,
+        "total_tokens": 14623,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish": "length",
+      "answer_ok": false
+    },
+    "title": {
+      "started_at": "2026-12-06T09:06:01.489917+00:00",
+      "finished_at": "2026-12-06T09:06:11.486483+00:00",
+      "elapsed_s": 9.996396400005324,
+      "usage": {
+        "prompt_tokens": 118,
+        "completion_tokens": 40,
+        "total_tokens": 158,
+        "prompt_tokens_details": {
+          "cached_tokens": 10
+        }
+      },
+      "finish": "stop",
+      "answer_ok": true
+    }
+  },
+  "latest_native_prompt_reads": {
+    "main_full_prefill_calls": 1,
+    "main_input_tokens": 13855,
+    "main_prefill_s": 7.413,
+    "main_ttft_s": 7.6,
+    "main_decode_tokens_per_s": 216.7,
+    "short_title_prefill_started_after_main_completed": true
+  },
+  "earlier_native_trace_excerpt": {
+    "full_main_prefill_again": true,
+    "repeat_prompt_tokens": 14264,
+    "repeat_prompt_s": 7.515
+  },
+  "comparison_limit": "The request recipe was shortened for exact output validation before the final test. These are separate correctness controls; their elapsed times are not an A/B performance estimate.",
+  "source_attribution": "Continuous-slot guard adapted from Basalt upstream commit 791026b26ffc693a8bc58c160161937aa55c4a78."
+}

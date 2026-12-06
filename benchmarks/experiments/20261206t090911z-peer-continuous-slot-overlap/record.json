@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "20261206t090911z-peer-continuous-slot-overlap",
+  "task": "One continuous Peer slot completes overlapping text requests without reparsing the long prompt",
+  "status": "passed",
+  "started_at": "2026-12-06T09:09:11.392001+00:00",
+  "finished_at": "2026-12-06T09:09:22.232200+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "0b93c6b2b64159296f030f7df7c1f8e4df2b50d3",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery",
+      "0006-single-slot-admission",
+      "0007-text-watchdog-recovery",
+      "0008-continuous-slot-admission"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "explicit no-thinking request; engine applied its automatic budget",
+      "output_budget_policy": "Explicit caps of 512 and 64 tokens.",
+      "harness_threshold_ratio": null
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No request-wide placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 10.84,
+    "api_requests": 2,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1868.9,
+    "decode_tokens_per_s": 216.7,
+    "ttft_s": 7.6,
+    "prompt_tokens_total": 13973,
+    "output_tokens_total": 541,
+    "cached_tokens_total": 10,
+    "peak_prompt_tokens": 13855,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Long structured output and short text answer match the requested outputs",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "503236e8b328b6f3e83048e56a93a98279cb8d139df3f63c3591ca52ef841b48"
+      }
+    },
+    {
+      "name": "One full long prefill and queued auxiliary request",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "503236e8b328b6f3e83048e56a93a98279cb8d139df3f63c3591ca52ef841b48"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": [
+    "Direct technical API requests. No Harness tools were called.",
+    "The title was submitted after visible output from the long request and remained queued until it finished.",
+    "This test covers the scheduler. It does not reproduce or rule out the rare native prefill watchdog."
+  ],
+  "related_experiments": [
+    "20261206t080908z-aquarium5d-warm-prefix-watchdog",
+    "20261206t070345z-peer-warm-admission-control"
+  ],
+  "outcome_summary": "The two requests finished normally and the engine read the long prompt in one full prefill."
+}
