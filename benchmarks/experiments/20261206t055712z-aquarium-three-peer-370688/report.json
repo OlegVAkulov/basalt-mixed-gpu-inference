@@ -1,0 +1,78 @@
+{
+  "sha256": "65770559203b0b51ef06210811bd86b0597ce977d5dc9db4094bf15be4f23fbb",
+  "errors": [],
+  "modules": [
+    {
+      "host": "unpkg.com",
+      "path": "/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+      "status": 200
+    },
+    {
+      "host": "unpkg.com",
+      "path": "/three@0.160.0/examples/jsm/environments/RoomEnvironment.js",
+      "status": 200
+    },
+    {
+      "host": "unpkg.com",
+      "path": "/three@0.160.0/build/three.module.js",
+      "status": 200
+    },
+    {
+      "host": "unpkg.com",
+      "path": "/three@0.160.0/examples/jsm/environments/RoomEnvironment.js",
+      "status": 200
+    },
+    {
+      "host": "unpkg.com",
+      "path": "/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+      "status": 200
+    },
+    {
+      "host": "unpkg.com",
+      "path": "/three@0.160.0/build/three.module.js",
+      "status": 200
+    }
+  ],
+  "blocked": [],
+  "screenshots": {
+    "desktop-0s": {
+      "file": "desktop-0s.png",
+      "sha256": "2c1bd6075de24bf9bfbbfe95f006b00488067230d400ae4f1c2e7743a6e44afe"
+    },
+    "desktop-3s": {
+      "file": "desktop-3s.png",
+      "sha256": "9a70f48b3d710e9ed8b5d1ed84818e04650d0a4820f9260f56fd760d00cade82"
+    },
+    "desktop-controls": {
+      "file": "desktop-controls.png",
+      "sha256": "3dbe62ba8d398a5d69e5428f41bffb6152df4b301fc9897d93a1097742f51576"
+    },
+    "mobile": {
+      "file": "mobile.png",
+      "sha256": "dd6b2d9bb866ca763a843e0e263cd3a36ee2d23f3b18a5e3a5363acff3f2ef8a"
+    }
+  },
+  "checks": {
+    "webglDrawCalls": true,
+    "desktopViewport": {
+      "pass": true,
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 900
+    },
+    "animatedFrames": true,
+    "orbit": true,
+    "zoom": true,
+    "pan": true,
+    "mobileViewport": {
+      "pass": true,
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844
+    },
+    "noConsoleErrors": true,
+    "onlyThreeNetworking": true
+  }
+}

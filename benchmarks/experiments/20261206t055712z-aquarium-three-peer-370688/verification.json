@@ -1,0 +1,40 @@
+{
+  "harness_end_reason": "completed",
+  "counts": {
+    "step/start": 50,
+    "assistant/message": 50,
+    "tool/call": 50,
+    "tool/result": 50,
+    "step/end": 50
+  },
+  "tool_calls_by_name": {
+    "read": 1,
+    "pwsh": 34,
+    "web_fetch": 3,
+    "write": 4,
+    "check_html": 3,
+    "load_workspace_dependencies": 1,
+    "edit": 3,
+    "present": 1
+  },
+  "identical_repeats": 1,
+  "http_errors": {},
+  "basalt_reported_errors": 0,
+  "harness_title_requests_excluded_from_generation_metrics": 1,
+  "prefill_median_min_uncached_tokens": 1024,
+  "prefill_median_requests": 9,
+  "first_write": {
+    "sha256": "9bb91c012ee6c015c63031e6e56e9a691e19c237ca355836fcdca522a41b9dde",
+    "bytes": 27772,
+    "elapsed_s": 749.785,
+    "independent_edge": "pass",
+    "harness_edge": "blocked the allowed CDN"
+  },
+  "failed_inline_attempt": {
+    "sha256": "7998277713b33b76d77a02f076a7d2b8f4d81e8a80fa4a7b638b44793dc67cdd",
+    "bytes": 1333194,
+    "harness_check_file_cap_bytes": 524288,
+    "independent_browser_error": "Identifier '_ray' has already been declared"
+  },
+  "checked_artifact_sha256": "65770559203b0b51ef06210811bd86b0597ce977d5dc9db4094bf15be4f23fbb"
+}

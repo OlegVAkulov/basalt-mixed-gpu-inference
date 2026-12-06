@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "id": "20261206t055712z-aquarium-three-peer-370688",
+  "task": "Procedural 3D clownfish aquarium with Three.js",
+  "status": "partial",
+  "started_at": "2026-12-06T05:57:12.932000+00:00",
+  "finished_at": "2026-12-06T06:23:46.947000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "7a1e99e48b455f3e25c6b23b62e353ab6f363765",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; header delegates the cap to Basalt.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No request-wide placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1594.015,
+    "api_requests": 51,
+    "agent_steps_started": 50,
+    "agent_steps_completed": 50,
+    "tool_calls": 50,
+    "prefill_tokens_per_s": 1287.0,
+    "decode_tokens_per_s": 94.4,
+    "ttft_s": 0.5415000000000001,
+    "prompt_tokens_total": 7071326,
+    "output_tokens_total": 127882,
+    "cached_tokens_total": 6927200,
+    "peak_prompt_tokens": 184910,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11938
+      }
+    ],
+    "process_ram_peak_mib": 15376.89,
+    "system_ram_peak_sampled_mib": 42753.54,
+    "sampling": {
+      "samples": 486,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T08:58:49.026622+03:00",
+      "last_at": "2026-12-06T09:23:45.667079+03:00"
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "2812ca416b9122ef6eb3bf1423176a7c3a3987ea7f70f1473547853e93de5dc7"
+  },
+  "artifact": {
+    "path": "3d.html",
+    "sha256": "65770559203b0b51ef06210811bd86b0597ce977d5dc9db4094bf15be4f23fbb"
+  },
+  "checks": [
+    {
+      "name": "Three.js render, camera controls and desktop/mobile viewport",
+      "status": "pass",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "db269714e8ed4da29ca4f46128a187118a24710b83e5dbfa16c95a5956338a86"
+      }
+    },
+    {
+      "name": "Harness offline checker with the CDN allowed by the prompt",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "c0f701826c966fa4eb920530883d419396da7e16b81473c5bf6595a6cd6c319c"
+      }
+    }
+  ],
+  "errors": [
+    "PowerShell HTTPS failed with SSL and web_fetch succeeded.",
+    "Harness blocked CDN scripts in its offline checker.",
+    "The inlined build exceeded the checker size limit and failed JavaScript parsing."
+  ],
+  "unfinished": [],
+  "visual_limitations": [
+    "Wide white body bands almost touch and dominate the orange body color.",
+    "Tank materials and fish forms look stylized. Fish can appear crowded in the default view."
+  ],
+  "notes": [
+    "The final main artifact imports Three.js r160 from unpkg. No library source is bundled in this artifact.",
+    "Memory peaks are sampled only over the recorded interval.",
+    "Per-request medians and usage totals exclude the separately identified title call.",
+    "Median prefill rate uses requests reading at least 1,024 new tokens.",
+    "The independent check uses software WebGL. It does not assert real-time hardware FPS."
+  ],
+  "related_experiments": [
+    "20261206t055123z-peer-vision-warm-prefill-control",
+    "20261206t051205z-aquarium-peer-nvfp4-370688"
+  ],
+  "supporting_files": [
+    {
+      "path": "request-metrics.json",
+      "sha256": "65c4afa06735b2cde250a69ee4b0dd718fc58ccbd6239255c0673613cd08f3d1"
+    },
+    {
+      "path": "desktop-0s.png",
+      "sha256": "2c1bd6075de24bf9bfbbfe95f006b00488067230d400ae4f1c2e7743a6e44afe"
+    },
+    {
+      "path": "desktop-3s.png",
+      "sha256": "9a70f48b3d710e9ed8b5d1ed84818e04650d0a4820f9260f56fd760d00cade82"
+    },
+    {
+      "path": "desktop-controls.png",
+      "sha256": "3dbe62ba8d398a5d69e5428f41bffb6152df4b301fc9897d93a1097742f51576"
+    },
+    {
+      "path": "mobile.png",
+      "sha256": "dd6b2d9bb866ca763a843e0e263cd3a36ee2d23f3b18a5e3a5363acff3f2ef8a"
+    }
+  ],
+  "outcome_summary": "The CDN version renders and responds to camera control; the offline checker blocked permitted modules."
+}
