@@ -9,7 +9,9 @@ Apply in this order on Basalt PR #442 head `3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b4
 | [0003](0003-sparse-peer-mmq-bounds.patch) | `483000eaea7bbf30ed1da5b19725ec4847559ef9` | Bound sparse MMQ work, join transfer lanes, cover sparse-versus-dense parity. |
 | [0004](0004-remaining-context-opt-in.patch) | `912e809c26f72b4475a8d75c817196c696dbbe05` | Optional per-request HTTP delegation to the remaining context, with server tests. |
 | [0005](0005-openai-prefill-watchdog-recovery.patch) | `7a1e99e48b455f3e25c6b23b62e353ab6f363765` | Retry a multimodal OpenAI chat once if the engine watchdog exits before any model output. |
+| [0006](0006-single-slot-admission.patch) | `257cc0f3f05328f63e4812757bc610cd87bacda7` | Queue overlapping requests behind the running generation when the engine reports one slot. |
+| [0007](0007-text-watchdog-recovery.patch) | `c2d0cc339954b7db4ce46bf20b60913a04fb3ce6` | Extend the pre-output watchdog recovery to text chat. The retry requires the matching engine error and confirmed exit code 70. |
 
-Patches 1–3 reconstruct the Aquarium tree. Patches 1–4 reconstruct the later server tree. The published baseline is pinned to PR #442 rather than the changing default branch. The nathaninline single-card memory patch is a separate upstream comparison and is outside this chain.
+Patches 1–3 reconstruct the Aquarium tree. Patches 1–4 reconstruct the v0.1.0 server tree. Use `scripts/prepare-source.ps1 -Profile PeerSingleSlot` to replay patches 1–7. The published baseline is pinned to PR #442. The nathaninline single-card memory patch is a separate upstream comparison outside this chain.
 
 For the December 6 recovery experiment, first reconstruct the `Server` profile. From that Basalt source directory, apply patch 0005 with `git apply --index` and the path to the patch file. Restart the Python HTTP server so it imports the edited modules. The CUDA engine executable used for this experiment was built from the same GPU source as before. See the [experiment history](../docs/experiment-history.md#multimodal-prefill-watchdog-at-151k).

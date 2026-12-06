@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Source,
-    [ValidateSet('Server', 'Aquarium')][string]$Profile = 'Server',
+    [ValidateSet('Server', 'Aquarium', 'PeerSingleSlot')][string]$Profile = 'Server',
     [string]$UpstreamRepository
 )
 $ErrorActionPreference = 'Stop'
@@ -19,10 +19,12 @@ Invoke-Git init --quiet $Source
 Invoke-Git -C $Source -c core.autocrlf=false fetch --quiet --no-tags --depth=1 $UpstreamRepository $config.Revision
 Invoke-Git -C $Source -c core.autocrlf=false checkout --quiet --detach FETCH_HEAD
 if ((Invoke-Git -C $Source rev-parse HEAD) -ne $config.Revision) { throw 'Unexpected upstream commit' }
-$patches = Get-ChildItem -LiteralPath "$PSScriptRoot/../patches" -Filter '*.patch' | Sort-Object Name
-$limit = if ($Profile -eq 'Aquarium') { 3 } else { 4 }
-if ($patches.Count -ne 4) { throw 'Expected exactly four patches' }
-foreach ($patch in $patches | Select-Object -First $limit) {
+$limit = @{ Aquarium = 3; Server = 4; PeerSingleSlot = 7 }[$Profile]
+foreach ($number in 1..$limit) {
+    $pattern = '{0:D4}-*.patch' -f $number
+    $matchingPatches = @(Get-ChildItem -LiteralPath "$PSScriptRoot/../patches" -Filter $pattern -File)
+    if ($matchingPatches.Count -ne 1) { throw "Expected one patch matching $pattern" }
+    $patch = $matchingPatches[0]
     Invoke-Git -C $Source -c core.autocrlf=false apply --index --check -- $patch.FullName
     Invoke-Git -C $Source -c core.autocrlf=false apply --index -- $patch.FullName
 }

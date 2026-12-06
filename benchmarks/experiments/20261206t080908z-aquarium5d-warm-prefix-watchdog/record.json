@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "id": "20261206t080908z-aquarium5d-warm-prefix-watchdog",
+  "task": "Aquarium 5D offline WebGL2 adaptation — watchdog during warm prefill",
+  "status": "failed",
+  "started_at": "2026-12-06T08:09:08.542000+00:00",
+  "finished_at": "2026-12-06T08:42:02.938000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "7a1e99e48b455f3e25c6b23b62e353ab6f363765",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; header delegates the cap to Basalt.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "At failure, the native log showed 1,072 aggregate expert copies. No per-device placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1974.396,
+    "api_requests": 79,
+    "agent_steps_started": 78,
+    "agent_steps_completed": 78,
+    "tool_calls": 80,
+    "prefill_tokens_per_s": 1113.5500000000002,
+    "decode_tokens_per_s": 109.6,
+    "ttft_s": 0.392,
+    "prompt_tokens_total": 8970426,
+    "output_tokens_total": 169003,
+    "cached_tokens_total": 8852525,
+    "peak_prompt_tokens": 207903,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11927
+      }
+    ],
+    "process_ram_peak_mib": 15321.69,
+    "system_ram_peak_sampled_mib": 42790.86,
+    "sampling": {
+      "samples": 619,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T11:10:20.062253+03:00",
+      "last_at": "2026-12-06T11:42:02.699955+03:00"
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "b01e41ee0f57f1582099cc83e34fda984a4b560b22f6dc4d0dbda12b45812b4b"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Read the requested Markdown brief",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "ec889ca9f3cfbddcb311b74cddb1b608c3a6612e84aed7ada35b0358db25e632"
+      }
+    },
+    {
+      "name": "Complete the final warm-cache prefill",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "ec889ca9f3cfbddcb311b74cddb1b608c3a6612e84aed7ada35b0358db25e632"
+      }
+    }
+  ],
+  "errors": [
+    "A directory was sent to the file reader. The earlier read of the Markdown brief succeeded.",
+    "The offline page checker blocked a CDN import. The separate explicit checker mode loaded that import.",
+    "The native watchdog stopped a text request during prefill. The HTTP recovery at this revision covered only requests with images."
+  ],
+  "unfinished": [
+    "No final standalone HTML was assembled in this turn.",
+    "The exact native wait is unconfirmed."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The user chose an offline WebGL2 adaptation when asked about the CDN. This changes the application target.",
+    "Request counts include the failed request and the auxiliary title request. Throughput and token totals use completed main requests.",
+    "The server console's zero cached-token count on the error row is not a measurement; the native resume position is recorded separately.",
+    "Memory peaks are sampled, and the startup interval precedes the first sample."
+  ],
+  "related_experiments": [
+    "20261206t064233z-aquarium5d-token-zero-watchdog",
+    "20261206t070345z-peer-warm-admission-control",
+    "20261206t053812z-aquarium-vision-watchdog"
+  ],
+  "outcome_summary": "The agent wrote source modules before a text prefill stopped at token 207,767 of 207,903. No compaction event preceded the failure.",
+  "supporting_files": [
+    {
+      "path": "request-metrics.json",
+      "sha256": "80b42ca2fa6c4485ccce86393712e15b4892890ade7145ca5453cbf70b963fd0"
+    }
+  ]
+}

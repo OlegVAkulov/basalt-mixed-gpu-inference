@@ -1,0 +1,112 @@
+{
+  "harness_end_reason": "error",
+  "counts": {
+    "step/start": 78,
+    "assistant/message": 77,
+    "tool/call": 80,
+    "tool/result": 80,
+    "step/end": 78
+  },
+  "tool_calls_by_name": {
+    "read": 9,
+    "pwsh": 34,
+    "create_goal": 1,
+    "check_html": 2,
+    "web_fetch": 1,
+    "ask_user_question": 1,
+    "write": 17,
+    "edit": 14,
+    "grep": 1
+  },
+  "tool_errors_by_name": {
+    "read": 1,
+    "web_fetch": 1
+  },
+  "identical_repeats": 0,
+  "compactions_in_trace": 0,
+  "user_selected": "Offline WebGL2 adaptation after a question about Three.js CDN availability",
+  "artifact_state": "Source modules present. No final standalone HTML at failure.",
+  "source_files_after_failure": [
+    {
+      "name": "shell.html",
+      "bytes": 2409,
+      "sha256": "1645c224ab1b90cc994b37a9a5084c27d84f578397a643813071934e000545ae"
+    },
+    {
+      "name": "01-math.js",
+      "bytes": 6626,
+      "sha256": "2ed0174f17922a80d3e49f41816ecd88ce6d91360e2f8523459e02cbfdf42cd0"
+    },
+    {
+      "name": "02-geom.js",
+      "bytes": 16241,
+      "sha256": "a23e8d7bd9f236a761d618c46459eda3109701a1b7c8551ed1311a0ea4ee5f8b"
+    },
+    {
+      "name": "03-engine.js",
+      "bytes": 13943,
+      "sha256": "0f8a8e53cb5b8e4e1748dc635429498a773ea5d16831beb4d719869e91db5953"
+    },
+    {
+      "name": "04-glsl.js",
+      "bytes": 3600,
+      "sha256": "97eb0a24aecfcd23f03ec38e356c096a6644fd1f1018c74db08fdeb7a1d6a89b"
+    },
+    {
+      "name": "05-camera.js",
+      "bytes": 5421,
+      "sha256": "25fa02eeb44a6e350871539a6ce46d132ebf1c5c9f3656faf16063a6adb279e1"
+    },
+    {
+      "name": "06-shell.js",
+      "bytes": 13760,
+      "sha256": "b1081acac550d5e0c37061956acbf0237fb12d421529cefdabe683d42045569f"
+    },
+    {
+      "name": "07-pebbles.js",
+      "bytes": 6524,
+      "sha256": "0474d138c8e841ec303f2f5de2e3549859d665001d8011c08ee0a68236f41bd7"
+    },
+    {
+      "name": "08-castle.js",
+      "bytes": 7978,
+      "sha256": "61436a5a73cb41f1d519dccf32bba0bc1289518818ab812a48a65859946ac8a8"
+    },
+    {
+      "name": "09-filter.js",
+      "bytes": 10719,
+      "sha256": "85354b070bb347895877b4430d8f3204c9d2652c8b3d189182532ed14a06682f"
+    }
+  ],
+  "prefill_median_min_uncached_tokens": 1024,
+  "prefill_median_requests": 14,
+  "failure": {
+    "total_input_tokens": 207903,
+    "native_resume_token": 207767,
+    "remaining_tokens": 136,
+    "generated_tokens": 0,
+    "native_watchdog_at": "2026-12-06T08:42:00Z",
+    "cpu_jobs_completed": 145,
+    "sleeping_workers": 11,
+    "doorbell_drain_ms": 126,
+    "error": "inkling2: the CPU experts were stopped",
+    "active_profile_retried_this_text_request": false
+  },
+  "earlier_overlap": {
+    "cold_reads": [
+      14440,
+      14443,
+      14445
+    ],
+    "repeated_reads_s": [
+      7.389,
+      7.507
+    ]
+  },
+  "checker_control": {
+    "same_static_prompt_artifact_sha256": "4daa98cbe449f0aada08c2ba2ed1d2f09f48d0b8ae289c4a5bc00d5f68cf16b1",
+    "offline_mode_blocked_cdn": true,
+    "explicit_threejs_mode_loaded_core_module": true,
+    "static_fixture_has_new_animation_frames": false
+  }
+}

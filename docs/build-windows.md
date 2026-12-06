@@ -17,6 +17,8 @@ $python = 'C:/basalt-lab/venv/Scripts/python.exe'
 
 [The patch series](../patches/README.md) reconstructs the working server source. Use `-Profile Aquarium` to get the exact pre-HTTP-change source used during the original application run. Keep the executable in `$src/bin` so it can find the Python server and Basalt data. The build hashes its output. Path and toolchain differences can change the binary hash.
 
+Use `-Profile PeerSingleSlot` to replay the later HTTP recovery and one-slot admission changes on the same GPU source. The build recipe selects the launch context separately from source replay.
+
 The measured binary was built at `483000eaea7bbf30ed1da5b19725ec4847559ef9` and its SHA-256 is `f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c`. The later HTTP source was `912e809c26f72b4475a8d75c817196c696dbbe05` with that same GPU binary. NVIDIA libraries are obtained from the toolkit. The earlier measured process reported runtime API 13.5 while the compiler was 13.2.51. The scripts use the runtime DLLs from the CUDA path provided on the command line.
 
 ## Pinned inputs

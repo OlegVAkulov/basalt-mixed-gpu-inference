@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Keep an active generation in the only Inkling slot while overlapping requests queue. The one-slot regression covers request admission and completion.
+- Retry a text chat after the confirmed native watchdog exit before model output. The same HTTP request retains its reply ID and prior history.
+- Add the `PeerSingleSlot` source replay with the HTTP recovery and admission patches.
+
 ## v0.1.0 · 2026-12-05
 
 - Pin the PR #442 source and publish the four-patch Windows replay for Inkling 2 Mini NVFP4.

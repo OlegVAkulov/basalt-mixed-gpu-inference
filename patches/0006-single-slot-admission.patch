@@ -1,0 +1,66 @@
+diff --git a/serve/engine/process.py b/serve/engine/process.py
+index 66daf4c589..fc0fe30e1a 100644
+--- a/serve/engine/process.py
++++ b/serve/engine/process.py
+@@ -1469,7 +1469,8 @@ class ProcessEngine:
+                     # batch of one.
+                     any_slot = bool(self.info.get("solo_any_slot"))
+                     # a continuous engine runs every request in a slot (a lone one's window is the solo window)
+-                    alone = not any(self.slot_busy) and self.waiting == 0 and (any_slot or not self.info.get("slot0_solo")) \
++                    alone = not any(self.slot_busy) and (self.batch == 1 or self.waiting == 0) \
++                        and (any_slot or not self.info.get("slot0_solo")) \
+                         and not self.info.get("continuous")
+                     if alone and left > 1 and any_slot:
+                         solo_slot = self.pick_slot(meets(), size(), session)   # the slot holding the longest start, else a free one
+@@ -1492,9 +1493,9 @@ class ProcessEngine:
+                     phase = "solo"
+                     self._ctl_mode, self._ctl_result, self._yielded = "solo", None, None
+                     self._ctl_erred = False
+-                    def others():       # a request waiting moves this one into a slot, if one can ever hold it
++                    def others():       # a waiting request needs another slot; with one slot it waits for this run
+                         with self.slot_cv:
+-                            return self.waiting > 0
++                            return self.batch > 1 and self.waiting > 0
+                     for x in self._control(cancel, pending.append, stop_when=others, stop_soon=stop_soon,
+                                            prompt_len=size()):
+                         while pending:
+diff --git a/serve/tests/test_parallel.py b/serve/tests/test_parallel.py
+index c8f8c312db..cc23952487 100644
+--- a/serve/tests/test_parallel.py
++++ b/serve/tests/test_parallel.py
+@@ -94,7 +94,7 @@ def reader():
+         lines.put(l)
+     lines.put(None)
+ threading.Thread(target=reader, daemon=True).start()
+-print("INFO engine=0.0.1" + (" text_prompt=1" if fit >= 2 else "") + (f" batch_slots={fit}" if fit >= 2 else "") +
++print("INFO engine=0.0.1" + (" text_prompt=1" if fit >= 2 else "") + (f" batch_slots={fit}" if fit >= 2 or s0 else "") +
+       (" slot_cache=1" if "--slotcache" in args else "") + (" slot0_solo=1" if s0 else "") +
+       (" solo_any_slot=1" if s0 and "--soloany" in args else ""), flush=True)
+ print(f"READY {ready} stop", flush=True)
+@@ -376,6 +376,26 @@ class ParallelService(unittest.TestCase):
+         with urllib.request.urlopen(self.base + path, timeout=10) as r:
+             return json.loads(r.read().decode())
+ 
++    def test_one_slot_does_not_stop_and_readmit_an_active_request(self):
++        self.start(1, slot_cache=True, slot0_solo=True, solo_any=True)
++        responses = {}
++        active = threading.Thread(target=lambda: responses.setdefault("main", self.chat("LONGREPLY please", max_tokens=200)))
++        active.start()
++        deadline = time.monotonic() + 10
++        while time.monotonic() < deadline:
++            if self.log.exists() and self.log.read_text().startswith("SGEN "):
++                break
++            time.sleep(0.01)
++        else:
++            self.fail("The first request did not reach the engine's solo slot")
++        short = self.chat("short title")
++        active.join(10)
++        self.assertFalse(active.is_alive())
++        self.assertEqual(responses["main"]["choices"][0]["message"]["content"], "ok, " + "la " * 15 + "done.")
++        self.assertEqual(short["choices"][0]["message"]["content"], "ok, done.")
++        commands = [line.split()[0] for line in self.log.read_text().splitlines()]
++        self.assertEqual(commands, ["SGEN", "SGEN"])
++
+     def test_the_engine_tokenizes_the_text_once_and_the_prompt_is_freed(self):
+         self.start(2)
+         self.assertEqual(self.chat("hello")["choices"][0]["message"]["content"], "ok, done.")

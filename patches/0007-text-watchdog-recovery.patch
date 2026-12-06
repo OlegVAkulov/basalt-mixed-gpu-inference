@@ -1,0 +1,121 @@
+diff --git a/serve/api/openai.py b/serve/api/openai.py
+index 73e8a6eac7..62b76f0431 100644
+--- a/serve/api/openai.py
++++ b/serve/api/openai.py
+@@ -97,7 +97,7 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
+                 exit_code = None
+             if exit_code != ENGINE_STALL_EXIT or cancel.is_set():
+                 raise
+-            print("[server] retrying multimodal chat after engine watchdog exit before output", flush=True)
++            print("[server] retrying chat after engine watchdog exit before output", flush=True)
+         ids, thinking, max_new = retry_prepare()
+         sent = None
+         yield from run()
+diff --git a/serve/handler.py b/serve/handler.py
+index 64fae697f3..418ca74b3c 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -917,13 +917,11 @@ def make_handler(target: Service | Router):
+                 return self.svc.prepare(messages, tools, kw, requested_max_new, force=force,
+                                         image_access=self._image_access())
+ 
+-            ids, thinking, max_new = prepare()
+-            retry_prepare = None
+-            if getattr(self.svc.embeddings, "path", None) is not None:
+-                def retry_prepare():
+-                    self.svc.load()
+-                    return prepare()
++            def retry_prepare():
++                self.svc.load()
++                return prepare()
+ 
++            ids, thinking, max_new = prepare()
+             _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))
+             cancel = self._client_cancel()
+             chunks = primed(self.svc.monitor.capture(
+diff --git a/serve/tests/test_openai_prefill_recovery.py b/serve/tests/test_openai_prefill_recovery.py
+index ef425b4f6a..fad808fd48 100644
+--- a/serve/tests/test_openai_prefill_recovery.py
++++ b/serve/tests/test_openai_prefill_recovery.py
+@@ -1,12 +1,19 @@
++import json
+ import subprocess
+ import threading
+ import unittest
++import urllib.request
++from pathlib import Path
+ from types import SimpleNamespace
+ from unittest.mock import Mock
+ 
+ from serve.api.openai import openai_chunks
+ from serve.engine.errors import EngineError
+-from serve.frontend import Event, ToolCall
++from serve.engine.mock import MockEngine
++from serve.frontend import ChatTemplate, Event, ToolCall
++from serve.handler import serve
++from serve.service import Service
++from serve.util.text import ByteTokenizer
+ 
+ 
+ ERROR = "inkling2: the CPU experts were stopped"
+@@ -75,7 +82,7 @@ class OpenAIWatchdogRecovery(unittest.TestCase):
+                     list(self.stream())
+         self.prepare.assert_not_called()
+ 
+-    def test_never_retry_text_or_a_disconnected_client(self):
++    def test_never_retry_without_a_recovery_callback_or_for_a_disconnected_client(self):
+         self.svc.run.return_value = self.stall()
+         with self.assertRaisesRegex(EngineError, ERROR):
+             list(self.stream(retry=False))
+@@ -86,6 +93,51 @@ class OpenAIWatchdogRecovery(unittest.TestCase):
+         self.prepare.assert_not_called()
+         self.proc.wait.assert_not_called()
+ 
++    def test_text_chat_replays_the_same_prompt_once_after_watchdog_exit(self):
++        class WatchdogOnce(MockEngine):
++            def __init__(self, tokenizer):
++                super().__init__(tokenizer, "</think>\n\nrecovered", max_context=4096)
++                self.proc = Mock()
++                self.proc.wait.return_value = 70
++                self.dead, self.restarts, self.attempts = False, 0, []
++
++            def alive(self):
++                return not self.dead
++
++            def restart(self):
++                self.dead = False
++                self.restarts += 1
++
++            def generate(self, ids, max_new, sampling, cancel, embeddings=None, session=None):
++                self.attempts.append((list(ids), max_new, session))
++                if len(self.attempts) == 1:
++                    yield None
++                    self.dead = True
++                    raise EngineError(ERROR)
++                yield from super().generate(ids, max_new, sampling, cancel, embeddings, session)
++
++        tok = ByteTokenizer()
++        engine = WatchdogOnce(tok)
++        service = Service(engine, tok, ChatTemplate.from_file(Path(__file__).resolve().parents[1] / "chat_template.jinja"))
++        httpd = serve(service, port=0)
++        self.addCleanup(httpd.server_close)
++        self.addCleanup(httpd.shutdown)
++        body = {"model": "basalt", "messages": [{"role": "user", "content": "Hello"}],
++                "max_tokens": 64, "stream": True}
++        url = f"http://127.0.0.1:{httpd.server_address[1]}/v1/chat/completions"
++        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
++            "Content-Type": "application/json", "X-Session-Id": "watchdog-text-control",
++        })
++        with urllib.request.urlopen(req, timeout=10) as response:
++            events = [json.loads(line[6:]) for line in response if line.startswith(b"data: ") and b"[DONE]" not in line]
++        self.assertNotIn("error", "".join(json.dumps(item) for item in events))
++        self.assertEqual(len({item["id"] for item in events}), 1)
++        content = "".join(item["choices"][0]["delta"].get("content", "") for item in events)
++        self.assertEqual(content, "recovered")
++        self.assertEqual(engine.restarts, 1)
++        self.assertEqual(len(engine.attempts), 2)
++        self.assertEqual(engine.attempts[0], engine.attempts[1])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
