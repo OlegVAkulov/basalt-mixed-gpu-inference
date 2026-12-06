@@ -199,3 +199,21 @@ Four fresh server instances ran in A–B–B–A order using compact build `e6d1
 | 490,015 input / 73 output, full request | 75.037 s | 75.934 s |
 
 Both B runs accepted 342 of 465 drafted tokens on the fixed 512-token answer and 43 of 50 on near-window recall. The latter was dominated by prefill. The greedy outputs and the 64-token top-five probability control matched across all four runs. The tool call and its follow-up result and the two-color Vision probe passed in every arm. All four recall outputs used the same longer phrasing for the archive rule and matched the two codes exactly. This makes the strict exact-field score 2/3 for both modes. The fixed-request rates apply to this controlled structure and workload, with a different absolute baseline from the earlier isolated compact smoke. The A–B comparison returned the original `spec 0` server to service. [ABBA, quality checks and memory samples](../benchmarks/experiments/20261206t171502z-qwen4-peer-500000-strict-mtp-abba/)
+
+### Aquarium 5D with strict MTP
+
+The operator ran the same prompt file in a fresh workspace using the same compact binary, Peer 500K, int8 KV, dynamic Vision and 4,600 + 5,640 expert slots. Drafting was the configuration change. It used strict MTP with `spec 8` and suffix lookup disabled. Independent application turns can use different plans and generated sequences. Here, draft off built the scene through incremental writes, while MTP produced a substantially larger first draft in one write.
+
+| Application metric | Draft off | Strict MTP |
+| --- | ---: | ---: |
+| Completed turn | 34:09.2 | 27:05.7 |
+| Median request decode | 75.7 tok/s | 101.3 tok/s |
+| Median request TTFT | 0.555 s | 0.656 s |
+| Peak input tokens | 170,058 | 179,019 |
+| Engine output tokens | 136,587 | 130,406 |
+| Completed agent steps / tool calls | 61 / 93 | 52 / 87 |
+| First saved HTML | 5:35, 16,120 bytes | 11:11, 80,571 bytes |
+
+MTP accepted 67,052 of 95,794 drafts, 70.0%. The first long request decoded at 86.9 tok/s versus 76.2 on draft off, while generating 31,490 versus 18,669 tokens. RTX 3060 median load during that particular response was 67% versus 35%, and power was 102.0 W versus 45.4 W. The two samples reflect independently generated work. Peak sampled total device memory for the MTP turn was 13,993 and 11,715 MiB. The sampled minimum available RAM was 5,785.67 MiB. All 53 requests returned HTTP 200. One edit failed to find its match text and the workflow recovered. The engine produced 43 fresh Vision cache entries. No Harness compaction, hard RAM guard abort or CUDA error was observed.
+
+The first passing Harness check of the MTP aquarium was at about 13:35. The exact final HTML independently passed WebGL drawing and motion in Edge at 1440 × 900 and 390 × 844. The portrait view fits the whole tank, while the draft-off version fills the screen with a cropped view. On desktop the draft-off render has more saturated colors and more separation between fish at the sampled instant. The MTP render makes the bottom inhabitants easier to see. The operator judged both scenes acceptable, with more detailed fish in the draft-off version and better plants and rocks in the MTP version. These are matched-view observations without a full 16-stage score. The final Harness list closed all three MTP items. The draft-off list retained one in-progress item after the completed turn, even though its final HTML passed the independent check. [Experiment, HTML, and frames](../benchmarks/experiments/20261206t172738z-qwen4-peer-500000-mtp-aquarium5d/)
