@@ -1,0 +1,47 @@
+{
+  "desktop_launch_mode": "eager startup with status polling, no prompt",
+  "active_context": 65536,
+  "images_advertised": true,
+  "inkling_loaded": false,
+  "startup_observed_s": 34.582,
+  "before_load": {
+    "system_available_ram_mib": 25876.45,
+    "gpu": [
+      {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "available_mib": 16050,
+        "used_mib": 0
+      },
+      {
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "available_mib": 10635,
+        "used_mib": 1479
+      }
+    ]
+  },
+  "first_loaded_sample": {
+    "system_available_ram_mib": 5885.45,
+    "gpu": [
+      {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "available_mib": 960,
+        "used_mib": 15091
+      },
+      {
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "available_mib": 10533,
+        "used_mib": 1581
+      }
+    ]
+  },
+  "engine_reported_weights_gib": {
+    "cuda0": 14.2,
+    "ram": 5.4
+  },
+  "engine_reported_weight_load_s": 23.8,
+  "engine_reported_kv_gib": {
+    "mapped": 0.1,
+    "capacity": 0.8
+  },
+  "prompt_benchmark_sha256": "a1b4e7e9fffabfff589119daf77fe082eb0a1a7d7d61afb6033e994c762325ab"
+}

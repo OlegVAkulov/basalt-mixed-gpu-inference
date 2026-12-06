@@ -1,0 +1,12 @@
+{
+  "desktop_launch_mode": "startup only, no prompt",
+  "early_load_http_status": 503,
+  "concurrent_rollback": true,
+  "engine_reported_resources": {
+    "warning_available_vram_and_ram_gib": 2.4,
+    "ram_reported_free_mib_at_error": 939,
+    "model_reported_gib": 19.1,
+    "resident_copy_mib": 0
+  },
+  "failure_scope": "Orchestration and resource contention. This attempt does not establish a model inference failure."
+}
