@@ -1,0 +1,11 @@
+{
+  "bound_context": 370688,
+  "vision_advertised": true,
+  "startup_elapsed_s": 36.539,
+  "ram_available_mib": 6082.45,
+  "sample_scope": "Device-wide snapshot at readiness",
+  "vram_used_mib": {
+    "RTX 5060 Ti": 15107,
+    "RTX 3060": 6851
+  }
+}

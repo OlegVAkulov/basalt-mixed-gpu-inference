@@ -126,3 +126,5 @@ The [first continuation](../benchmarks/experiments/20261206t141850z-qwen4-single
 ## Qwen4 SM86 port diagnostics
 
 The first [SM86 patch](../patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch) adds an opt-in CUDA build and an NVFP4 MMQ check for Qwen4 expert dimensions. The [synthetic test](../benchmarks/experiments/20261206t144726z-qwen4-nvfp4-mmq-parity-sm120-sm86/) passed independently on SM120 and SM86. The SM86 RMS error against the same-rounding reference was 2.362 × 10⁻⁷. The test did not use model weights or measure peer transfer, long-context behavior or speed.
+
+The [expert-only admission patch](../patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch) allowed the pair to load a 370,688-token context. One cold direct request read 350,000 input tokens and matched all three reference fields with 7,491.7 tokens/s prefill and 48.441 s TTFT. The engine reported 3,059 experts on the RTX 3060 at startup and moved 2,479 more to it as the KV pool grew. Decode was 58.0 tokens/s over 60 tokens. This run establishes placement and recall on the probe workload. [Experiment](../benchmarks/experiments/20261206t150514z-qwen4-peer-370688-long-recall/)

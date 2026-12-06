@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "20261206t150514z-qwen4-peer-370688-long-recall",
+  "task": "Qwen4 NVFP4 Peer 370K · first long recall",
+  "status": "passed",
+  "started_at": "2026-12-06T15:05:14.331353+00:00",
+  "finished_at": "2026-12-06T15:06:03.814592+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "6575889dc7eaf8da3d513bf57042252a38a54b7d",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "692eb671d426cc55b3b3fa65fd95f13ed190f7bf0bd01fdda3b055291113f629",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 370688,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600
+    },
+    "expert_placement": {
+      "primary": 7181,
+      "peer": 3059,
+      "cpu": 0,
+      "basis": "Startup expert placement. KV expansion then moved 2,479 experts to the peer."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 49.48399999999674,
+    "api_requests": 1,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 7491.7,
+    "decode_tokens_per_s": 58.0,
+    "ttft_s": 48.441,
+    "prompt_tokens_total": 350000,
+    "output_tokens_total": 60,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 350000,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "37e2aaed2405ba82053d4741bc3c2585a87c6acc54bd4fa0407eb2ac685eb969"
+  },
+  "artifact": {
+    "path": "result.json",
+    "sha256": "68c73209cb4940618eb41b15c8dfa8996f29a1f7ea46111bc08c959f31d07b5f"
+  },
+  "checks": [
+    {
+      "name": "Two-GPU runtime readiness with 370,688 and Vision advertised",
+      "status": "pass",
+      "evidence": {
+        "path": "load.json",
+        "sha256": "579be3604711186d80b518c2a87e1995792a828f5b40f9ae7d65fbc255de884e"
+      }
+    },
+    {
+      "name": "350,000 input tokens, normal stop and all three reference fields exact",
+      "status": "pass",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "68c73209cb4940618eb41b15c8dfa8996f29a1f7ea46111bc08c959f31d07b5f"
+      }
+    },
+    {
+      "name": "Engine reports expert placement on the RTX 3060 and additional transfer at KV growth",
+      "status": "pass",
+      "evidence": {
+        "path": "engine-observation.txt",
+        "sha256": "5d4de3e6deae60918da1d3a47ec559519338fa1250a5362fe069926dede762a2"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "No KLD or paired throughput claim. The first long probe produced only 60 decoded tokens.",
+    "Vision capability was advertised at readiness. This probe used text only."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "One direct API probe using the existing synthetic recall fixture, greedy with thinking off.",
+    "The engine logged 3,059 startup experts on the peer and 2,479 more when growing the KV cache. The server summary cuda1=0.0 GiB misses the expert tier in its load accounting.",
+    "Readiness memory values are snapshots, not full run peaks. The fast device-planned MoE tail remains unavailable at this geometry."
+  ],
+  "related_experiments": [
+    "20261206t144726z-qwen4-nvfp4-mmq-parity-sm120-sm86",
+    "20261206t131349z-qwen4-single-370688-harness-recall"
+  ],
+  "outcome_summary": "350,000 input tokens with all three facts exact. The RTX 3060 held 3,059 startup experts and took 2,479 more during KV growth.",
+  "supporting_files": []
+}

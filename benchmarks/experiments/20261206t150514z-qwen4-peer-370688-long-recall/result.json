@@ -1,0 +1,40 @@
+{
+  "model": "qwen4-35b-a3b-nvfp4-win-370688-peer",
+  "context": 370688,
+  "started_at": "2026-12-06T18:05:14.331353+03:00",
+  "finished_at": "2026-12-06T18:06:03.814592+03:00",
+  "client_wall_s": 49.48399999999674,
+  "fixture_sha256": "37e2aaed2405ba82053d4741bc3c2585a87c6acc54bd4fa0407eb2ac685eb969",
+  "fixture_tokens": 349977,
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 350000,
+    "completion_tokens": 60,
+    "total_tokens": 350060,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "ttft_s": 48.441,
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 350000,
+    "prompt_ms": 46718.5,
+    "prompt_per_token_ms": 0.133,
+    "prompt_per_second": 7491.7,
+    "predicted_n": 60,
+    "predicted_ms": 1034.6,
+    "predicted_per_token_ms": 17.243,
+    "predicted_per_second": 58.0,
+    "draft_n": 0,
+    "draft_n_accepted": 0
+  },
+  "error": null,
+  "answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"бумажный талон\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+  "checked_fields": {
+    "release_code": true,
+    "north_rule": true,
+    "last_check": true
+  },
+  "exact_fields": true
+}
