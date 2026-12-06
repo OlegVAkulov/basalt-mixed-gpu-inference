@@ -1,0 +1,78 @@
+From 373e39b1e7fd2aa283238da9442481d6b995f444 Mon Sep 17 00:00:00 2001
+From: OlegVAkulov <OlegVAkulov@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 13:44:15 +0300
+Subject: [PATCH] Fence consecutive Inkling short prefill windows on Windows
+ SM86 Peer
+
+---
+ src/models/inkling2/session.cpp | 33 +++++++++++++++++++++++++++++----
+ 1 file changed, 29 insertions(+), 4 deletions(-)
+
+diff --git a/src/models/inkling2/session.cpp b/src/models/inkling2/session.cpp
+index 73489666..f21fbb69 100644
+--- a/src/models/inkling2/session.cpp
++++ b/src/models/inkling2/session.cpp
+@@ -72,6 +72,19 @@ bool guess_prefetch_fits(int device) {
+     return cudaDeviceGetAttribute(&l2, cudaDevAttrL2CacheSize, device) == cudaSuccess && l2 >= kGuessPrefetchMinL2;
+ }
+ 
++bool needs_peer_prefill_window_fence(int device) {
++#if defined(_WIN32) && defined(BASALT_PEER_AMPERE)
++    if (device < 0) return false;
++    int major = 0, minor = 0;
++    return cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, device) == cudaSuccess &&
++           cudaDeviceGetAttribute(&minor, cudaDevAttrComputeCapabilityMinor, device) == cudaSuccess &&
++           major == 8 && minor == 6;
++#else
++    (void) device;
++    return false;
++#endif
++}
++
+ constexpr int kWindowRows = kDecodeRows; // rows of one conversation's window (also its ring margin and logits buffer)
+ constexpr int kMaxRows = kBatchRows;     // widest batched forward call across conversations
+ constexpr int kChunkRead = 16;           // a longer read runs on the prompt path, a shorter one as decode windows
+@@ -267,7 +280,8 @@ struct Lane {
+ 
+ class Session final : public model::BatchSession, private Scratch {
+ public:
+-    explicit Session(InklingModel& m) : m_(m), g_(m.geo()) {}
++    explicit Session(InklingModel& m)
++        : m_(m), g_(m.geo()), peer_prefill_window_fence_(needs_peer_prefill_window_fence(m.peer_device())) {}
+     ~Session() override {
+         if (sh_) std::erase(sh_->heat_sessions, this);
+         if (stream_) cudaStreamSynchronize(stream_);
+@@ -831,9 +845,19 @@ public:
+             if (!forward(r.tokens + t, nullptr, k, r.pos + t, 0, err, false)) return {model::Status::Error, "inkling2: " + err};
+             if (heat_tally_) fold_rows(k);
+             for (int i = 0; i < k; ++i) hist_.push_back(r.tokens[t + i]);
+-            if (r.progress && (((t - t0) / kWindowRows) % 64 == 63 || t + k == t0 + n)) {
+-                cudaStreamSynchronize(stream_);
+-                r.progress(t + k);
++            const bool report_progress =
++                r.progress && (((t - t0) / kWindowRows) % 64 == 63 || t + k == t0 + n);
++            // On a Windows SM86 peer, keep consecutive short, resumed prefill windows from overlapping.
++            // Finish the primary window's expert merges before it can enqueue the next window's peer work.
++            const bool fence_next_window = peer_prefill_window_fence_ && r.pos > 0 && t + k < t0 + n;
++            if (report_progress || fence_next_window) {
++                const cudaError_t synced = cudaStreamSynchronize(stream_);
++                if (synced != cudaSuccess) {
++                    complete(synced);
++                    return {model::Status::Error, std::string("inkling2: short prefill sync failed: ") +
++                                                   cudaGetErrorString(synced)};
++                }
++                if (report_progress) r.progress(t + k);
+             }
+         }
+         return end_call("the prompt failed");
+@@ -2393,6 +2417,7 @@ private:
+ 
+     InklingModel& m_;
+     const Geometry& g_;
++    const bool peer_prefill_window_fence_;
+     cudaStream_t stream_ = nullptr;
+     std::vector<std::pair<int, void*>> bufs_;   // (device, allocation)
+     std::vector<void*> pinned_;
+-- 
+2.52.0.windows.1
+

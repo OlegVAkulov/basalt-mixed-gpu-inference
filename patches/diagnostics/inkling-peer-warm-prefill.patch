@@ -1,0 +1,266 @@
+diff --git a/src/models/inkling2/cpu_experts.cpp b/src/models/inkling2/cpu_experts.cpp
+index 2f83abb8..b45d555c 100644
+--- a/src/models/inkling2/cpu_experts.cpp
++++ b/src/models/inkling2/cpu_experts.cpp
+@@ -81,12 +81,37 @@ struct CpuExperts::Impl {
+     std::mutex nap_mu;
+     std::condition_variable nap_cv;
+     WindowGate gate;                               // the calls whose windows may wait on `done`
++    enum class BellPhase : uint8_t { Poll, Quantize, RunVisit, LaunchPeer, FinishPeer, RunCpu, LetGpuMerge };
++    const bool trace_warm = std::getenv("BASALT_TRACE_WARM_PREFILL") != nullptr;
++    std::atomic<uint64_t> bell_phase{0};              // written by the doorbell thread, sampled by the watchdog
++    uint32_t active_ticket = 0;                      // the doorbell thread's current visit
++
++    void mark_bell(BellPhase phase, int layer = 0, int rows = 0) {
++        if (!trace_warm) return;
++        const uint64_t details = (uint64_t(active_ticket) << 32) | (uint64_t(phase) << 24) |
++                                 (uint64_t(layer) << 16) | uint64_t(rows);
++        bell_phase.store(details, std::memory_order_relaxed);
++    }
+ 
+     // No call is admitted after this (a call already in holds admission until its sync); abort the bell permanently,
+     // then give the calls in flight a bounded time to finish. If that cannot be confirmed, skip CUDA teardown on the
+     // error path. Runs under g_live_mu, which is taken before the gate's lock.
+     void abort_and_drain() {
+         gate.close();
++        if (trace_warm) {
++            static constexpr const char* phases[] = {
++                "poll", "quantize", "run_visit", "launch_peer", "finish_peer", "run_cpu", "let_gpu_merge"
++            };
++            const auto snapshot = bell_phase.load(std::memory_order_relaxed);
++            const auto load = [](uint32_t& word) { return std::atomic_ref<uint32_t>(word).load(std::memory_order_relaxed); };
++            const auto phase = (snapshot >> 24) & 255;
++            basalt::log::info("basalt warm prefill",
++                              "bell before abort: phase=%s active=%u layer=%u rows=%u ring=%u ticket=%u done=%u "
++                              "publication=%u ack=%u ring_rows=%u napping=%d",
++                              phases[phase], uint32_t(snapshot >> 32), uint32_t((snapshot >> 16) & 255),
++                              uint32_t(snapshot & 65535), load(bell->ring), load(bell->ticket), load(bell->done),
++                              load(bell->rows), load(bell->rows_ack), load(bell->ring_rows), int(napping.load()));
++        }
+         std::atomic_ref<uint32_t>(bell->abort).store(1, std::memory_order_release);
+         gate.drain(kDrainMs);
+     }
+@@ -151,10 +176,14 @@ struct CpuExperts::Impl {
+                     chunk_peer += kind[(size_t) p] == 2;
+                 }
+                 if (!chunk_peer) continue;
+-                if (peer_out && !peer->finish(peer_out, err)) {
+-                    peer_failed(err);
+-                    return;
++                if (peer_out) {
++                    mark_bell(BellPhase::FinishPeer, layer, rows);
++                    if (!peer->finish(peer_out, err)) {
++                        peer_failed(err);
++                        return;
++                    }
+                 }
++                mark_bell(BellPhase::LaunchPeer, layer, nr);
+                 float* const chunk_out = out + (size_t) p0 * kWidth;
+                 if (!peer->launch_layout(layer, layout[(size_t) layer], input + (size_t) r0 * kWidth, ids + p0, nr, k,
+                                          kind.data() + p0, err, chunk_out)) {
+@@ -181,8 +210,14 @@ struct CpuExperts::Impl {
+         }
+         for (int r = 0; r < rows && !quantized; ++r)
+             if (quant[r]) cpu::native_quant_act(fmt[(size_t) layer], input + (size_t) r * kWidth, acts[(size_t) r].data());
+-        if (n) pool->run_split_multi_native(fmt[(size_t) layer], jobs.data(), n);
+-        if (peer_out && !peer->finish(peer_out, err)) peer_failed(err);
++        if (n) {
++            mark_bell(BellPhase::RunCpu, layer, rows);
++            pool->run_split_multi_native(fmt[(size_t) layer], jobs.data(), n);
++        }
++        if (peer_out) {
++            mark_bell(BellPhase::FinishPeer, layer, rows);
++            if (!peer->finish(peer_out, err)) peer_failed(err);
++        }
+     }
+     // The doorbell's thread: a new rows publication is quantized, then acknowledged (the buffer goes back to the card); a
+     // raised bell is taken, its visit computed (its rows quantized first if their publication is not the one taken), then
+@@ -198,9 +233,12 @@ struct CpuExperts::Impl {
+             const uint32_t n = raised.load(std::memory_order_acquire);
+             if (!n || n == taken) return false;
+             const uint32_t w = shape.load(std::memory_order_relaxed);
+-            quantize((int) (w >> 8 & 0xffu), (int) (w >> 16));
++            const int layer = int((w >> 8) & 255), rows = int(w >> 16);
++            mark_bell(BellPhase::Quantize, layer, rows);
++            quantize(layer, rows);
+             taken = n;
+             acked.store(n, std::memory_order_release);
++            mark_bell(BellPhase::Poll);
+             return true;
+         };
+         for (;;) {
+@@ -213,8 +251,13 @@ struct CpuExperts::Impl {
+                 const uint32_t pub = ring_rows.load(std::memory_order_relaxed);
+                 ring.store(0, std::memory_order_relaxed);
+                 take_rows();   // the ring's release covers its rows' publication: one not seen before the ring is seen now
+-                run((int) (w >> 8 & 0xffu), (int) (w >> 16), pub != 0 && pub == taken);
++                const int layer = int((w >> 8) & 255), rows = int(w >> 16);
++                active_ticket = visit;
++                mark_bell(BellPhase::RunVisit, layer, rows);
++                run(layer, rows, pub != 0 && pub == taken);
++                mark_bell(BellPhase::LetGpuMerge, layer, rows);
+                 fin.store(visit, std::memory_order_release);
++                mark_bell(BellPhase::Poll);
+                 busy = std::chrono::steady_clock::now();
+                 continue;
+             }
+diff --git a/src/models/inkling2/session.cpp b/src/models/inkling2/session.cpp
+index 73489666..2c5bbfbe 100644
+--- a/src/models/inkling2/session.cpp
++++ b/src/models/inkling2/session.cpp
+@@ -38,6 +38,7 @@
+ #include "models/inkling2/dspark.hpp"   // DSPARK HOOK
+ #include "models/inkling2/expert_map.hpp"
+ #include "models/inkling2/fill_drain.hpp"
++
+ #include "models/inkling2/model.hpp"
+ #include "models/inkling2/plan_charge.hpp"
+ #include "models/inkling2/prompt.hpp"
+@@ -48,6 +49,7 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <climits>
++#include <cstdlib>
+ #include <cstring>
+ #include <map>
+ #include <memory>
+@@ -762,7 +764,20 @@ public:
+         if (!restart_positions(r.pos + std::max(r.n_tokens, r.total_tokens), r.pos)) return wedged();
+         if (std::string e; !ensure_positions(r.pos + r.n_tokens, e)) return grow_failed(e);
+         // a request's start: the copies follow the lookups so far (a staged read takes the loan's memory back first)
+-        if (heat_tally_ && !staged) rebalance_copies(r.pos + r.n_tokens, true);
++        static const bool trace_warm = std::getenv("BASALT_TRACE_WARM_PREFILL") != nullptr;
++        const bool trace_part = trace_warm && r.pos >= 120000 && r.total_tokens <= 256 && m_.peer_device() >= 0;
++        if (trace_part)
++            basalt::log::info("basalt warm prefill", "placement begin: pos=%lld rows=%d staged=%d",
++                              (long long) r.pos, r.n_tokens, int(staged));
++        // Experimental A/B control: update the same statistics and schedule, but do not move paid copies.
++        static const bool hold_copies = std::getenv("BASALT_WARM_PREFILL_HOLD_COPIES") != nullptr;
++        const bool compare_without_copy_moves =
++            hold_copies && r.pos >= 120000 && r.total_tokens <= 256 && m_.peer_device() >= 0;
++        if (heat_tally_ && !staged)
++            rebalance_copies(r.pos + r.n_tokens, true, !compare_without_copy_moves);
++        if (trace_part)
++            basalt::log::info("basalt warm prefill", "placement returned: pos=%lld rows=%d",
++                              (long long) r.pos, r.n_tokens);
+         if (m_.wedged()) return wedged();
+         hist_.resize((size_t) r.pos);
+         stale_ = true;   // until the rows are in (an error or an exception leaves it set)
+@@ -822,21 +837,48 @@ public:
+     }
+     // Rows [t0, t0 + n) of a read as decode windows on the session's scratch.
+     model::Result read_windows(const model::PrefillRequest& r, int t0, int n) {
++        static const bool trace_warm = std::getenv("BASALT_TRACE_WARM_PREFILL") != nullptr;
++        const bool trace_part = trace_warm && r.pos >= 120000 && r.total_tokens <= 256 && m_.peer_device() >= 0;
+         std::string err;
++        if (trace_part) basalt::log::info("basalt warm prefill", "short-window admission begin");
+         if (!admit(err)) return {model::Status::Error, "inkling2: " + err};
+         const Admitted held{*this};
++        if (trace_part) basalt::log::info("basalt warm prefill", "short-window admission returned");
+         for (int t = t0; t < t0 + n; t += kWindowRows) {
+             if (r.stop && r.stop()) break;
+             const int k = std::min(kWindowRows, t0 + n - t);
++            if (trace_part)
++                basalt::log::info("basalt warm prefill", "window begin: pos=%lld rows=%d",
++                                  (long long) (r.pos + t), k);
+             if (!forward(r.tokens + t, nullptr, k, r.pos + t, 0, err, false)) return {model::Status::Error, "inkling2: " + err};
++            if (trace_part)
++                basalt::log::info("basalt warm prefill", "window submitted: pos=%lld rows=%d",
++                                  (long long) (r.pos + t), k);
+             if (heat_tally_) fold_rows(k);
+             for (int i = 0; i < k; ++i) hist_.push_back(r.tokens[t + i]);
+-            if (r.progress && (((t - t0) / kWindowRows) % 64 == 63 || t + k == t0 + n)) {
+-                cudaStreamSynchronize(stream_);
+-                r.progress(t + k);
++            const bool report_progress =
++                r.progress && (((t - t0) / kWindowRows) % 64 == 63 || t + k == t0 + n);
++            // Experimental A/B control for work queued across adjacent short read windows.
++            static const bool sync_windows = std::getenv("BASALT_WARM_PREFILL_SYNC_WINDOWS") != nullptr;
++            const bool compare_serial_windows =
++                sync_windows && r.pos >= 120000 && r.total_tokens <= 256 && m_.peer_device() >= 0;
++            if (report_progress || compare_serial_windows) {
++                if (trace_part) basalt::log::info("basalt warm prefill", "window stream sync begin");
++                const cudaError_t synced = cudaStreamSynchronize(stream_);
++                if (trace_part)
++                    basalt::log::info("basalt warm prefill", "window stream sync returned: status=%d", int(synced));
++                if (synced != cudaSuccess) {
++                    complete(synced);
++                    return {model::Status::Error, std::string("inkling2: short prefill sync failed: ") +
++                                                   cudaGetErrorString(synced)};
++                }
++                if (report_progress) r.progress(t + k);
+             }
+         }
+-        return end_call("the prompt failed");
++        if (trace_part) basalt::log::info("basalt warm prefill", "window completion begin");
++        auto result = end_call("the prompt failed");
++        if (trace_part) basalt::log::info("basalt warm prefill", "window completion returned: ok=%d", int(result.ok()));
++        return result;
+     }
+ 
+     // ---- [vision] images (vision.hpp, vision_encoder.hpp): a picture's rows stand in for its pad tokens' embeddings, taken
+@@ -1291,10 +1333,14 @@ public:
+     }
+     // Swaps copies for hotter RAM experts at position `at`: a request's start (the next one kRebalanceRows later), or a decode
+     // window at a scheduled position.
+-    void rebalance_copies(int64_t at, bool request) {
++    void rebalance_copies(int64_t at, bool request, bool move_copies = true) {
+         if (m_.wedged()) return;
+         next_rebalance_ = request ? at + kRebalanceRows : next_rebalance_after(at);
+         if (!rebalances() || !feed_heat()) return;
++        if (!move_copies) {
++            basalt::log::info("basalt warm prefill", "control held paid copies at %lld", (long long) at);
++            return;
++        }
+         const int64_t before = m_.card_copies();
+         const int n = m_.rebalance(kRebalanceSwaps);   // paid copies only; the loan stays
+         if (n > 0 || m_.wedged()) m_.log_copy_change(("rebalance at " + std::to_string(at) + " (" + std::to_string(n) + " swaps)").c_str(), before, 0, true);
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index c532511f..f37be2ff 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -22,6 +22,7 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <cstdlib>
+ #include <iterator>
+ #include <limits>
+ #include <sstream>
+@@ -1330,6 +1331,12 @@ Flow SessionRequest::prepare_image() {
+ // Positions at..to: text through the model's prompt path, or a short part before the last token as decode windows,
+ // pictures as rows, then the checkpoint of a turn or root part.
+ Flow SessionRequest::read_to(int64_t to) {
++    // Opt-in diagnostic for the short suffix of a long, resumed text request.
++    static const bool trace_warm = std::getenv("BASALT_TRACE_WARM_PREFILL") != nullptr;
++    const bool trace_part = trace_warm && resume >= 120000 && n - resume <= 256 && blocks_.empty();
++    if (trace_part)
++        basalt::log::info("basalt warm prefill", "part: resume=%lld at=%lld end=%lld turn=%lld total=%lld",
++                          (long long) resume, (long long) at, (long long) to, (long long) turn_at, (long long) n);
+     // A shorter admitted request can still owe its first windows. Give it a bounded turn before the parked read.
+     if (at == read_from && resumed_partial && rt_.session().prefill_yieldable()) {
+         if (!prompt_first_windows(rt_.bs, [&] { return runtime_.halted(); },
+@@ -1437,7 +1444,13 @@ Flow SessionRequest::read_to(int64_t to) {
+             bool failed = false;
+             {
+                 const basalt::core::trace::Scope cs(basalt::core::trace::Site::prefill_chunk);
++                if (trace_part)
++                    basalt::log::info("basalt warm prefill", "model call begin: at=%lld rows=%d more=%d",
++                                      (long long) pr.pos, pr.n_tokens, int(pr.more));
+                 r = beside ? read_beside(pr, failed) : rt_.session().prefill_chunk(pr);
++                if (trace_part)
++                    basalt::log::info("basalt warm prefill", "model call returned: at=%lld rows=%d ok=%d",
++                                      (long long) pr.pos, pr.n_tokens, int(r.ok()));
+             }
+             if (failed) return Flow::error;
+             if (r.ok() && give_way.tokens > 0 && !runtime_.halted()) {
+@@ -1476,6 +1489,9 @@ Flow SessionRequest::read_to(int64_t to) {
+         // The full projected block has landed. Keep the image and its state together.
+         if (image && at < to && can_yield && n - 1 - at > kWindowReadMax && yield_requested()) return park_prompt(0);
+     }
++    if (trace_part)
++        basalt::log::info("basalt warm prefill", "checkpoint decision: at=%lld save=%d",
++                          (long long) to, int(part_checkpoint(to)));
+     if (part_checkpoint(to) &&
+         !rt_.checkpoint_at(to, to == root_at ? ConvCheckpoint::kRoot : ConvCheckpoint::kTurnEnd, ids)) {
+         std::printf("ERR saving a conversation checkpoint failed: %s\n", runtime_.err.c_str());

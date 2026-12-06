@@ -1,0 +1,62 @@
+{
+  "fixture": {
+    "prefix_tokens": 146492,
+    "continuation_tokens": 146597,
+    "first_suffix_part_tokens": 28,
+    "second_suffix_part_tokens": 77,
+    "context": 370688,
+    "hold_copies": false,
+    "sync_windows": false,
+    "warm_decode_tokens": 142
+  },
+  "binary_sha256": "891a04628e7f8769890fc8dd8bc3a36e81a51f4eb1426697e0f9c80ae7a70830",
+  "warmup": {
+    "started_at": "2026-12-06T10:36:00.070967+00:00",
+    "total_prompt_tokens": 146351,
+    "ttft_s": 108.19933650000894,
+    "elapsed_s": 109.82737470000575,
+    "output_tokens": 142,
+    "output_ids_hash": "50fabcb5a29780e666d7cae71974dafcf1e84e8833d9aee08837e0a8172987f0",
+    "native_metrics": {
+      "generated": 142,
+      "prompt_tokens": 146351,
+      "prompt_ms": 107141.0,
+      "decode_ms": 1605.4,
+      "finish": "length",
+      "reused": 0,
+      "hits": 344,
+      "lookups": 384,
+      "file_reads": 0,
+      "prompt_read": 146351,
+      "offloaded": 0,
+      "drafts_accepted": 118,
+      "drafts_offered": 164,
+      "windows": 29
+    },
+    "error": null,
+    "process_exit": null
+  },
+  "continuation": {
+    "started_at": "2026-12-06T10:37:50.032552+00:00",
+    "total_prompt_tokens": 146597,
+    "ttft_s": null,
+    "elapsed_s": 63.190274999986286,
+    "output_tokens": 0,
+    "output_ids_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "native_metrics": null,
+    "error": "inkling2: the CPU experts were stopped",
+    "process_exit": null
+  },
+  "watchdog": {
+    "stage": "short prefill after the first 16-row window; host phase finish_peer",
+    "active_ticket": 1443,
+    "completed_ticket": 1442,
+    "visit_layer": 5,
+    "visit_rows": 16,
+    "publication": 1446,
+    "ack": 1446,
+    "second_short_window_rows": 12,
+    "output_tokens": 0,
+    "doorbell_drain_ms": 100
+  }
+}

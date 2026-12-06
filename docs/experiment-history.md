@@ -80,3 +80,11 @@ The next Desktop turn accepted two compaction checkpoints. Five other summaries 
 The native engine watchdog fired on warm requests of 182,715 and 146,597 tokens. Both exited with code 70 before output, and the guarded HTTP handler recovered each with one cold retry and a single successful logical response. The two client-side TTFTs including recovery were 202.550 and 176.092 seconds. This verifies recovery on the live text path. The native cause is still open.
 
 The published intermediate HTML runs offline in Edge with WebGL2 and working orbit, pause, and resume. The frames retain a red debug object and do not show the requested fauna or scenery clearly, so the visual acceptance failed. [Artifact, measurements and checks](../benchmarks/experiments/20261206t091831z-aquarium5d-resumed-compaction/)
+
+## Native SM86 warm-prefill reproduction and window fence
+
+In the native 146,597-token replay, the first short part is 28 tokens. Basalt submitted a 16-row window and stalled while starting the next 12. The watchdog snapshot found the row publication acknowledged and the doorbell thread in peer finish, waiting with ticket 1443 still incomplete. The opt-in synchronization control completed the same continuation in 0.694 seconds.
+
+Patch 0009 applies the fence only to consecutive windows of a resumed short prefill on Windows with an SM86 Peer. The rebuilt binary completed that fixture in 0.699 seconds with all 158 greedy output token IDs matching the passing diagnostic control. A longer 182,715-token fixture after 10,559 decode tokens reused 182,579 tokens and completed in 1.072 seconds. The tests establish behavior for these controls. The underlying CUDA scheduling condition and stability across long applied tasks require more evidence.
+
+[Native failure](../benchmarks/experiments/20261206t103600z-peer-warm-prefill-watchdog-reproduced/) · [Fence A/B](../benchmarks/experiments/20261206t103905z-peer-warm-prefill-serial-control/) · [146K build](../benchmarks/experiments/20261206t104254z-peer-warm-prefill-fence-146k/) · [182K build](../benchmarks/experiments/20261206t104455z-peer-warm-prefill-fence-182k/)

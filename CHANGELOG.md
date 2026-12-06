@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Synchronize consecutive short Inkling prefill windows for a Windows SM86 Peer and propagate short-window CUDA synchronization errors.
+
 - Keep an active generation in the only Inkling slot while overlapping requests queue. The one-slot regression covers request admission and completion.
 - Keep continuous-engine requests in their existing slots, with a CUDA control on the SM120/SM86 pair.
 - Retry a text chat after the confirmed native watchdog exit before model output. The same HTTP request retains its reply ID and prior history.

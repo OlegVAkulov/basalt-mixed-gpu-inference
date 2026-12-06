@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "id": "20261206t103905z-peer-warm-prefill-serial-control",
+  "task": "Serial short-window diagnostic control on the failed fixture",
+  "status": "passed",
+  "started_at": "2026-12-06T10:39:05.247773+00:00",
+  "finished_at": "2026-12-06T10:40:54.056523+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "867f37a48617506e2ef803d5896eb554f0fca4c4",
+    "server_source_revision": "0b93c6b2b64159296f030f7df7c1f8e4df2b50d3",
+    "gpu_binary_sha256": "891a04628e7f8769890fc8dd8bc3a36e81a51f4eb1426697e0f9c80ae7a70830",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery",
+      "0006-single-slot-admission",
+      "0007-text-watchdog-recovery",
+      "0008-continuous-slot-admission",
+      "diagnostics/inkling-peer-warm-prefill"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "Greedy native token generation with no chat template.",
+      "output_budget_policy": "Warmup and 16-token continuation caps selected for the controlled native fixture.",
+      "harness_threshold_ratio": null
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Native startup placement before elastic copies and cache resizing. Counts are unique experts in the initial placement."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 108.809,
+    "api_requests": 0,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1376.36,
+    "decode_tokens_per_s": 118.47,
+    "ttft_s": 0.567317,
+    "prompt_tokens_total": 292948,
+    "output_tokens_total": 158,
+    "cached_tokens_total": 146492,
+    "peak_prompt_tokens": 146597,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Complete the native continuation with its warm prefix",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "97624b6c9b49cf5dde2628c7c7edd296a9fabd991aa228f089ca65af9d7345b8"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "A long applied Harness acceptance run with the candidate build."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Two native requests and zero HTTP requests. Prefill and decode rates refer to the warmup. TTFT and the outcome refer to the continuation.",
+    "Synthetic native tokens recreate the prefix length and turn boundary. Private Harness text and native log files are omitted.",
+    "Placement refers to the initial unique experts. Run-wide memory peaks were not sampled."
+  ],
+  "related_experiments": [
+    "20261206t091831z-aquarium5d-resumed-compaction"
+  ],
+  "outcome_summary": "The exact warm suffix completed in 0.694 seconds."
+}
