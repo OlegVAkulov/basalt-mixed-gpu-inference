@@ -1,0 +1,84 @@
+{
+  "status": "pass",
+  "file": "car.html",
+  "sha256": "62fe3a68d5d480eac82b1f6d8845a07f97924e4cdc5738a1da98803583a36cee",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "canvas_motion": "pass",
+      "failures": [],
+      "captured_at_ms": {
+        "0": 0,
+        "9": 9012,
+        "23": 23006
+      },
+      "frames": [
+        {
+          "path": "viewport-1440x900-0s.png",
+          "sha256": "9404d00c403aaa393c417b824594128854a7c51b8fdf6f3f567ef3ddb605d1e7"
+        },
+        {
+          "path": "viewport-1440x900-9s.png",
+          "sha256": "7e1637989acc231657ab0011b0f520dbdb770bc3bba32fc3117ec795b52ab643"
+        },
+        {
+          "path": "viewport-1440x900-23s.png",
+          "sha256": "3c88bd94a4e8a8d6806b83f2d1a8c6d950bfa1c146c047da5453f493f9c8924a"
+        }
+      ]
+    },
+    {
+      "stage": "viewport-390x844",
+      "viewport": [
+        390,
+        844
+      ],
+      "canvas_motion": "pass",
+      "failures": [],
+      "captured_at_ms": {
+        "0": 0,
+        "9": 9011,
+        "23": 23005
+      },
+      "frames": [
+        {
+          "path": "viewport-390x844-0s.png",
+          "sha256": "6e4b0c75d163497476e6c350e9261f1b91e51c0cbc0d7a7b61d45edfa419dce9"
+        },
+        {
+          "path": "viewport-390x844-9s.png",
+          "sha256": "60bc1511068a4f3260a810619eee7514b5b1848dad7870fd18f6f7c7cb7af018"
+        },
+        {
+          "path": "viewport-390x844-23s.png",
+          "sha256": "847ef5689a511566fa12c8b44e4f7b71afe85dbdcc3a7bf917c8c9ca3cf8cd6f"
+        }
+      ]
+    },
+    {
+      "stage": "viewport-resize",
+      "viewport": [
+        390,
+        844
+      ],
+      "canvas_motion": "pass",
+      "failures": [],
+      "captured_at_ms": null,
+      "frames": [
+        {
+          "path": "viewport-resize-1.png",
+          "sha256": "7be01cc660a38f16be2abd8f6fef8d6266b9101329195ba6d247b8dfc0bdc3ba"
+        },
+        {
+          "path": "viewport-resize-2.png",
+          "sha256": "5bf89180f7d2cc611607bd22077ddd3cbac8374a789467bb31cc147c3fbf6c23"
+        }
+      ]
+    }
+  ],
+  "source": "Harness check_html final Edge report. Local paths removed."
+}

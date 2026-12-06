@@ -1,0 +1,188 @@
+{
+  "started_at": "2026-12-06T13:23:50.221000+00:00",
+  "finished_at": "2026-12-06T13:35:21.650000+00:00",
+  "finish": {
+    "time": 1796564121650,
+    "reason": "completed",
+    "error": null
+  },
+  "metrics": {
+    "elapsed_s": 691.429,
+    "api_requests": 14,
+    "agent_steps_started": 13,
+    "agent_steps_completed": 13,
+    "tool_calls": 28,
+    "prefill_tokens_per_s": 1905.9,
+    "decode_tokens_per_s": 95.2,
+    "ttft_s": 0.909,
+    "prompt_tokens_total": 800110,
+    "output_tokens_total": 58169,
+    "cached_tokens_total": 731263,
+    "peak_prompt_tokens": 83970,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14923
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 2237
+      }
+    ],
+    "process_ram_peak_mib": 21724.4,
+    "system_ram_peak_sampled_mib": 43558.0,
+    "sampling": {
+      "samples": 220,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "http_statuses": {
+    "200": 14
+  },
+  "tools": {
+    "read": 1,
+    "write": 1,
+    "check_html": 3,
+    "read_image": 8,
+    "edit": 14,
+    "present": 1
+  },
+  "errors": {},
+  "identical_repeats": 0,
+  "compaction": [],
+  "engine_issues": [],
+  "car_sha256": "62fe3a68d5d480eac82b1f6d8845a07f97924e4cdc5738a1da98803583a36cee",
+  "browser_reports": [
+    {
+      "status": "pass",
+      "sha256": "350197828a2c598cb0fd0edd3dff3c24251513b6afd21ca7ea1a61c9aa760610",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        },
+        {
+          "stage": "viewport-390x844",
+          "viewport": [
+            390,
+            844
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        },
+        {
+          "stage": "viewport-resize",
+          "viewport": [
+            390,
+            844
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "65b8a0ae5e892104a2e3e925a8c5ff348e06ae86fb2bab5df386128dc74da51e",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        },
+        {
+          "stage": "viewport-390x844",
+          "viewport": [
+            390,
+            844
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        },
+        {
+          "stage": "viewport-resize",
+          "viewport": [
+            390,
+            844
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "62fe3a68d5d480eac82b1f6d8845a07f97924e4cdc5738a1da98803583a36cee",
+      "matches_final": true,
+      "stages": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        },
+        {
+          "stage": "viewport-390x844",
+          "viewport": [
+            390,
+            844
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        },
+        {
+          "stage": "viewport-resize",
+          "viewport": [
+            390,
+            844
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    }
+  ],
+  "reference_images_provided": false
+}

@@ -1,0 +1,26 @@
+{
+  "sha256": "62fe3a68d5d480eac82b1f6d8845a07f97924e4cdc5738a1da98803583a36cee",
+  "mode": "Canvas call instrumentation at 60 fps, no browser or images",
+  "checks": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "frames": 180,
+      "maxWheelContactErrorCssPx": 0,
+      "minWheelMarginCssPx": 252,
+      "maximumRimTravelErrorCssPx": 2.1316282072803006e-13
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "frames": 180,
+      "maxWheelContactErrorCssPx": 0,
+      "minWheelMarginCssPx": 83.85,
+      "maximumRimTravelErrorCssPx": 3.055333763768431e-13
+    }
+  ]
+}
