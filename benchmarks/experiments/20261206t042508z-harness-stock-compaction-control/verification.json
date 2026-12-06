@@ -1,0 +1,105 @@
+{
+  "submissions": [
+    {
+      "turn": 1,
+      "seq": 8,
+      "time": 1796531108430,
+      "part": "A",
+      "exact_normalized": true,
+      "chars": 413165,
+      "sha256_normalized": "b985de5a38bcdf429e1be754b4ad604a720f49d033b9f14921608fb7990ccb3a"
+    },
+    {
+      "turn": 2,
+      "seq": 22,
+      "time": 1796531251602,
+      "part": "B",
+      "exact_normalized": true,
+      "chars": 413203,
+      "sha256_normalized": "66825595ca191a8cadc68e89d96667b8edcba41f52938671b45a377ab2fa5640"
+    },
+    {
+      "turn": 3,
+      "seq": 30,
+      "time": 1796531386844,
+      "part": "C",
+      "exact_normalized": true,
+      "chars": 413327,
+      "sha256_normalized": "5c976938536ab2a4788ec6ff46b62cbabaaf6266f36eb8efd30c0f50c3b76ee9"
+    }
+  ],
+  "turn_ends": [
+    {
+      "turn": 1,
+      "seq": 17,
+      "time": 1796531187670,
+      "reason": "completed"
+    },
+    {
+      "turn": 2,
+      "seq": 25,
+      "time": 1796531354191,
+      "reason": "completed"
+    },
+    {
+      "turn": 3,
+      "seq": 33,
+      "time": 1796531512373,
+      "reason": "max-tokens"
+    }
+  ],
+  "assistant": [
+    {
+      "turn": 1,
+      "seq": 15,
+      "time": 1796531187669,
+      "usage": {
+        "inputTokens": 105984,
+        "outputTokens": 400,
+        "totalTokens": 119813,
+        "cacheReadTokens": 13429
+      },
+      "ack": "ПРИНЯТО A"
+    },
+    {
+      "turn": 2,
+      "seq": 23,
+      "time": 1796531354190,
+      "usage": {
+        "inputTokens": 104996,
+        "outputTokens": 118,
+        "totalTokens": 224926,
+        "cacheReadTokens": 119812
+      },
+      "ack": "ПРИНЯТО B"
+    },
+    {
+      "turn": 3,
+      "seq": 31,
+      "time": 1796531512373,
+      "usage": {
+        "inputTokens": 105002,
+        "outputTokens": 1,
+        "totalTokens": 329928,
+        "cacheReadTokens": 224925
+      },
+      "ack": null
+    }
+  ],
+  "route": {
+    "time": 1796531108443,
+    "turn": 1,
+    "provider": "inkling-local-basalt",
+    "model": "inkling-local-basalt",
+    "context": 370688
+  },
+  "summaries": [],
+  "summary_before_c": false,
+  "part_c_ack": null,
+  "part_c_cap_while_busy": {
+    "sample_count": 41,
+    "first_at": "2026-12-06T07:29:48.785252+03:00",
+    "last_at": "2026-12-06T07:31:52.275499+03:00",
+    "max_tokens": 1
+  }
+}

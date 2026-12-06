@@ -1,0 +1,86 @@
+[
+  {
+    "state": "completed",
+    "http_status": 200,
+    "wallclock_s": 79.192,
+    "first_token_s": 75.461,
+    "usage": {
+      "prompt_tokens": 119413,
+      "completion_tokens": 400,
+      "total_tokens": 119813,
+      "prompt_tokens_details": {
+        "cached_tokens": 13429
+      }
+    },
+    "timings": {
+      "cache_n": 13429,
+      "prompt_n": 105984,
+      "prompt_ms": 75088.0,
+      "prompt_per_token_ms": 0.708,
+      "prompt_per_second": 1411.5,
+      "predicted_n": 400,
+      "predicted_ms": 3618.4,
+      "predicted_per_token_ms": 9.231,
+      "predicted_per_second": 108.3,
+      "draft_n": 459,
+      "draft_n_accepted": 278
+    },
+    "start_offset_s": 0.069
+  },
+  {
+    "state": "completed",
+    "http_status": 200,
+    "wallclock_s": 102.549,
+    "first_token_s": 101.24,
+    "usage": {
+      "prompt_tokens": 224808,
+      "completion_tokens": 118,
+      "total_tokens": 224926,
+      "prompt_tokens_details": {
+        "cached_tokens": 119812
+      }
+    },
+    "timings": {
+      "cache_n": 119812,
+      "prompt_n": 104996,
+      "prompt_ms": 100695.6,
+      "prompt_per_token_ms": 0.959,
+      "prompt_per_second": 1042.7,
+      "predicted_n": 118,
+      "predicted_ms": 1180.8,
+      "predicted_per_token_ms": 10.735,
+      "predicted_per_second": 93.2,
+      "draft_n": 155,
+      "draft_n_accepted": 82
+    },
+    "start_offset_s": 143.233
+  },
+  {
+    "state": "completed",
+    "http_status": 200,
+    "wallclock_s": 125.493,
+    "first_token_s": null,
+    "usage": {
+      "prompt_tokens": 329927,
+      "completion_tokens": 1,
+      "total_tokens": 329928,
+      "prompt_tokens_details": {
+        "cached_tokens": 224925
+      }
+    },
+    "timings": {
+      "cache_n": 224925,
+      "prompt_n": 105002,
+      "prompt_ms": 124913.1,
+      "prompt_per_token_ms": 1.19,
+      "prompt_per_second": 840.6,
+      "predicted_n": 1,
+      "predicted_ms": 32.9,
+      "predicted_per_token_ms": 32.9,
+      "predicted_per_second": 30.4,
+      "draft_n": 0,
+      "draft_n_accepted": 0
+    },
+    "start_offset_s": 278.472
+  }
+]

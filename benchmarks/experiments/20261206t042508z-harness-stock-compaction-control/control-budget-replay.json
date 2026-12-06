@@ -1,0 +1,29 @@
+[
+  {
+    "estimate": {
+      "tokens": 132015,
+      "usageTokens": 0,
+      "trailingTokens": 132015,
+      "lastUsageIndex": null
+    },
+    "wireMaxTokens": 32768
+  },
+  {
+    "estimate": {
+      "tokens": 250442,
+      "usageTokens": 0,
+      "trailingTokens": 250442,
+      "lastUsageIndex": null
+    },
+    "wireMaxTokens": 32768
+  },
+  {
+    "estimate": {
+      "tokens": 368646,
+      "usageTokens": 0,
+      "trailingTokens": 368646,
+      "lastUsageIndex": null
+    },
+    "wireMaxTokens": 1
+  }
+]

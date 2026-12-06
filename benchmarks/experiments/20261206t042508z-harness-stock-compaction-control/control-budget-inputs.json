@@ -1,0 +1,44 @@
+{
+  "context_window": 370688,
+  "configured_output_cap": 32768,
+  "tools": 38216,
+  "system": 6825,
+  "history": [
+    {
+      "role": "user",
+      "chars": 413165
+    },
+    {
+      "role": "user",
+      "chars": 1095
+    },
+    {
+      "role": "user",
+      "chars": 2484
+    },
+    {
+      "role": "user",
+      "chars": 262
+    },
+    {
+      "role": "assistant",
+      "chars": 1291
+    },
+    {
+      "role": "user",
+      "chars": 413203
+    },
+    {
+      "role": "assistant",
+      "chars": 383
+    },
+    {
+      "role": "user",
+      "chars": 413327
+    },
+    {
+      "role": "assistant",
+      "chars": 0
+    }
+  ]
+}

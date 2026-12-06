@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "id": "20261206t042508z-harness-stock-compaction-control",
+  "task": "Harness stock output-cap control (370688)",
+  "status": "failed",
+  "started_at": "2026-12-06T04:25:08.407000+00:00",
+  "finished_at": "2026-12-06T04:31:52.373000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; matching request header delegates generation to Basalt remaining context. Summary uses a separate 8192 limit.",
+      "harness_threshold_ratio": 0.8
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Cold engine placement before elastic copies at 370688."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 403.966,
+    "api_requests": 3,
+    "agent_steps_started": 3,
+    "agent_steps_completed": 3,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1042.7,
+    "decode_tokens_per_s": 93.2,
+    "ttft_s": 88.3505,
+    "prompt_tokens_total": 674148,
+    "output_tokens_total": 519,
+    "cached_tokens_total": 358166,
+    "peak_prompt_tokens": 329927,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14956
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11898
+      }
+    ],
+    "process_ram_peak_mib": 2901.98,
+    "system_ram_peak_sampled_mib": 38857.23,
+    "sampling": {
+      "samples": 131,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T07:25:11.238100+03:00",
+      "last_at": "2026-12-06T07:31:52.275499+03:00"
+    }
+  },
+  "prompt": null,
+  "artifact": {
+    "path": "verification.json",
+    "sha256": "d5e4857088e780eec8134cab49a8a3e1c9fdbc542f24543368e5e5db353b057e"
+  },
+  "checks": [
+    {
+      "name": "Synthetic dialogue transmitted verbatim",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5e4857088e780eec8134cab49a8a3e1c9fdbc542f24543368e5e5db353b057e"
+      }
+    },
+    {
+      "name": "Summary ran before C",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5e4857088e780eec8134cab49a8a3e1c9fdbc542f24543368e5e5db353b057e"
+      }
+    },
+    {
+      "name": "Part C returned its acknowledgement",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5e4857088e780eec8134cab49a8a3e1c9fdbc542f24543368e5e5db353b057e"
+      }
+    },
+    {
+      "name": "Server reported max_tokens=1 during C prefill",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d5e4857088e780eec8134cab49a8a3e1c9fdbc542f24543368e5e5db353b057e"
+      }
+    }
+  ],
+  "errors": [
+    "Part C finished with one token (length), before any acknowledgement."
+  ],
+  "unfinished": [
+    "The final question was left for the separate early-compaction test."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The exact synthetic prompt is in the original experiment. This repeat links that fixture and verifies every input.",
+    "Rates and visible TTFT are medians across the recorded API requests. VRAM and RAM are sampled peaks.",
+    "The measurements include manual handoffs. Process RAM reports the maximum sampled engine working set."
+  ],
+  "related_experiments": [
+    "20261206t034932z-harness-auto-compaction-peer-370688",
+    "20261206t041712z-harness-compaction-pressure-replay"
+  ],
+  "supporting_files": [
+    {
+      "path": "control-budget-inputs.json",
+      "sha256": "a8e203297c598041de0b3072eab8ce24db8015bb4710d5643567521d3091f057"
+    },
+    {
+      "path": "control-budget-replay.json",
+      "sha256": "a8091c4d21bb784461788ea6a2001e83d1b273c630665f8368f668cab23a07b8"
+    },
+    {
+      "path": "README.md",
+      "sha256": "fbd18d64acc1a9006190ecfd0798ce2c08e8ed729c851c5e2799f5e1ade6ff01"
+    },
+    {
+      "path": "replay_client_budget.py",
+      "sha256": "23304c69531d6c76185bfc30786a039b65581b8ecf042fbbebd2138e5bea336d"
+    },
+    {
+      "path": "request-metrics.json",
+      "sha256": "47a3280bd32939df3995aae3949f9f1519e7933e7ab350a458e6d66779f1b611"
+    }
+  ],
+  "outcome_summary": "C reached Basalt with one output token allowed. The installed client calculation reproduced the cap."
+}
