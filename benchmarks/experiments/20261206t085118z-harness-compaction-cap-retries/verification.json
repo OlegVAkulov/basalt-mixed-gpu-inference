@@ -1,0 +1,49 @@
+{
+  "attempts": [
+    {
+      "started_at": "2026-12-06T08:51:18.693000+00:00",
+      "finished_at": "2026-12-06T08:54:26.902000+00:00",
+      "elapsed_s": 188.209,
+      "prompt_tokens": 142003,
+      "cached_tokens": 13465,
+      "generated_tokens": 8192,
+      "prefill_s": 87.31,
+      "engine_ttft_s": 87.4,
+      "decode_tokens_per_s": 81.7,
+      "engine_finish": "length",
+      "checkpoint_created": false
+    },
+    {
+      "started_at": "2026-12-06T08:56:36.899000+00:00",
+      "finished_at": "2026-12-06T08:58:23.236000+00:00",
+      "elapsed_s": 106.337,
+      "prompt_tokens": 143104,
+      "cached_tokens": 141594,
+      "generated_tokens": 8192,
+      "prefill_s": 1.9,
+      "engine_ttft_s": 1.9,
+      "decode_tokens_per_s": 78.7,
+      "engine_finish": "length",
+      "checkpoint_created": false
+    },
+    {
+      "started_at": "2026-12-06T08:59:49.291000+00:00",
+      "finished_at": "2026-12-06T09:01:23.391000+00:00",
+      "elapsed_s": 94.1,
+      "prompt_tokens": 143104,
+      "cached_tokens": 142695,
+      "generated_tokens": 8192,
+      "prefill_s": 0.6,
+      "engine_ttft_s": 0.7,
+      "decode_tokens_per_s": 88.0,
+      "engine_finish": "length",
+      "checkpoint_created": false
+    }
+  ],
+  "summary_cap_tokens": 8192,
+  "reasoning_budget_from_engine_log": 6144,
+  "failed_attempts": 3,
+  "checkpoint_count": 0,
+  "first_pruned_tool_result_tokens": 7424,
+  "total_compaction_wall_s": 388.646
+}

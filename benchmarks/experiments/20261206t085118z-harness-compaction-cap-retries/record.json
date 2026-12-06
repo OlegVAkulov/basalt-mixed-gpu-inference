@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "20261206t085118z-harness-compaction-cap-retries",
+  "task": "Harness compaction rejected three truncated summaries",
+  "status": "failed",
+  "started_at": "2026-12-06T08:51:18.693000+00:00",
+  "finished_at": "2026-12-06T09:01:23.391000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "7a1e99e48b455f3e25c6b23b62e353ab6f363765",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in",
+      "0005-openai-prefill-watchdog-recovery"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "The summary request explicitly capped output at 8,192 tokens. Basalt selected a 6,144-token thinking budget.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No per-device expert placement breakdown was captured across these requests."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 604.698,
+    "api_requests": 3,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1472.2,
+    "decode_tokens_per_s": 81.7,
+    "ttft_s": 1.9,
+    "prompt_tokens_total": 428211,
+    "cached_tokens_total": 297754,
+    "output_tokens_total": 24576,
+    "peak_prompt_tokens": 143104,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14956
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11878
+      }
+    ],
+    "process_ram_peak_mib": 15336.55,
+    "system_ram_peak_sampled_mib": 41260.84,
+    "sampling": {
+      "samples": 126,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T11:51:20.436784+03:00",
+      "last_at": "2026-12-06T12:01:20.523843+03:00"
+    }
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "A complete compaction checkpoint",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "0ba6b1ee31cb41cd14b3f805bcd3b7c38b5e522f68242f55d6e10a1eaba83d7f"
+      }
+    },
+    {
+      "name": "Keep the existing history if the summary is truncated",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "0ba6b1ee31cb41cd14b3f805bcd3b7c38b5e522f68242f55d6e10a1eaba83d7f"
+      }
+    }
+  ],
+  "errors": [
+    "All three summary requests finished at the 8,192-token output cap."
+  ],
+  "unfinished": [
+    "A valid summary was not installed within these three attempts.",
+    "The proposed lower reasoning budget needs a separate live control."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Scope is the first three compaction requests of the continuation. Other work occurred between summary attempts.",
+    "The original session content and raw traces are omitted. GPU and RAM samples cover the three requests only.",
+    "Engine TTFT excludes time outside its window. The sole substantial prefill is the first attempt."
+  ],
+  "related_experiments": [
+    "20261206t080908z-aquarium5d-warm-prefix-watchdog",
+    "20261206t043531z-harness-early-compaction-pilot"
+  ],
+  "outcome_summary": "Three summaries hit the output cap. Harness rejected incomplete checkpoints and kept the existing history."
+}
