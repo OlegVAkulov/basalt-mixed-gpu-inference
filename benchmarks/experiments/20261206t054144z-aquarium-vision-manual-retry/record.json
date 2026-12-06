@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "20261206t054144z-aquarium-vision-manual-retry",
+  "task": "Aquarium visual follow-up — manual cold recovery",
+  "status": "partial",
+  "started_at": "2026-12-06T05:41:44.761+00:00",
+  "finished_at": "2026-12-06T05:47:28.690+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; matching request header delegates generation to Basalt remaining context. Summary uses a separate 8192 limit.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No request-wide placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 343.929,
+    "api_requests": 19,
+    "agent_steps_started": 19,
+    "agent_steps_completed": 19,
+    "tool_calls": 19,
+    "prefill_tokens_per_s": 1404.0,
+    "decode_tokens_per_s": 70.1,
+    "ttft_s": 118.525,
+    "prompt_tokens_total": null,
+    "output_tokens_total": 15153,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": 174175,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": {
+    "path": "aquarium.html",
+    "sha256": "b1e1a825472ffad864e62d7a454a4e75ff6f368708dd5b6fd858fc5e6cd0cad0"
+  },
+  "checks": [
+    {
+      "name": "Same conversation resumed and animation rendered",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "0590753b2af3540ebc3a7f2bfdecb718770d50464d785d65ebbad68c75c9bb89"
+      }
+    },
+    {
+      "name": "Independent strict fullscreen check",
+      "status": "fail",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "4540ec167c36e05e5aad265c118df39589d61e0ed468618ef5fef8016e6188a0"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [
+    "The framed glass leaves margins, especially on tall displays.",
+    "Lighting and fish anatomy remain stylized. Turn smoothness was not independently measured."
+  ],
+  "notes": [
+    "Prefill, decode and TTFT describe the first API request after recovery; elapsed time covers the turn.",
+    "Output tokens are from Harness. Peak prompt tokens were captured by the Basalt API monitor.",
+    "No comparable peak VRAM or RAM sample was recorded. The multimodal history was kept private."
+  ],
+  "related_experiments": [
+    "20261206t051205z-aquarium-peer-nvfp4-370688",
+    "20261206t053812z-aquarium-vision-watchdog",
+    "20261206t055123z-peer-vision-warm-prefill-control"
+  ],
+  "supporting_files": [
+    {
+      "path": "viewport-1440x900-0s.png",
+      "sha256": "ba0d0e88bf50912876b66a2009cf02e8dcdd51f3afd514a8dd96ef5e463066ac"
+    },
+    {
+      "path": "viewport-1440x900-1.png",
+      "sha256": "3f6289ecbd9f16bd12560a63a0bf0a42e9462170dcc67d1cfb1d066dd64254fd"
+    },
+    {
+      "path": "viewport-1440x900-14s.png",
+      "sha256": "6e8aa4fad5fae0810c454ade4e497be6c2022b35d3e6e9f60b83ac5edd3f08ec"
+    },
+    {
+      "path": "viewport-1440x900-2.png",
+      "sha256": "40c07e808092da52f6e21255409b5bbcbfd192e03fbb69932eb31e05b1ba45d0"
+    },
+    {
+      "path": "viewport-1440x900-7s.png",
+      "sha256": "6843d6d44b435e41a552b66505a6f60345a57d01ee06ad7f301a0208eaeafe3d"
+    },
+    {
+      "path": "viewport-390x844-0s.png",
+      "sha256": "cc40e0a1b05276b5b54b3af7d8c99320b8d0451b5a880a0183c4c9d9e090f709"
+    },
+    {
+      "path": "viewport-390x844-1.png",
+      "sha256": "f196ffc6422d20515f39e225ae5ae44be9d67a6c29bc2e4cdc2729ebf6cc761a"
+    },
+    {
+      "path": "viewport-390x844-14s.png",
+      "sha256": "c17ffa7a5a34376ad3378c2f3f8bdd4d65a3c46bb80c84fe22bd2a3eefc08d0e"
+    },
+    {
+      "path": "viewport-390x844-2.png",
+      "sha256": "9c6dda3889abcf092b3c5b6e32bbf8c16dbfaa1611086c2c9a8df87817fd4ee8"
+    },
+    {
+      "path": "viewport-390x844-7s.png",
+      "sha256": "8150f3cd7943461fe98b40c75cd617583d4ffc3c7db46d974a858975e3b1b853"
+    }
+  ],
+  "outcome_summary": "The original chat resumed on a cold engine. The revised animation passed the motion check."
+}

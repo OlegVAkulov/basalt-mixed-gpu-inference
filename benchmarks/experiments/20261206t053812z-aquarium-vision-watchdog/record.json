@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "20261206t053812z-aquarium-vision-watchdog",
+  "task": "Aquarium multimodal follow-up — native watchdog",
+  "status": "failed",
+  "started_at": "2026-12-06T05:38:12.761+00:00",
+  "finished_at": "2026-12-06T05:39:17.703+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; matching request header delegates generation to Basalt remaining context. Summary uses a separate 8192 limit.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "No request-wide placement breakdown was captured."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 64.942,
+    "api_requests": 1,
+    "agent_steps_started": 1,
+    "agent_steps_completed": 1,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": 0,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": 151712,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Prefill reaches the first model output",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "fa40be7de9a6b306c813ee3a41820dbe67bf64cdf6829cc28cf63af700dba925"
+      }
+    }
+  ],
+  "errors": [
+    "Native watchdog ended the engine while reading the prompt. The API reported CPU experts stopped."
+  ],
+  "unfinished": [
+    "The requested animation revision was unfinished in this turn.",
+    "The exact CUDA wait responsible for the stall is unconfirmed."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Selected watchdog counters are available; peak VRAM and RAM were not measured for this turn.",
+    "The original multimodal conversation and attachment were omitted from the public record."
+  ],
+  "related_experiments": [
+    "20261206t051205z-aquarium-peer-nvfp4-370688",
+    "20261206t054144z-aquarium-vision-manual-retry",
+    "20261206t055123z-peer-vision-warm-prefill-control"
+  ],
+  "outcome_summary": "Prefill froze at 151,598 of 151,712 input tokens. The watchdog exited with code 70."
+}

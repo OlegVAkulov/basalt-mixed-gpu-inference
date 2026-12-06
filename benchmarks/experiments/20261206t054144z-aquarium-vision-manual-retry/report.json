@@ -1,0 +1,58 @@
+{
+  "status": "fail",
+  "checks": [
+    {
+      "stage": "viewport-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "elapsedMs": 17648,
+      "failures": [
+        "Ожидался холст на весь экран. Размер и позиция холста: {\"x\":28.796875,\"y\":104.40625,\"width\":1382.390625,\"height\":691.1875}. Горизонтальное переполнение: 0 px."
+      ],
+      "screenshots": [
+        "viewport-1440x900-1.png",
+        "viewport-1440x900-2.png"
+      ],
+      "timeline": {
+        "0": "viewport-1440x900-0s.png",
+        "7": "viewport-1440x900-7s.png",
+        "14": "viewport-1440x900-14s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "7": 7002,
+        "14": 14011
+      },
+      "measurements": {}
+    },
+    {
+      "stage": "viewport-390x844",
+      "viewport": [
+        390,
+        844
+      ],
+      "elapsedMs": 17323,
+      "failures": [
+        "Ожидался холст на весь экран. Размер и позиция холста: {\"x\":7.796875,\"y\":328.40625,\"width\":374.390625,\"height\":187.1875}. Горизонтальное переполнение: 0 px."
+      ],
+      "screenshots": [
+        "viewport-390x844-1.png",
+        "viewport-390x844-2.png"
+      ],
+      "timeline": {
+        "0": "viewport-390x844-0s.png",
+        "7": "viewport-390x844-7s.png",
+        "14": "viewport-390x844-14s.png"
+      },
+      "capturedAtMs": {
+        "0": 0,
+        "7": 7002,
+        "14": 14010
+      },
+      "measurements": {}
+    }
+  ],
+  "sha256": "b1e1a825472ffad864e62d7a454a4e75ff6f368708dd5b6fd858fc5e6cd0cad0"
+}

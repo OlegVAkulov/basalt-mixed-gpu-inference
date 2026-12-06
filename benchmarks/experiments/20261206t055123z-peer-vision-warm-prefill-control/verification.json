@@ -1,0 +1,14 @@
+{
+  "warm_followups_exact": 3,
+  "warm_followups_total": 3,
+  "server_recovery_tests_passed": 73,
+  "last_followup_engine_log": {
+    "borrowed_expert_copies": 186,
+    "kv_capacity_positions": 153600,
+    "growth_at_position": 151552,
+    "copies_before": 1334,
+    "copies_after": 1325
+  },
+  "native_watchdog_reproduced": false,
+  "live_automatic_retry_observed": false
+}

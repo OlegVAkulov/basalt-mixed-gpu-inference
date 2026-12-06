@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Живой аквариум</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    background: radial-gradient(120% 120% at 50% 28%, #1b2230 0%, #0d1219 55%, #06090e 100%);
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #wrap { position:relative; width:min(96vw, 1480px); }
+  #stage {
+    position:relative; width:100%;
+    aspect-ratio: 2 / 1;
+    max-height: 84vh;
+    margin:0 auto;
+  }
+  canvas {
+    width:100%; height:100%; display:block;
+    border-radius:10px;
+    box-shadow:
+      0 30px 80px rgba(0,0,0,.65),
+      0 4px 16px rgba(0,0,0,.5),
+      inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  #stand {
+    position:absolute; left:6%; right:6%; top:100.6%; height:15px;
+    background:linear-gradient(#3a4250,#141a24 60%,#0a0e14);
+    border-radius:4px 4px 12px 12px;
+    box-shadow:0 12px 26px rgba(0,0,0,.6);
+  }
+  #floor-shadow {
+    position:absolute; left:10%; right:10%; top:calc(100.6% + 15px); height:24px;
+    background:radial-gradient(50% 100% at 50% 0%, rgba(0,0,0,.55), transparent 75%);
+    filter:blur(2px);
+  }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="stage"><canvas id="c"></canvas></div>
+    <div id="stand"></div>
+    <div id="floor-shadow"></div>
+  </div>
+<script>
+(() => {
+'use strict';
+/* ============================================================
+   Живой аквариум — единый автономный HTML-файл
+   Только Canvas 2D, без внешних ресурсов и библиотек.
+   ============================================================ */
+
+/* ---------------- helpers ---------------- */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function seededRandom(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+function turnToward(cur, target, maxDelta) {
+  let d = target - cur;
+  while (d > Math.PI) d -= TAU;
+  while (d < -Math.PI) d += TAU;
+  return cur + clamp(d, -maxDelta, maxDelta);
+}
+function interpProfile(pts, t) {
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    if (t >= x0 && t <= x1) {
+      const u = (t - x0) / (x1 - x0);
+      return y0 + (y1 - y0) * u;
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+/* ---------------- canvas & scene ---------------- */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+let sandTop = 0, surfaceY = 0;
+let pebbles = [], speckles = [], motes = [], grass = [], bigLeaves = [], bushy = [], rocks = [], driftwoodSegs = [];
+let caustics = [], shafts = [], bubbles = [], bettas = [], shoal = [];
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- palettes ---------------- */
+function bettaPalette(hue) {
+  if (hue === 0) return {
+    top: '#241556', mid: '#6b4fc4', low: '#c9b5f2',
+    finFill: 'rgba(92,64,196,0.42)', finRay: 'rgba(216,206,255,0.55)', finEdge: 'rgba(226,218,255,0.72)',
+    stripe: '#7df0d4', gill: 'rgba(30,14,70,0.55)'
+  };
+  if (hue === 1) return {
+    top: '#4d1626', mid: '#b03a52', low: '#f2a38c',
+    finFill: 'rgba(158,48,72,0.42)', finRay: 'rgba(255,216,198,0.50)', finEdge: 'rgba(255,224,206,0.66)',
+    stripe: '#ffd98e', gill: 'rgba(60,16,30,0.55)'
+  };
+  return {
+    top: '#0e3350', mid: '#3a7fb8', low: '#a8dcec',
+    finFill: 'rgba(38,94,146,0.42)', finRay: 'rgba(196,228,246,0.55)', finEdge: 'rgba(212,236,250,0.70)',
+    stripe: '#54e8c4', gill: 'rgba(16,44,70,0.55)'
+  };
+}
+
+/* ---------------- scene construction ---------------- */
+function buildScene() {
+  sandTop = H * 0.84;
+  surfaceY = H * 0.032;
+
+  const rnd = seededRandom(20260707);
+
+  pebbles = [];
+  const pebbleColors = ['#8d7a5f', '#a08e6d', '#6d5d47', '#c2b394', '#5a4d3d', '#cbbb9c'];
+  for (let i = 0; i < 130; i++) {
+    pebbles.push({
+      x: rnd() * W,
+      y: sandTop + 16 + rnd() * (H - sandTop - 22),
+      r: 1.4 + rnd() * 3.4,
+      c: pebbleColors[(rnd() * pebbleColors.length) | 0],
+      a: 0.45 + rnd() * 0.5
+    });
+  }
+  /* fine sand speckles */
+  speckles = [];
+  for (let i = 0; i < 240; i++) {
+    speckles.push({
+      x: rnd() * W,
+      y: sandTop + 2 + rnd() * (H - sandTop - 4),
+      r: 0.6 + rnd() * 1.3,
+      light: rnd() < 0.55,
+      a: 0.10 + rnd() * 0.22
+    });
+  }
+
+  shafts = [];
+  for (let i = 0; i < 5; i++) {
+    shafts.push({
+      x: W * (0.16 + 0.165 * i) + rnd() * 60 - 30,
+      w: 52 + rnd() * 95,
+      angle: 0.10 + rnd() * 0.16,
+      alpha: 0.05 + rnd() * 0.07,
+      speed: 0.14 + rnd() * 0.16,
+      phase: rnd() * TAU
+    });
+  }
+
+  caustics = [];
+  for (let i = 0; i < 4; i++) {
+    caustics.push({
+      yOff: 0.16 + rnd() * 0.72,
+      freq: 0.008 + rnd() * 0.006,
+      amp: 3 + rnd() * 4,
+      speed: 0.55 + rnd() * 0.7,
+      phase: rnd() * TAU,
+      width: 1.6 + rnd() * 1.1,
+      alpha: 0.035 + rnd() * 0.035
+    });
+  }
+
+  /* driftwood: tapering stroke segments, left side */
+  driftwoodSegs = [];
+  const woodBaseX = W * 0.115, woodBaseY = sandTop + 8;
+  const woodTopX = W * (0.30 + rnd() * 0.05), woodTopY = H * (0.17 + rnd() * 0.05);
+  const nSegs = 9;
+  for (let i = 0; i < nSegs; i++) {
+    const u = i / (nSegs - 1);
+    const px = lerp(woodBaseX, woodTopX, Math.pow(u, 0.80))
+      + Math.sin(u * Math.PI * 2.1) * W * 0.045 * u
+      + Math.sin(u * Math.PI) * W * 0.022;
+    const py = lerp(woodBaseY, woodTopY, u);
+    driftwoodSegs.push({ x: px, y: py, w: lerp(H * 0.100, H * 0.013, u) + rnd() * 4, stub: false });
+  }
+  driftwoodSegs.push({ x: woodBaseX + W * 0.048, y: H * 0.585, w: H * 0.018, stub: true, dir: 1 });
+  driftwoodSegs.push({ x: woodBaseX + W * 0.030, y: H * 0.455, w: H * 0.011, stub: true, dir: -1 });
+
+  rocks = [
+    { x: W * 0.585, y: sandTop + H * 0.030, rx: W * 0.072, ry: H * 0.052, c1: '#d9c49a', c2: '#9c825c' },
+    { x: W * 0.700, y: sandTop + H * 0.016, rx: W * 0.058, ry: H * 0.040, c1: '#c8b088', c2: '#8d7452' },
+    { x: W * 0.870, y: sandTop + H * 0.040, rx: W * 0.052, ry: H * 0.036, c1: '#d3ba8d', c2: '#927a58' },
+    { x: W * 0.475, y: sandTop + H * 0.018, rx: W * 0.033, ry: H * 0.024, c1: '#cdb488', c2: '#8f7757' }
+  ];
+
+  bigLeaves = [];
+  for (let i = 0; i < 8; i++) {
+    bigLeaves.push({
+      bx: W * (0.205 + rnd() * 0.085),
+      bh: H * (0.24 + rnd() * 0.16),
+      lean: (rnd() - 0.5) * 0.55,
+      phase: rnd() * TAU,
+      w: H * (0.034 + rnd() * 0.030),
+      tint: rnd()
+    });
+  }
+
+  grass = [];
+  for (let i = 0; i < 16; i++) {
+    grass.push({
+      bx: W * (0.235 + rnd() * 0.085),
+      bh: H * (0.13 + rnd() * 0.21),
+      bend: rnd() * TAU,
+      speed: 0.7 + rnd() * 0.6,
+      width: 1.6 + rnd() * 2.2,
+      tone: 0.7 + rnd() * 0.5
+    });
+  }
+  for (let i = 0; i < 10; i++) {
+    grass.push({
+      bx: W * (0.795 + rnd() * 0.12),
+      bh: H * (0.15 + rnd() * 0.20),
+      bend: rnd() * TAU,
+      speed: 0.6 + rnd() * 0.7,
+      width: 1.8 + rnd() * 2.4,
+      tone: 0.7 + rnd() * 0.5
+    });
+  }
+
+  bushy = [];
+  for (let i = 0; i < 44; i++) {
+    bushy.push({
+      bx: W * (0.148 + rnd() * 0.068),
+      len: H * (0.13 + rnd() * 0.19),
+      dir: (rnd() - 0.5) * 1.15,
+      speed: 0.5 + rnd() * 0.55,
+      phase: rnd() * TAU,
+      width: 1.1 + rnd() * 1.1,
+      dark: rnd() < 0.55
+    });
+  }
+
+  motes = [];
+  for (let i = 0; i < 38; i++) {
+    motes.push({
+      x: rnd() * W, y: rnd() * sandTop,
+      r: 0.7 + rnd() * 1.8,
+      a: 0.08 + rnd() * 0.16,
+      vx: (rnd() - 0.5) * 3.5, vy: (rnd() - 0.5) * 2.2 + 1.2,
+      ph: rnd() * TAU
+    });
+  }
+}
+
+/* ---------------- fish ---------------- */
+function makeBetta(id, x, y, paletteIdx, z) {
+  return {
+    kind: 'betta', id, x, y, z,
+    len: H * 0.235 * z,
+    heading: -0.2, speed: 0, targetSpeed: 15 + id * 4 + z * 4,
+    turnRate: 1.05 + id * 0.18,
+    amp: 0.052, phase: Math.random() * TAU, phaseRate: 2.8 + id * 0.45,
+    tx: x, ty: y,
+    zone: {
+      x0: W * (0.08 + id * 0.30), x1: W * (0.32 + id * 0.26),
+      y0: H * 0.15, y1: H * 0.60
+    },
+    facing: 1, fx: 1, vx: 0, vy: 0,
+    palette: bettaPalette(paletteIdx),
+    targetTimer: 0
+  };
+}
+function makeSchoolFish(id, z) {
+  return {
+    kind: 'school', id, z,
+    len: H * 0.038 * (0.85 + z * 0.6),
+    x: W * (0.34 + Math.random() * 0.5), y: H * (0.28 + Math.random() * 0.35),
+    heading: Math.random() * TAU, speed: 0, targetSpeed: 26 + Math.random() * 14,
+    turnRate: 1.55, amp: 0.17, phase: Math.random() * TAU, phaseRate: 7.5 + Math.random() * 3.5,
+    spreadX: 30 + Math.random() * 42, spreadY: 18 + Math.random() * 26,
+    offsetPhase: Math.random() * TAU,
+    facing: 1, fx: 1, vx: 0, vy: 0,
+    targetTimer: 0
+  };
+}
+function spawnFish() {
+  bettas = [
+    makeBetta(0, W * 0.30, H * 0.42, 0, 1.00),
+    makeBetta(1, W * 0.66, H * 0.44, 1, 0.88),
+    makeBetta(2, W * 0.47, H * 0.28, 2, 0.78)
+  ];
+  shoal = [];
+  for (let i = 0; i < 15; i++) shoal.push(makeSchoolFish(i, 0.45 + Math.random() * 0.45));
+}
+function pickBettaTarget(f) {
+  const z = f.zone;
+  f.tx = z.x0 + Math.random() * (z.x1 - z.x0);
+  f.ty = z.y0 + Math.random() * (z.y1 - z.y0);
+  f.targetTimer = 4 + Math.random() * 8;
+}
+
+function updateFish(f, dt, t) {
+  if (f.kind === 'betta') {
+    const dx = f.tx - f.x, dy = f.ty - f.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 42 || f.targetTimer <= 0) pickBettaTarget(f);
+    f.targetTimer -= dt;
+    const desired = Math.atan2(dy, dx);
+    f.heading = turnToward(f.heading, desired, f.turnRate * dt);
+    f.speed = lerp(f.speed, f.targetSpeed, Math.min(1, dt * 1.4));
+    const wob = Math.sin(t * 0.55 + f.id * 2.4) * 0.35 + Math.sin(t * 0.21 + f.id * 5.0) * 0.3;
+    f.vx = Math.cos(f.heading) * f.speed;
+    f.vy = Math.sin(f.heading) * f.speed + wob * 6;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    f.phase += f.phaseRate * dt * (0.55 + f.speed / 28);
+  } else {
+    const cx = W * 0.5 + W * 0.18 * Math.cos(t * 0.085 + 1.9);
+    const cy = H * 0.45 + H * 0.10 * Math.sin(t * 0.057 + 2.3);
+    const ix = f.offsetPhase;
+    const tx = cx + Math.cos(t * 0.55 + ix) * f.spreadX;
+    const ty = cy + Math.sin(t * 0.42 + ix * 1.7) * f.spreadY;
+    const dx = tx - f.x, dy = ty - f.y;
+    const desired = Math.atan2(dy, dx);
+    f.heading = turnToward(f.heading, desired, f.turnRate * dt);
+    f.speed = lerp(f.speed, f.targetSpeed, Math.min(1, dt * 1.5));
+    f.vx = Math.cos(f.heading) * f.speed;
+    f.vy = Math.sin(f.heading) * f.speed;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    f.phase += f.phaseRate * dt * (0.55 + f.speed / 30);
+  }
+
+  const dir = f.vx >= 0 ? 1 : -1;
+  f.facing = dir;
+  f.fx = lerp((f.fx === undefined ? dir : f.fx), dir, Math.min(1, dt * 4.0));
+
+  /* keep inside the tank */
+  const marginX = 14 + (f.kind === 'betta' ? f.len * 0.68 : f.len * 0.55);
+  const marginTop = surfaceY + f.len * 0.26;
+  const marginBot = sandTop - f.len * 0.22;
+  /* soft edge steering: deflect target inward instead of snapping heading */
+  if (f.kind === 'betta') {
+    if (f.x < marginX + 70) f.tx = Math.max(f.tx, W * 0.42);
+    if (f.x > W - marginX - 70) f.tx = Math.min(f.tx, W * 0.58);
+    if (f.y < marginTop + 46) f.ty = Math.max(f.ty, H * 0.40);
+    if (f.y > marginBot - 46) f.ty = Math.min(f.ty, H * 0.38);
+  }
+  /* hard safety boundaries (heading continues unchanged) */
+  if (f.x < marginX) f.x = marginX;
+  if (f.x > W - marginX) f.x = W - marginX;
+  if (f.y < marginTop) f.y = marginTop;
+  if (f.y > marginBot) f.y = marginBot;
+}
+
+/* ---------------- fish drawing ---------------- */
+function bettaWidth(u) {
+  return interpProfile([[0, 0.10], [0.055, 0.30], [0.13, 0.62], [0.25, 0.92], [0.38, 1.00], [0.55, 0.82], [0.74, 0.55], [0.90, 0.26], [1, 0.10]], u);
+}
+function schoolWidth(u) {
+  return interpProfile([[0, 0.16], [0.14, 0.50], [0.36, 0.95], [0.60, 0.66], [0.84, 0.24], [1, 0.08]], u);
+}
+
+function spinePoints(f, segs) {
+  const pts = [];
+  const L = f.len;
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const x = (0.5 - u) * L;               // head at +L/2, tail at -L/2
+    const y = f.amp * L * Math.pow(u, 1.35) * Math.sin(f.phase - u * 5.2);
+    pts.push({ x, y, u });
+  }
+  return pts;
+}
+
+/* build a smooth body outline as a Path2D (head at +L/2) */
+function buildBodyPath(spine, widthFn) {
+  const leftPts = [], rightPts = [];
+  for (let i = 0; i < spine.length; i++) {
+    const sp = spine[i];
+    const prev = spine[Math.max(0, i - 1)], next = spine[Math.min(spine.length - 1, i + 1)];
+    const dirX = next.x - prev.x, dirY = next.y - prev.y;
+    const len = Math.hypot(dirX, dirY) || 1;
+    const nx = -dirY / len, ny = dirX / len;
+    const w = widthFn(sp.u);
+    leftPts.push({ x: sp.x + nx * w * 0.5, y: sp.y + ny * w * 0.5 });
+    rightPts.push({ x: sp.x - nx * w * 0.5, y: sp.y - ny * w * 0.5 });
+  }
+  const path = new Path2D();
+  path.moveTo(leftPts[0].x, leftPts[0].y);
+  for (let i = 1; i < leftPts.length - 1; i++) {
+    const mx = (leftPts[i].x + leftPts[i + 1].x) / 2, my = (leftPts[i].y + leftPts[i + 1].y) / 2;
+    path.quadraticCurveTo(leftPts[i].x, leftPts[i].y, mx, my);
+  }
+  path.lineTo(leftPts[leftPts.length - 1].x, leftPts[leftPts.length - 1].y);
+  path.lineTo(rightPts[rightPts.length - 1].x, rightPts[rightPts.length - 1].y);
+  for (let i = rightPts.length - 2; i >= 0; i--) {
+    const mx = (rightPts[i].x + rightPts[i + 1].x) / 2, my = (rightPts[i].y + rightPts[i + 1].y) / 2;
+    path.quadraticCurveTo(rightPts[i].x, rightPts[i].y, mx, my);
+  }
+  path.closePath();
+  return path;
+}
+
+function drawFanFin(bx, by, baseAngle, length, spread, edgeFn, rays, fillStyle, rayStyle, rayWidth) {
+  const tips = [];
+  for (let j = 0; j <= rays; j++) {
+    const s = j / rays;
+    const ang = baseAngle + (-spread / 2 + spread * s);
+    const len = length * edgeFn(s);
+    tips.push({ x: bx + Math.cos(ang) * len, y: by + Math.sin(ang) * len, ang, len });
+  }
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  for (let j = 0; j < tips.length; j++) {
+    const p = tips[j], prev = tips[Math.max(0, j - 1)];
+    if (j === 0) ctx.lineTo(p.x, p.y);
+    else {
+      const mx = (prev.x + p.x) / 2, my = (prev.y + p.y) / 2;
+      ctx.quadraticCurveTo(prev.x, prev.y, mx, my);
+    }
+  }
+  ctx.closePath();
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+  ctx.strokeStyle = rayStyle;
+  ctx.lineWidth = rayWidth || 1.05;
+  ctx.globalAlpha = 0.85;
+  for (const tip of tips) {
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function shadeHex(hex, f) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return hex;
+  const r = Math.round(parseInt(m[1], 16) * f);
+  const g = Math.round(parseInt(m[2], 16) * f);
+  const b = Math.round(parseInt(m[3], 16) * Math.min(1, f * 1.1));
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawBetta(f, t) {
+  const p = f.palette;
+  const L = f.len;
+  const fxRaw = (f.fx === undefined ? 1 : f.fx);
+  const fx = Math.sign(fxRaw || 1) * Math.max(0.32, Math.abs(fxRaw));
+  const eff = smoothstep(0.12, 0.65, Math.abs(fxRaw));
+  const pitch = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 1e-3), -0.58, 0.58) * eff;
+  const segs = 24;
+  const spine = spinePoints(f, segs);
+  const widthFn = (u) => bettaWidth(u) * L * 0.345;
+
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(fx, 1);
+  ctx.rotate(Math.sign(fxRaw || 1) * pitch);
+
+  /* ---- tail fan (behind body) ---- */
+  const tailBase = spine[spine.length - 1];
+  const tailAng = Math.atan2(tailBase.y - spine[spine.length - 3].y, tailBase.x - spine[spine.length - 3].x);
+  drawFanFin(tailBase.x, tailBase.y, tailAng, L * 0.66, 1.78,
+    (s) => Math.pow(Math.sin(s * Math.PI), 0.72), 15,
+    p.finFill, p.finRay, 1.15);
+
+  /* ---- dorsal fin (behind body) ---- */
+  const rays = 13;
+  const dTips = [];
+  const edgeFn = (s) => {
+    const rise = lerp(0.22, 1.0, smoothstep(0, 0.45, s));
+    const fall = 1 - 0.55 * smoothstep(0.55, 1, s);
+    return rise * fall * (1 - 0.03 * Math.sin(s * Math.PI * 5 + t * 2.2));
+  };
+  for (let j = 0; j <= rays; j++) {
+    const s = j / rays;
+    const sp = spine[6 + Math.round(s * 7)];
+    const rayLen = L * 0.40 * edgeFn(s);
+    dTips.push({ x: sp.x, y: sp.y - rayLen, bx: sp.x, by: sp.y - widthFn(sp.u) * 0.34 });
+  }
+  ctx.beginPath();
+  ctx.moveTo(dTips[0].bx, dTips[0].by);
+  ctx.lineTo(dTips[dTips.length - 1].bx, dTips[dTips.length - 1].by);
+  for (let j = dTips.length - 1; j >= 0; j--) ctx.lineTo(dTips[j].x, dTips[j].y);
+  ctx.closePath();
+  ctx.fillStyle = p.finFill;
+  ctx.fill();
+  ctx.strokeStyle = p.finRay;
+  ctx.lineWidth = 1.15;
+  ctx.globalAlpha = 0.85;
+  for (const tip of dTips) {
+    ctx.beginPath();
+    ctx.moveTo(tip.bx, tip.by);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  /* ---- ventral fin (below body, behind) ---- */
+  const vBase = spine[Math.round(0.60 * segs)];
+  drawFanFin(vBase.x, vBase.y + widthFn(vBase.u) * 0.42, Math.PI / 2.32, L * 0.26, 0.66,
+    (s) => 0.35 + Math.sin(s * Math.PI) * 0.65, 7,
+    p.finFill, p.finRay, 0.95);
+
+  /* ---- body ---- */
+  const bodyPath = buildBodyPath(spine, widthFn);
+  const bodyGrad = ctx.createLinearGradient(0, -L * 0.19, 0, L * 0.19);
+  bodyGrad.addColorStop(0, p.top);
+  bodyGrad.addColorStop(0.45, p.mid);
+  bodyGrad.addColorStop(0.78, p.low);
+  bodyGrad.addColorStop(1, shadeHex(p.low, 0.55));
+  ctx.fillStyle = bodyGrad;
+  ctx.fill(bodyPath);
+
+  /* ---- textures clipped to body ---- */
+  ctx.save();
+  ctx.clip(bodyPath);
+  const topShade = ctx.createLinearGradient(0, -L * 0.19, 0, L * 0.19);
+  topShade.addColorStop(0, 'rgba(255,255,255,0.30)');
+  topShade.addColorStop(0.28, 'rgba(255,255,255,0.05)');
+  topShade.addColorStop(0.6, 'rgba(0,0,20,0.06)');
+  topShade.addColorStop(1, 'rgba(10,0,40,0.30)');
+  ctx.fillStyle = topShade;
+  ctx.fillRect(-L * 0.58, -L * 0.23, L * 1.2, L * 0.46);
+
+  /* scale arcs */
+  ctx.strokeStyle = 'rgba(15,8,45,0.20)';
+  ctx.lineWidth = 1.0;
+  for (let u = 0.10; u < 0.97; u += 0.052) {
+    const sp = spine[Math.round(u * segs)];
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, widthFn(sp.u) * 0.55, -0.38 * Math.PI, 0.38 * Math.PI);
+    ctx.stroke();
+  }
+
+  /* iridescent lateral stripe */
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(110,240,210,0.18)';
+  ctx.lineWidth = L * 0.085;
+  ctx.beginPath();
+  for (let i = 4; i < spine.length - 1; i++) {
+    const sp = spine[i];
+    const y = sp.y + widthFn(sp.u) * 0.06;
+    if (i === 4) ctx.moveTo(sp.x, y); else ctx.lineTo(sp.x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,255,235,0.32)';
+  ctx.lineWidth = L * 0.020;
+  ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+
+  /* ---- pectoral fin (over body, flapping) ---- */
+  const flap = Math.sin(t * f.phaseRate * 2.1 + f.id * 1.9) * 0.55;
+  const pSp = spine[Math.round(0.21 * segs)];
+  drawFanFin(pSp.x, pSp.y + widthFn(pSp.u) * 0.12, 1.28 + flap, L * 0.34, 0.88,
+    (s) => 0.30 + 0.70 * Math.sin(s * Math.PI), 7,
+    'rgba(255,255,255,0.09)', 'rgba(255,255,255,0.30)', 0.95);
+
+  /* ---- gill arc & eye ---- */
+  const eyeSp = spine[Math.round(0.085 * segs)];
+  const eyeX = eyeSp.x + L * 0.014;
+  const eyeY = eyeSp.y - widthFn(eyeSp.u) * 0.30;
+  const eyeR = widthFn(eyeSp.u) * 0.24;
+  const gillSp = spine[Math.round(0.21 * segs)];
+  const gillW = widthFn(gillSp.u);
+  ctx.save();
+  /* gill slit: thin, clipped to body, opercular ridge */
+  ctx.clip(bodyPath);
+  ctx.strokeStyle = p.gill;
+  ctx.globalAlpha = 0.34;
+  ctx.lineWidth = Math.max(1.0, L * 0.010);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(gillSp.x + L * 0.020, gillSp.y - gillW * 0.44);
+  ctx.quadraticCurveTo(gillSp.x - L * 0.055, gillSp.y, gillSp.x + L * 0.020, gillSp.y + gillW * 0.42);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  /* eye */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(eyeX, eyeY, eyeR * 1.30, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(eyeX, eyeY, eyeR, 0, TAU);
+  ctx.fillStyle = '#160e20';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(eyeX - eyeR * 0.32, eyeY - eyeR * 0.32, eyeR * 0.36, 0, TAU);
+  ctx.fillStyle = 'rgba(255,244,220,0.92)';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawSchoolFish(f, t) {
+  const L = f.len;
+  const fxRaw = (f.fx === undefined ? 1 : f.fx);
+  const fx = Math.sign(fxRaw || 1) * Math.max(0.32, Math.abs(fxRaw));
+  const eff = smoothstep(0.12, 0.65, Math.abs(fxRaw));
+  const pitch = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 1e-3), -0.72, 0.72) * eff;
+  const segs = 9;
+  const spine = spinePoints(f, segs);
+  const widthFn = (u) => schoolWidth(u) * L * 0.30;
+
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(fx, 1);
+  ctx.rotate(Math.sign(fxRaw || 1) * pitch);
+
+  /* tail fan (small, reddish) */
+  const tailBase = spine[spine.length - 1];
+  const tailAng = Math.atan2(tailBase.y - spine[spine.length - 2].y, tailBase.x - spine[spine.length - 2].x);
+  const tailLen = L * 0.55;
+  const angX = Math.cos(tailAng), angY = Math.sin(tailAng);
+  const tailGrad = ctx.createLinearGradient(tailBase.x, tailBase.y, tailBase.x + angX * tailLen, tailBase.y + angY * tailLen);
+  tailGrad.addColorStop(0, 'rgba(255,116,84,0.85)');
+  tailGrad.addColorStop(1, 'rgba(228,74,56,0.60)');
+  drawFanFin(tailBase.x, tailBase.y, tailAng, tailLen, 1.52,
+    (s) => Math.pow(Math.sin(s * Math.PI), 0.62), 6,
+    tailGrad, 'rgba(255,190,160,0.42)', 0.8);
+
+  /* dorsal fin (small, dark) */
+  const dSp = spine[Math.round(0.30 * segs)];
+  ctx.beginPath();
+  ctx.moveTo(dSp.x + L * 0.10, dSp.y - widthFn(dSp.u) * 0.34);
+  ctx.quadraticCurveTo(dSp.x + L * 0.02, dSp.y - widthFn(dSp.u) * 0.30 - L * 0.17, dSp.x - L * 0.13, dSp.y - widthFn(dSp.u) * 0.30);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(38,54,86,0.55)';
+  ctx.fill();
+
+  /* body */
+  const bodyPath = buildBodyPath(spine, widthFn);
+  const bodyGrad = ctx.createLinearGradient(0, -L * 0.14, 0, L * 0.14);
+  bodyGrad.addColorStop(0, '#3c5a7c');
+  bodyGrad.addColorStop(0.40, '#8fa9c4');
+  bodyGrad.addColorStop(0.75, '#cfdde9');
+  bodyGrad.addColorStop(1, '#7d93a8');
+  ctx.fillStyle = bodyGrad;
+  ctx.fill(bodyPath);
+
+  ctx.save();
+  ctx.clip(bodyPath);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(70,240,200,0.40)';
+  ctx.lineWidth = L * 0.075;
+  ctx.beginPath();
+  for (let i = 2; i < spine.length; i++) {
+    const sp = spine[i];
+    if (i === 2) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+
+  /* pectoral fin */
+  const flap = Math.sin(t * f.phaseRate * 1.85 + f.id) * 0.45;
+  const pSp = spine[Math.round(0.18 * segs)];
+  ctx.beginPath();
+  ctx.moveTo(pSp.x, pSp.y);
+  ctx.quadraticCurveTo(pSp.x - L * 0.14, pSp.y + L * 0.17 + flap * L * 0.10, pSp.x - L * 0.05, pSp.y + L * 0.11);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fill();
+
+  /* eye */
+  const es = spine[Math.round(0.07 * segs)];
+  const eyeR = Math.max(1.2, L * 0.055);
+  const eyeX = es.x + L * 0.03, eyeY = es.y - widthFn(es.u) * 0.22;
+  ctx.beginPath();
+  ctx.arc(eyeX, eyeY, eyeR, 0, TAU);
+  ctx.fillStyle = '#101418';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(eyeX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.32, 0, TAU);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ---------------- environment drawing ---------------- */
+function drawBackground() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#205349');
+  g.addColorStop(0.25, '#17443d');
+  g.addColorStop(0.55, '#123834');
+  g.addColorStop(0.78, '#16332f');
+  g.addColorStop(1, '#0e2422');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  const rg = ctx.createRadialGradient(W * 0.48, H * 0.28, 10, W * 0.48, H * 0.40, H * 0.72);
+  rg.addColorStop(0, 'rgba(96,168,138,0.36)');
+  rg.addColorStop(0.6, 'rgba(56,120,100,0.15)');
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawSand() {
+  ctx.fillStyle = '#e7d9b0';
+  ctx.fillRect(0, sandTop, W, 15);
+  const g = ctx.createLinearGradient(0, sandTop + 10, 0, H);
+  g.addColorStop(0, '#a8906a');
+  g.addColorStop(0.35, '#7d6a50');
+  g.addColorStop(1, '#453c30');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, sandTop + 13, W, H - sandTop - 13);
+
+  for (const pb of pebbles) {
+    ctx.globalAlpha = pb.a;
+    ctx.fillStyle = pb.c;
+    ctx.beginPath();
+    ctx.ellipse(pb.x, pb.y, pb.r, pb.r * 0.68, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const sp of speckles) {
+    ctx.globalAlpha = sp.a;
+    ctx.fillStyle = sp.light ? '#f0e2b8' : '#3c332a';
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = 'rgba(255,244,200,0.55)';
+  ctx.fillRect(0, sandTop, W, 2.5);
+}
+
+function drawCaustics(t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const c of caustics) {
+    const baseY = sandTop + 10 + (H - sandTop - 14) * c.yOff;
+    ctx.strokeStyle = 'rgba(215,240,210,' + c.alpha + ')';
+    ctx.lineWidth = c.width;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 14) {
+      const y = baseY + Math.sin(x * c.freq + t * c.speed + c.phase) * c.amp;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLightShafts(t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of shafts) {
+    const sway = Math.sin(t * s.speed + s.phase) * W * 0.018;
+    const grad = ctx.createLinearGradient(0, 0, 0, H * 0.95);
+    grad.addColorStop(0, `rgba(255,244,200,${s.alpha * 1.9})`);
+    grad.addColorStop(0.55, `rgba(255,240,200,${s.alpha * 0.7})`);
+    grad.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const x0 = s.x + sway;
+    ctx.moveTo(x0 - s.w * 0.42, 0);
+    ctx.lineTo(x0 + s.w * 0.42, 0);
+    ctx.lineTo(x0 + s.w * 0.42 + s.angle * H, H * 0.95);
+    ctx.lineTo(x0 - s.w * 0.42 + s.angle * H * 0.72, H * 0.95);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDriftwood() {
+  ctx.save();
+  const segs = driftwoodSegs.filter(s => !s.stub);
+  for (let i = 0; i < segs.length - 1; i++) {
+    const a = segs[i], b = segs[i + 1];
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2b1a0c';
+    ctx.lineWidth = (a.w + b.w) * 1.55;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(122,80,46,0.55)';
+    ctx.lineWidth = (a.w + b.w) * 0.42;
+    ctx.beginPath();
+    ctx.moveTo(a.x - a.w * 0.26, a.y - a.w * 0.22);
+    ctx.lineTo(b.x - b.w * 0.26, b.y - b.w * 0.22);
+    ctx.stroke();
+  }
+  /* stubs */
+  for (const seg of driftwoodSegs) {
+    if (!seg.stub) continue;
+    const l = seg.dir === 1 ? 1 : -1;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2b1a0c';
+    ctx.lineWidth = seg.w * 1.55;
+    ctx.beginPath();
+    ctx.moveTo(seg.x, seg.y);
+    ctx.lineTo(seg.x + l * H * 0.050, seg.y - H * 0.085);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(122,80,46,0.45)';
+    ctx.lineWidth = seg.w * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(seg.x, seg.y);
+    ctx.lineTo(seg.x + l * H * 0.050, seg.y - H * 0.085);
+    ctx.stroke();
+  }
+  /* base root mass */
+  ctx.fillStyle = '#241407';
+  ctx.beginPath();
+  ctx.ellipse(driftwoodSegs[0].x - W * 0.012, sandTop + H * 0.010, W * 0.085, H * 0.036, -0.06, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRocks() {
+  for (const r of rocks) {
+    const seed = r.x * 0.001 + r.y * 0.002;
+    const n = 16;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      const w = 1 + Math.sin(a * 2.3 + seed * 9.7) * 0.13 + Math.sin(a * 4.7 + seed * 3.1) * 0.07;
+      pts.push({ x: r.x + Math.cos(a) * r.rx * w, y: r.y + Math.sin(a) * r.ry * w });
+    }
+    const path = new Path2D();
+    const m0 = { x: (pts[0].x + pts[n - 1].x) / 2, y: (pts[0].y + pts[n - 1].y) / 2 };
+    path.moveTo(m0.x, m0.y);
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], q = pts[(i + 1) % n];
+      path.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
+    }
+    path.closePath();
+    const grad = ctx.createLinearGradient(r.x - r.rx, r.y - r.ry, r.x + r.rx, r.y + r.ry);
+    grad.addColorStop(0, r.c1);
+    grad.addColorStop(1, r.c2);
+    ctx.fillStyle = grad;
+    ctx.fill(path);
+    ctx.save();
+    ctx.clip(path);
+    const rim = ctx.createLinearGradient(r.x - r.rx, r.y - r.ry, r.x + r.rx * 0.45, r.y + r.ry);
+    rim.addColorStop(0, 'rgba(255,240,210,0.52)');
+    rim.addColorStop(0.45, 'rgba(255,240,210,0.05)');
+    rim.addColorStop(1, 'rgba(0,0,0,0.32)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(r.x - r.rx * 1.35, r.y - r.ry * 1.3, r.rx * 2.7, r.ry * 2.6);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(r.x, r.y + r.ry * 0.95, r.rx * 1.06, r.ry * 0.26, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
+    ctx.fill();
+  }
+}
+
+function drawMossBall(x, y, r) {
+  ctx.save();
+  ctx.fillStyle = '#2c4f2a';
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+  const mRnd = seededRandom(880);
+  for (let i = 0; i < r * 2.4; i++) {
+    const a = mRnd() * TAU, rr = Math.sqrt(mRnd()) * r;
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.94;
+    ctx.fillStyle = mRnd() < 0.55 ? '#5d8a4a' : (mRnd() < 0.6 ? '#3a6b36' : '#7fb064');
+    ctx.globalAlpha = 0.55 + mRnd() * 0.45;
+    ctx.beginPath();
+    ctx.arc(px, py, 1 + mRnd() * 2.1, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(x, y - r * 0.14, r * 0.82, Math.PI * 1.02, Math.PI * 1.62);
+  ctx.strokeStyle = 'rgba(180,230,150,0.32)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBigLeaf(l, t) {
+  const sway = Math.sin(t * 0.55 + l.phase) * 0.10 + Math.sin(t * 0.19 + l.phase * 2.1) * 0.06;
+  const tipX = l.bx + Math.sin(l.lean + sway) * l.bh * 0.62;
+  const tipY = sandTop - l.bh;
+  const baseX = l.bx, baseY = sandTop + 4;
+  const midX = l.bx + Math.sin(l.lean + sway * 0.55) * l.bh * 0.34;
+  const midY = sandTop - l.bh * 0.55;
+  const width = l.w;
+
+  const grad = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+  grad.addColorStop(0, l.tint < 0.5 ? '#173a20' : '#1d4526');
+  grad.addColorStop(0.55, l.tint < 0.5 ? '#2c5c30' : '#35683a');
+  grad.addColorStop(1, l.tint < 0.5 ? '#4a8a44' : '#5a9c50');
+
+  ctx.beginPath();
+  ctx.moveTo(baseX, baseY);
+  ctx.quadraticCurveTo(midX - width, midY, tipX, tipY);
+  ctx.quadraticCurveTo(midX + width, midY, baseX, baseY);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(baseX, baseY);
+  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+  ctx.strokeStyle = 'rgba(200,240,180,0.32)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+}
+
+function drawGrass(g, t) {
+  const sway = Math.sin(t * g.speed + g.bend) * (g.bh * 0.09) + Math.sin(t * 0.31 + g.bend * 1.7) * (g.bh * 0.04);
+  const baseX = g.bx, baseY = sandTop + 3;
+  const tipX = g.bx + sway, tipY = sandTop - g.bh;
+  const midX = g.bx + sway * 0.38, midY = sandTop - g.bh * 0.58;
+
+  const grad = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+  grad.addColorStop(0, 'rgba(22,52,26,0.95)');
+  grad.addColorStop(0.5, g.tone < 1 ? 'rgba(44,92,44,0.9)' : 'rgba(56,108,52,0.9)');
+  grad.addColorStop(1, 'rgba(84,148,74,0.9)');
+
+  ctx.beginPath();
+  ctx.moveTo(baseX, baseY);
+  ctx.quadraticCurveTo(midX - g.width, midY, tipX, tipY);
+  ctx.quadraticCurveTo(midX + g.width, midY, baseX, baseY);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+}
+
+function drawBushy(t) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const s of bushy) {
+    const sway = Math.sin(t * s.speed + s.phase) * H * 0.012 + Math.sin(t * 0.23 + s.phase * 1.3) * H * 0.008;
+    const baseX = s.bx, baseY = sandTop + 2;
+    const tipX = baseX + Math.sin(s.dir) * s.len * 0.45 + sway;
+    const tipY = baseY - Math.cos(s.dir * 0.55) * s.len;
+    const midX = baseX + Math.sin(s.dir) * s.len * 0.3 + sway * 0.55;
+    const midY = baseY - s.len * 0.62;
+    ctx.strokeStyle = s.dark ? '#1d3f22' : '#2f5a2e';
+    ctx.lineWidth = s.width;
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY);
+    ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+    ctx.stroke();
+    ctx.fillStyle = s.dark ? '#29512a' : '#3f7340';
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, s.width * 1.15, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSurface(t) {
+  const grad = ctx.createLinearGradient(0, 0, 0, surfaceY * 2.6);
+  grad.addColorStop(0, 'rgba(200,235,210,0.85)');
+  grad.addColorStop(0.4, 'rgba(150,215,180,0.32)');
+  grad.addColorStop(1, 'rgba(150,215,180,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, surfaceY * 2.4);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 10) {
+    const y = surfaceY + Math.sin(x * 0.021 + t * 1.7) * 2.4 + Math.sin(x * 0.008 + t * 0.9) * 2.2;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = 'rgba(225,250,225,0.55)';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGlass() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const g1 = ctx.createLinearGradient(0, 0, W * 0.62, H);
+  g1.addColorStop(0, 'rgba(255,255,255,0.14)');
+  g1.addColorStop(0.5, 'rgba(255,255,255,0.03)');
+  g1.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g1;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(W * 0.30, 0);
+  ctx.lineTo(W * 0.66, H);
+  ctx.lineTo(W * 0.22, H);
+  ctx.closePath();
+  ctx.fill();
+  const g2 = ctx.createLinearGradient(W, 0, W * 0.30, H);
+  g2.addColorStop(0, 'rgba(255,255,255,0.11)');
+  g2.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g2;
+  ctx.beginPath();
+  ctx.moveTo(W, 0);
+  ctx.lineTo(W * 0.78, 0);
+  ctx.lineTo(W * 0.52, H);
+  ctx.lineTo(W * 0.86, H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFrame() {
+  const g = ctx.createLinearGradient(0, 0, 0, 12);
+  g.addColorStop(0, '#2a2e38');
+  g.addColorStop(0.5, '#14161d');
+  g.addColorStop(1, '#05070b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  ctx.fillRect(0, 12, W, 1.5);
+
+  const gb = ctx.createLinearGradient(0, H - 20, 0, H);
+  gb.addColorStop(0, 'rgba(20,24,32,0)');
+  gb.addColorStop(0.35, '#1b1f28');
+  gb.addColorStop(1, '#05070b');
+  ctx.fillStyle = gb;
+  ctx.fillRect(0, H - 20, W, 20);
+
+  ctx.fillStyle = '#10131a';
+  ctx.fillRect(0, 0, 7, H);
+  ctx.fillRect(W - 7, 0, 7, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(7, 0, 1.4, H);
+  ctx.fillRect(W - 8.4, 0, 1.4, H);
+}
+
+function drawVignette() {
+  const rg = ctx.createRadialGradient(W * 0.5, H * 0.42, H * 0.25, W * 0.5, H * 0.5, H * 1.05);
+  rg.addColorStop(0, 'rgba(0,0,0,0)');
+  rg.addColorStop(0.72, 'rgba(0,0,0,0.10)');
+  rg.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawMotes(t) {
+  for (const m of motes) {
+    m.x += m.vx * 0.016 + Math.sin(t * 0.35 + m.ph) * 0.14;
+    m.y += m.vy * 0.016;
+    if (m.x < -10) m.x = W + 10;
+    if (m.x > W + 10) m.x = -10;
+    if (m.y > sandTop) m.y = surfaceY + 6;
+    if (m.y < surfaceY) m.y = sandTop - 4;
+    ctx.globalAlpha = m.a;
+    ctx.fillStyle = '#cfe4d2';
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawBubbles(t, dt) {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.y -= b.vy * dt;
+    b.x += Math.sin(t * 2.4 + b.ph) * 0.35;
+    b.r *= 1 + dt * 0.12;
+    if (b.y < surfaceY + 4) { bubbles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = b.a;
+    ctx.strokeStyle = 'rgba(210,235,235,0.75)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(150,200,220,0.16)';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.26, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+let bubbleTimer = 0;
+function updateBubbles(dt) {
+  bubbleTimer -= dt;
+  if (bubbleTimer <= 0) {
+    bubbleTimer = 0.35 + Math.random() * 0.9;
+    const origins = [W * 0.155, W * 0.245, W * 0.84, W * 0.585];
+    const o = origins[(Math.random() * origins.length) | 0];
+    bubbles.push({
+      x: o + (Math.random() - 0.5) * 26,
+      y: sandTop - 4,
+      r: 1.6 + Math.random() * 3.4,
+      vy: 46 + Math.random() * 60,
+      ph: Math.random() * TAU,
+      a: 0.45 + Math.random() * 0.35
+    });
+  }
+  if (bubbles.length > 60) bubbles.splice(0, bubbles.length - 60);
+}
+
+function drawFishShadows() {
+  for (const f of [...shoal, ...bettas]) {
+    const dist = sandTop - f.y;
+    if (dist < 10) continue;
+    const fade = clamp(1 - dist / (H * 0.62), 0, 1);
+    const rx = f.len * 0.44 * (0.72 + 0.38 * (1 - fade));
+    ctx.globalAlpha = 0.09 + 0.10 * fade;
+    ctx.fillStyle = '#04070c';
+    ctx.beginPath();
+    ctx.ellipse(f.x, sandTop + H * 0.05, rx, f.len * 0.055, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- main loop ---------------- */
+let lastTime = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+  lastTime = ts;
+  const t = ts / 1000;
+
+  for (const f of bettas) updateFish(f, dt, t);
+  for (const f of shoal) updateFish(f, dt, t);
+  updateBubbles(dt);
+
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  drawLightShafts(t);
+  drawDriftwood();
+  drawSand();
+  drawCaustics(t);
+  drawRocks();
+  drawMossBall(W * 0.558, sandTop - H * 0.024, H * 0.052);
+
+  for (const l of bigLeaves) drawBigLeaf(l, t);
+  drawBushy(t);
+  for (const g of grass) if (g.bx < W * 0.45) drawGrass(g, t);
+
+  drawFishShadows();
+
+  for (const f of [...shoal].sort((a, b) => a.z - b.z)) {
+    ctx.save();
+    ctx.globalAlpha = 0.62 + 0.38 * f.z;
+    drawSchoolFish(f, t);
+    ctx.restore();
+  }
+  for (const f of bettas) drawBetta(f, t);
+
+  for (const g of grass) if (g.bx >= W * 0.45) drawGrass(g, t);
+
+  drawMotes(t);
+  drawBubbles(t, dt);
+  drawSurface(t);
+  drawGlass();
+  drawVignette();
+  drawFrame();
+
+  if (!REDUCED) requestAnimationFrame(frame);
+}
+
+function resize() {
+  const r = document.getElementById('stage').getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(360, Math.round(r.width));
+  H = Math.max(260, Math.round(r.height));
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildScene();
+  for (const f of bettas) {
+    f.x = clamp(f.x, W * 0.12, W * 0.88);
+    f.y = clamp(f.y, H * 0.15, H * 0.65);
+  }
+  for (const f of shoal) {
+    f.x = clamp(f.x, W * 0.08, W * 0.92);
+    f.y = clamp(f.y, H * 0.10, H * 0.68);
+  }
+  if (REDUCED) frame(performance.now());
+}
+
+function init() {
+  resize();
+  spawnFish();
+  requestAnimationFrame(frame);
+}
+
+const ro = new ResizeObserver(() => resize());
+ro.observe(document.getElementById('stage'));
+
+init();
+})();
+</script>
+</body>
+</html>

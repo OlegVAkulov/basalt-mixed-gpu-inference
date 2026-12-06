@@ -1,0 +1,27 @@
+{
+  "prompt_tokens": 151712,
+  "last_reported_position": 151598,
+  "resume_from_token": 150740,
+  "generated_tokens": 0,
+  "watchdog_seconds_without_progress": 60,
+  "engine_exit": 70,
+  "engine_error": "inkling2: the CPU experts were stopped",
+  "cpu_jobs_done": 144,
+  "cpu_jobs_in_last_batch": 144,
+  "sleeping_workers": 11,
+  "workers": 11,
+  "gpu_drain_after_abort_ms": 112,
+  "vision_copies_borrowed_and_returned": 186,
+  "kv_growth": {
+    "at_position": 151552,
+    "capacity_positions": 153600,
+    "copies_before": 1334,
+    "copies_after": 1325
+  },
+  "watchdog_memory_snapshot_mib": {
+    "process_resident": 3879,
+    "swap": 37056,
+    "available": 7794
+  },
+  "completed_harness_summaries": 0
+}

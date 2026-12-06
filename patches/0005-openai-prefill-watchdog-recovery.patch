@@ -1,0 +1,217 @@
+diff --git a/serve/api/openai.py b/serve/api/openai.py
+index 600302d9..73e8a6ea 100644
+--- a/serve/api/openai.py
++++ b/serve/api/openai.py
+@@ -2,14 +2,20 @@
+ from __future__ import annotations
+ 
+ import json
++import subprocess
+ import time
+ import uuid
+ 
+ from serve.api.logprobs import REQUEST_KEY as LOGPROBS_KEY, logprobs_part
++from serve.engine.errors import EngineError
+ from serve.frontend import Event
+ from serve.service import Service
+ 
+ 
++# Matches core::kStallExit in the native engine.
++ENGINE_STALL_EXIT = 70
++
++
+ def checked_return_progress(req: dict) -> bool:
+     """llama.cpp's `return_progress`: true sends `prompt_progress` with the chunks of the prompt read; ValueError
+     (a 400 before streaming) for anything but a boolean."""
+@@ -19,7 +25,8 @@ def checked_return_progress(req: dict) -> bool:
+     return bool(value) and bool(req.get("stream"))
+ 
+ 
+-def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel, force=None, session=None, live=None):
++def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel, force=None, session=None, live=None,
++                  retry_prepare=None):
+     cid, created = live.id if live else "chatcmpl-" + uuid.uuid4().hex[:24], int(time.time())
+     model = svc.model
+ 
+@@ -64,8 +71,38 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
+     calls = 0
+     streamed = {}                                  # tool call id -> index, for calls sent piece by piece
+     finished = set()                               # ... and the ones whose final tool_call came
+-    for kind, x in svc.run(ids, thinking, tools, max_new, req, cancel, force=force, session=session, live=live,
+-                           stream_tools=bool(req.get("stream"))):
++    def run():
++        return svc.run(ids, thinking, tools, max_new, req, cancel, force=force, session=session, live=live,
++                       stream_tools=bool(req.get("stream")))
++
++    def events():
++        nonlocal ids, thinking, max_new, sent
++        if retry_prepare is None:
++            yield from run()
++            return
++        proc = getattr(svc.engine, "proc", None)
++        generated = False
++        try:
++            for kind, value in run():
++                generated |= kind != "ping"
++                yield kind, value
++            return
++        except EngineError as error:
++            if (generated or cancel.is_set() or proc is None
++                    or str(error) != "inkling2: the CPU experts were stopped"):
++                raise
++            try:
++                exit_code = proc.wait(timeout=5)
++            except subprocess.TimeoutExpired:
++                exit_code = None
++            if exit_code != ENGINE_STALL_EXIT or cancel.is_set():
++                raise
++            print("[server] retrying multimodal chat after engine watchdog exit before output", flush=True)
++        ids, thinking, max_new = retry_prepare()
++        sent = None
++        yield from run()
++
++    for kind, x in events():
+         if reading and kind != "ping":
+             reading = False                        # the first answer: the read is over
+             c = progress_chunk(final=True)
+diff --git a/serve/handler.py b/serve/handler.py
+index 8dc52fa2..64fae697 100644
+--- a/serve/handler.py
++++ b/serve/handler.py
+@@ -900,10 +900,10 @@ def make_handler(target: Service | Router):
+             checked_sampling(req)                             # a sampling value out of range is a 400 likewise
+             self.svc.require_more_samplers(req)              # likewise a sampler the server was not started for
+             checked_return_progress(req)                      # and a return_progress that is not a boolean
+-            max_new = _checked_max_tokens(req, "max_completion_tokens", "max_tokens")   # 0/-1: the rest of the context
++            requested_max_new = _checked_max_tokens(req, "max_completion_tokens", "max_tokens")
+             # A client can reserve tokens for history accounting while delegating the generation cap to the engine.
+-            if max_new > 0 and self.headers.get("X-Basalt-Use-Remaining-Context") == str(max_new):
+-                max_new = 0
++            if requested_max_new > 0 and self.headers.get("X-Basalt-Use-Remaining-Context") == str(requested_max_new):
++                requested_max_new = 0
+             self._open_live("chatcmpl-" + uuid.uuid4().hex[:24], req)
+             req[LOGPROBS_KEY] = checked_logprobs(req)         # and a bad logprobs / top_logprobs
+             self._take_turn(bool(req.get("stream")))
+@@ -913,13 +913,22 @@ def make_handler(target: Service | Router):
+                 tools, req.get("tool_choice"), req.get("tools"), req.get("response_format")))
+             self.svc.reasoning_budget(req)                         # a bad value is a 400 before streaming
+             stop_strings(req)                                 # likewise a bad stop
+-            ids, thinking, max_new = self.svc.prepare(messages, tools, kw, max_new, force=force,
+-                                                 image_access=self._image_access())
++            def prepare():
++                return self.svc.prepare(messages, tools, kw, requested_max_new, force=force,
++                                        image_access=self._image_access())
++
++            ids, thinking, max_new = prepare()
++            retry_prepare = None
++            if getattr(self.svc.embeddings, "path", None) is not None:
++                def retry_prepare():
++                    self.svc.load()
++                    return prepare()
++
+             _debug_req("openai", req, messages, tools, max_new, thinking, len(ids))
+             cancel = self._client_cancel()
+             chunks = primed(self.svc.monitor.capture(
+                 openai_chunks(self.svc, req, ids, thinking, tools, max_new, cancel, force=force,
+-                              session=self._session_id(req), live=self.live), "openai"), ids)
++                              session=self._session_id(req), live=self.live, retry_prepare=retry_prepare), "openai"), ids)
+             if not req.get("stream"):
+                 return self._json(200, openai_collect(chunks))
+             self._sse()
+diff --git a/serve/tests/test_openai_prefill_recovery.py b/serve/tests/test_openai_prefill_recovery.py
+new file mode 100644
+index 00000000..ef425b4f
+--- /dev/null
++++ b/serve/tests/test_openai_prefill_recovery.py
+@@ -0,0 +1,91 @@
++import subprocess
++import threading
++import unittest
++from types import SimpleNamespace
++from unittest.mock import Mock
++
++from serve.api.openai import openai_chunks
++from serve.engine.errors import EngineError
++from serve.frontend import Event, ToolCall
++
++
++ERROR = "inkling2: the CPU experts were stopped"
++
++
++class OpenAIWatchdogRecovery(unittest.TestCase):
++    def setUp(self):
++        self.proc = Mock()
++        self.proc.wait.return_value = 70
++        self.svc = SimpleNamespace(model="test", engine=SimpleNamespace(proc=self.proc), run=Mock())
++        self.cancel = threading.Event()
++        self.prepare = Mock(return_value=([1, 2, 3], True, 9))
++
++    def stream(self, retry=True):
++        return openai_chunks(self.svc, {"stream": True}, [1, 2], True, [], 8, self.cancel,
++                             session="original", retry_prepare=self.prepare if retry else None)
++
++    def stall(self, *events, message=ERROR):
++        yield from events
++        raise EngineError(message)
++
++    def test_retry_reuses_one_sse_reply_and_reports_the_reprepared_prompt(self):
++        call = ToolCall("read", {"path": "test.txt"})
++        self.svc.run.side_effect = [self.stall(("ping", None)), iter([
++            ("event", Event("reasoning", "thinking")), ("event", Event("tool_call", call=call)),
++            ("done", {"finish": "stop", "completion_tokens": 2, "reused": 0}),
++        ])]
++        chunks = [c for c in self.stream() if c is not None]
++        self.prepare.assert_called_once_with()
++        self.assertEqual(len({c["id"] for c in chunks}), 1)
++        self.assertEqual(chunks[0]["choices"][0]["delta"], {"role": "assistant", "content": ""})
++        self.assertEqual(chunks[1]["choices"][0]["delta"], {"reasoning_content": "thinking"})
++        self.assertEqual(chunks[2]["choices"][0]["delta"]["tool_calls"][0]["function"]["name"], "read")
++        self.assertEqual(chunks[-1]["choices"][0]["finish_reason"], "tool_calls")
++        self.assertEqual(chunks[-1]["usage"]["prompt_tokens"], 3)
++        self.assertEqual(self.svc.run.call_args.args[0], [1, 2, 3])
++        self.assertEqual(self.svc.run.call_args.args[3], 9)
++        self.assertEqual(self.svc.run.call_args.kwargs["session"], "original")
++
++    def test_never_replay_reasoning_content_or_tools(self):
++        for event in (Event("reasoning", "already thinking"), Event("content", "partial"),
++                      Event("tool_start", call=ToolCall("read", {}))):
++            with self.subTest(event=event.kind):
++                self.svc.run.return_value = self.stall(("event", event))
++                with self.assertRaisesRegex(EngineError, ERROR):
++                    list(self.stream())
++        self.prepare.assert_not_called()
++        self.proc.wait.assert_not_called()
++
++    def test_second_failure_is_surfaced(self):
++        self.svc.run.side_effect = [self.stall(), self.stall()]
++        with self.assertRaisesRegex(EngineError, ERROR):
++            list(self.stream())
++        self.prepare.assert_called_once_with()
++        self.assertEqual(self.svc.run.call_count, 2)
++
++    def test_never_retry_other_errors_exit_codes_or_a_living_engine(self):
++        for code, message in ((70, "other error"), (1, ERROR), (subprocess.TimeoutExpired("engine", 5), ERROR)):
++            with self.subTest(code=code, message=message):
++                if isinstance(code, Exception):
++                    self.proc.wait.side_effect = code
++                else:
++                    self.proc.wait.return_value = code
++                self.svc.run.return_value = self.stall(message=message)
++                with self.assertRaisesRegex(EngineError, message):
++                    list(self.stream())
++        self.prepare.assert_not_called()
++
++    def test_never_retry_text_or_a_disconnected_client(self):
++        self.svc.run.return_value = self.stall()
++        with self.assertRaisesRegex(EngineError, ERROR):
++            list(self.stream(retry=False))
++        self.cancel.set()
++        self.svc.run.return_value = self.stall()
++        with self.assertRaisesRegex(EngineError, ERROR):
++            list(self.stream())
++        self.prepare.assert_not_called()
++        self.proc.wait.assert_not_called()
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,27 @@
+{
+  "same_session": true,
+  "completed_harness_summaries": 0,
+  "client_end_reason": "completed",
+  "first_request": {
+    "prompt_tokens": 151718,
+    "cached_tokens": 0,
+    "completion_tokens": 8023,
+    "prefill_ms": 108057.6,
+    "prefill_tokens_per_s": 1404.0,
+    "decode_tokens_per_s": 70.1,
+    "ttft_s": 118.525,
+    "elapsed_s": 232.784
+  },
+  "harness_canvas_motion": {
+    "viewport": [
+      1440,
+      900
+    ],
+    "status": "pass",
+    "sha256": "b1e1a825472ffad864e62d7a454a4e75ff6f368708dd5b6fd858fc5e6cd0cad0"
+  },
+  "strict_fullscreen": {
+    "status": "fail",
+    "sha256": "b1e1a825472ffad864e62d7a454a4e75ff6f368708dd5b6fd858fc5e6cd0cad0"
+  }
+}
