@@ -153,3 +153,12 @@ These are two measurements of a single synthetic text fixture. The 19.5% decode 
 
 
 The fresh 500K Peer Aquarium run was cancelled after 12 min 47 s. The median decode reported for five API requests was 67.0 tok/s, compared with 90.85 tok/s in the earlier Single continuation. The two turns generated different content and used different context windows. The first planning request generated 41,288 tokens at 64.9 tok/s before the task list appeared. The agent saved two source fragments before cancellation. It produced no final HTML. No image input, Harness compaction, RAM guard or CUDA failure was observed. The highest sampled memory use was 11,665 MiB on the RTX 5060 Ti and 11,459 MiB on the RTX 3060, with at least 6,171.54 MiB of sampled available system RAM. [Cancelled turn and measurements](../benchmarks/experiments/20261206t152319z-qwen4-peer-500000-aquarium5d/)
+
+
+## Qwen4 Peer decode with a combined input and plan transfer
+
+The optimized SM86 path reuses the existing mapped-memory quantizer to read one activation row and its routing plan in the same CUDA launch. It replaces two host-to-device submissions on this path and retains the expert math and result scatter. The original executable remains available for rollback. [Mapped staging patch](../patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch)
+
+On four cold requests in ABBA order, each read 25,817 input tokens and generated 512 tokens with drafting off. Baseline decode was 68.9 and 70.1 tok/s, and the candidate ran at 77.6 and 73.3 tok/s. The medians were 69.50 and 75.45 tok/s, an 8.6% increase on this fixture. All four outputs and the separately returned top-five probabilities for the 64-token controls matched. Both cards had the same startup expert placements in all arms. The power limits were 180 W on the primary and 170 W on the peer. The candidate also identified the colors in a fresh image via dynamic Vision. [ABBA and Vision](../benchmarks/experiments/20261206t154212z-qwen4-peer-500000-mapped-decode-abba/)
+
+A separate request read 490,015 input tokens on the candidate and completed normally. The two recall codes matched and the archive rule appeared in the correct full sentence. That full sentence failed the strict short-phrase check. The 73-token decode was 57.7 tok/s versus 69.3 tok/s in the earlier tuned trial. The runs establish the short-fixture gain and give no evidence of a sustained decode gain at nearly 500K input. [Long recall](../benchmarks/experiments/20261206t154706z-qwen4-peer-500000-mapped-long-recall/)

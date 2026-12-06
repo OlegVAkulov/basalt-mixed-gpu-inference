@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "20261206t154212z-qwen4-peer-500000-mapped-decode-abba",
+  "task": "Qwen4 NVFP4 Peer 500K · mapped staging ABBA and Vision",
+  "status": "passed",
+  "started_at": "2026-12-06T15:42:12.936193+00:00",
+  "finished_at": "2026-12-06T15:45:15.023230+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "46048c4ccea5c4d75caa03a49860b3ce590840fb",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "f17f0cc4437693aa3ce7bd5de7a5d29d5f9aee7d6b6790e3feb2425d7c88e30b",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600,
+      "primary_expert_cache_cap": 4600
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5640,
+      "cpu": 0,
+      "basis": "Startup expert placement before any elastic KV eviction."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 182.087,
+    "api_requests": 8,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 8255.5,
+    "decode_tokens_per_s": 75.44999999999999,
+    "ttft_s": null,
+    "prompt_tokens_total": 103268,
+    "output_tokens_total": 2048,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 25817,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {}
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "7ceba1d3f8cfbff13c56a9e7e0fa3ff939240638b82b2f2efbea7c6dc1fa31d9"
+  },
+  "artifact": {
+    "path": "abba.json",
+    "sha256": "44f111f2c1f2a1fe4d2f879c214ef81678c035de897dbdf045a6aecb5fa260a7"
+  },
+  "checks": [
+    {
+      "name": "Alternate original and candidate over four cold runs with identical greedy output",
+      "status": "pass",
+      "evidence": {
+        "path": "abba.json",
+        "sha256": "44f111f2c1f2a1fe4d2f879c214ef81678c035de897dbdf045a6aecb5fa260a7"
+      }
+    },
+    {
+      "name": "Compare the returned top-5 probabilities on the separate 64-token requests",
+      "status": "pass",
+      "evidence": {
+        "path": "abba.json",
+        "sha256": "44f111f2c1f2a1fe4d2f879c214ef81678c035de897dbdf045a6aecb5fa260a7"
+      }
+    },
+    {
+      "name": "Candidate consumes a fresh synthetic red-and-blue image and identifies both sides",
+      "status": "pass",
+      "evidence": {
+        "path": "vision-result.json",
+        "sha256": "c6c2cbf15f0b03b494c5cc9c6d59b0f90af52a0e3c68ee8dc55065548ba6f7d4"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "No model-wide numerical comparison or completed Harness workload using this candidate."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Four cold timing requests and four short log-probability controls. Token totals count the cold timing requests only.",
+    "The separate Vision control followed the ABBA sequence.",
+    "Placement at each cold startup was 4,600 experts on RTX 5060 Ti and 5,640 on RTX 3060.",
+    "Only one-row input and plan staging changed for SM86. The returned top-five probabilities are an API-level check."
+  ],
+  "related_experiments": [
+    "20261206t151147z-qwen4-peer-500000-cache4600",
+    "20261206t152319z-qwen4-peer-500000-aquarium5d"
+  ],
+  "outcome_summary": "Median cold decode 69.50 to 75.45 tok/s. Identical outputs on the matched prompt.",
+  "supporting_files": [
+    {
+      "path": "vision-input.png",
+      "sha256": "92b1683f063928ccb41cc52a563e0bead79bb6c63e2b8675444f9a2437301fbb"
+    }
+  ]
+}

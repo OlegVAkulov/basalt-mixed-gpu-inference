@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "20261206t154706z-qwen4-peer-500000-mapped-long-recall",
+  "task": "Qwen4 NVFP4 Peer 500K · mapped staging long recall",
+  "status": "partial",
+  "started_at": "2026-12-06T15:47:06.658919+00:00",
+  "finished_at": "2026-12-06T15:48:21.971991+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "46048c4ccea5c4d75caa03a49860b3ce590840fb",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "f17f0cc4437693aa3ce7bd5de7a5d29d5f9aee7d6b6790e3feb2425d7c88e30b",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600,
+      "primary_expert_cache_cap": 4600
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5640,
+      "cpu": 0,
+      "basis": "Startup expert placement before any elastic KV eviction."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 75.31200000000536,
+    "api_requests": 1,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 6709.4,
+    "decode_tokens_per_s": 57.7,
+    "ttft_s": 74.029,
+    "prompt_tokens_total": 490015,
+    "output_tokens_total": 73,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 490015,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {}
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "95a58e26c03c6f82e956771e30d49fb0e12f69252a0bb626c0c04cbef3b47721"
+  },
+  "artifact": {
+    "path": "result.json",
+    "sha256": "c448d0db229130ac40c10551c08f618dc331a619d3755940191501cc806f856f"
+  },
+  "checks": [
+    {
+      "name": "Cold 490,015-token input and normal stream termination",
+      "status": "pass",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "c448d0db229130ac40c10551c08f618dc331a619d3755940191501cc806f856f"
+      }
+    },
+    {
+      "name": "Exact match of all reference fields",
+      "status": "fail",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "c448d0db229130ac40c10551c08f618dc331a619d3755940191501cc806f856f"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "No sustained decode throughput at this context length."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Both recall codes were exact. The archive rule appeared in the correct full sentence instead of the expected short phrase.",
+    "Unlike the short ABBA benchmark, the 73-token decode was slower than the previous tuned candidate. This is one observation."
+  ],
+  "related_experiments": [
+    "20261206t154212z-qwen4-peer-500000-mapped-decode-abba",
+    "20261206t151147z-qwen4-peer-500000-cache4600"
+  ],
+  "outcome_summary": "490,015 input tokens, 6,709.4 tok/s prefill and 57.7 tok/s decode over 73 tokens.",
+  "supporting_files": []
+}
