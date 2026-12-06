@@ -1,0 +1,22 @@
+{
+  "attempt_id": "2026-12-06T06:31:31.889+03:00-370688-recall",
+  "context": 370688,
+  "type": "recall",
+  "started_at": "2026-12-06T06:31:31.8898772+03:00",
+  "finished_at": "2026-12-06T06:38:10.4789915+03:00",
+  "outcome": "passed",
+  "memory_before_loading": {
+    "free_ram_mib": 21202.0,
+    "free_commit_mib": 36276.0
+  },
+  "kv_pool_mib": 7478,
+  "placement": {
+    "primary": 533,
+    "peer": 2152,
+    "cpu": 387
+  },
+  "rejected_pin_mib": null,
+  "submitted_request": true,
+  "cuda_faults": [],
+  "working_profile_verified": true
+}

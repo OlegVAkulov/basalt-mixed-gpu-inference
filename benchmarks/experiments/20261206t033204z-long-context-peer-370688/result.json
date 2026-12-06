@@ -1,0 +1,44 @@
+{
+  "started_at": "2026-12-06T06:32:04.096995+03:00",
+  "fixture": {
+    "text_tokens": 368634,
+    "rows": 14395,
+    "text_sha256": "64abe9b146ca902d916ea904ef0fb08718e600abb5b15459953251d0c2700c4d",
+    "image_sha256": "36e810f40b0f7903d1d05738fc018554a3005b12ec2dada71cadc1ea1c577c72"
+  },
+  "port": 18126,
+  "context": 370688,
+  "passed": true,
+  "usage": {
+    "prompt_tokens": 368714,
+    "completion_tokens": 236,
+    "total_tokens": 368950,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "finish_reason": "stop",
+  "answer": "{\"start\":\"LYRA-73192-QV\",\"middle\":\"MICA-40617-ZK\",\"end\":\"NOVA-95284-TX\",\"image\":\"red\"}",
+  "ttft_s": 350.765,
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 368714,
+    "prompt_ms": 349350.2,
+    "prompt_per_token_ms": 0.947,
+    "prompt_per_second": 1055.4,
+    "predicted_n": 236,
+    "predicted_ms": 2833.7,
+    "predicted_per_token_ms": 12.007,
+    "predicted_per_second": 83.3,
+    "draft_n": 46,
+    "draft_n_accepted": 38
+  },
+  "recall": {
+    "start": true,
+    "middle": true,
+    "end": true,
+    "image": true
+  },
+  "elapsed_s": 353.703,
+  "finished_at": "2026-12-06T06:37:57.795403+03:00"
+}

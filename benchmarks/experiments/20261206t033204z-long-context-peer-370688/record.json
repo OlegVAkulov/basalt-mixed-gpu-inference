@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "20261206t033204z-long-context-peer-370688",
+  "task": "368K token recall with GPU Vision (Peer)",
+  "status": "passed",
+  "started_at": "2026-12-06T03:32:04.096Z",
+  "finished_at": "2026-12-06T03:37:57.795Z",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "none",
+      "output_budget_policy": "Direct Chat Completions request with max_tokens 384; temperature 0"
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Cold engine placement before elastic copies at 370688."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 353.703,
+    "api_requests": 1,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1055.4,
+    "decode_tokens_per_s": 83.3,
+    "ttft_s": 350.765,
+    "prompt_tokens_total": 368714,
+    "output_tokens_total": 236,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 368714,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14900
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11876
+      }
+    ],
+    "process_ram_peak_mib": 15446.26,
+    "system_ram_peak_sampled_mib": 42965.88,
+    "sampling": {
+      "samples": 115,
+      "interval_s": 3,
+      "first_at": "2026-12-06T06:32:07.135117+03:00",
+      "last_at": "2026-12-06T06:37:57.568042+03:00",
+      "errors": 0
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "64abe9b146ca902d916ea904ef0fb08718e600abb5b15459953251d0c2700c4d"
+  },
+  "artifact": {
+    "path": "result.json",
+    "sha256": "6aaea3a11d4b7819e47488b6edbd4387eff65776bd651bcf44b62aaa93fa95aa"
+  },
+  "checks": [
+    {
+      "name": "368714 model input tokens and normal stop",
+      "status": "pass",
+      "evidence": {
+        "path": "request-metrics.json",
+        "sha256": "86f7f9436126bbe2701d668917ad8815fe82fb3550fa0c0f1655ad292ba41a34"
+      }
+    },
+    {
+      "name": "Exact recall at three positions and correct image color",
+      "status": "pass",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "6aaea3a11d4b7819e47488b6edbd4387eff65776bd651bcf44b62aaa93fa95aa"
+      }
+    },
+    {
+      "name": "Inspected CUDA log interval",
+      "status": "pass",
+      "evidence": {
+        "path": "engine-observation.json",
+        "sha256": "0353d475b598c4b1f476eb664c414be26954ed0ae2981618095061156dc10ad1"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Application-level long-context testing in Harness."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "One synthetic direct API request. This measures the loaded Peer runtime separately from Harness compaction.",
+    "Device-wide VRAM peaks include other processes. The JPEG sent in the request is stored as Base64.",
+    "The KV pool was 7478 MiB. DSpark accepted 38 of 46 draft tokens."
+  ],
+  "outcome_summary": "368714 input tokens. All three text codes and the JPEG color were correct.",
+  "supporting_files": [
+    {
+      "path": "fixture.json",
+      "sha256": "44f8374f97267fea96323afde0b077ba93af3499329035616db20212e426f722"
+    },
+    {
+      "path": "memory-summary.json",
+      "sha256": "1f8691cf30d70eada36b187fe38bd730c1c12c89712d88bf0c8970927f9bc825"
+    },
+    {
+      "path": "probe.py",
+      "sha256": "cb7f76dfe92f23bced8902adbb69bc7335b56c208b8fc84179ce69b372ac5515"
+    },
+    {
+      "path": "README.md",
+      "sha256": "d64eb4ae3e7bee069d31286584c2cb9a24dc8567d7f5d3aee967295622b0bc56"
+    },
+    {
+      "path": "vision-jpeg.txt",
+      "sha256": "ced24215649aaa75f2bc64623d2022e157191abae4862944a97860c64ff6516a"
+    }
+  ]
+}

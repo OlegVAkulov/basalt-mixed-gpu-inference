@@ -1,0 +1,175 @@
+[
+  {
+    "attempt_id": "2026-12-06T06:24:47.872+03:00-400000-recall",
+    "context": 400000,
+    "type": "recall",
+    "started_at": "2026-12-06T06:24:47.8726310+03:00",
+    "finished_at": "2026-12-06T06:25:24.4115510+03:00",
+    "outcome": "failed",
+    "memory_before_loading": null,
+    "kv_pool_mib": null,
+    "placement": {
+      "primary": 395,
+      "peer": 2152,
+      "cpu": 525
+    },
+    "rejected_pin_mib": 11435,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:25:57.799+03:00-327680-load",
+    "context": 327680,
+    "type": "load",
+    "started_at": "2026-12-06T06:25:57.7995649+03:00",
+    "finished_at": "2026-12-06T06:26:43.0259805+03:00",
+    "outcome": "passed",
+    "memory_before_loading": {
+      "free_ram_mib": 21039.0,
+      "free_commit_mib": 36211.0
+    },
+    "kv_pool_mib": 6640,
+    "placement": {
+      "primary": 730,
+      "peer": 2152,
+      "cpu": 190
+    },
+    "rejected_pin_mib": null,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:26:53.010+03:00-360448-load",
+    "context": 360448,
+    "type": "load",
+    "started_at": "2026-12-06T06:26:53.0109420+03:00",
+    "finished_at": "2026-12-06T06:27:39.5665689+03:00",
+    "outcome": "passed",
+    "memory_before_loading": {
+      "free_ram_mib": 20929.0,
+      "free_commit_mib": 36032.0
+    },
+    "kv_pool_mib": 7280,
+    "placement": {
+      "primary": 579,
+      "peer": 2152,
+      "cpu": 341
+    },
+    "rejected_pin_mib": null,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:27:44.679+03:00-380928-load",
+    "context": 380928,
+    "type": "load",
+    "started_at": "2026-12-06T06:27:44.6795772+03:00",
+    "finished_at": "2026-12-06T06:28:19.6674352+03:00",
+    "outcome": "failed",
+    "memory_before_loading": {
+      "free_ram_mib": 20888.0,
+      "free_commit_mib": 36320.0
+    },
+    "kv_pool_mib": null,
+    "placement": {
+      "primary": 486,
+      "peer": 2152,
+      "cpu": 434
+    },
+    "rejected_pin_mib": 11046,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:28:47.398+03:00-370688-load",
+    "context": 370688,
+    "type": "load",
+    "started_at": "2026-12-06T06:28:47.3984283+03:00",
+    "finished_at": "2026-12-06T06:29:33.7658281+03:00",
+    "outcome": "passed",
+    "memory_before_loading": {
+      "free_ram_mib": 20834.0,
+      "free_commit_mib": 36208.0
+    },
+    "kv_pool_mib": 7478,
+    "placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387
+    },
+    "rejected_pin_mib": null,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:29:48.883+03:00-375808-load",
+    "context": 375808,
+    "type": "load",
+    "started_at": "2026-12-06T06:29:48.8838779+03:00",
+    "finished_at": "2026-12-06T06:30:23.9254553+03:00",
+    "outcome": "failed",
+    "memory_before_loading": {
+      "free_ram_mib": 21089.0,
+      "free_commit_mib": 36249.0
+    },
+    "kv_pool_mib": null,
+    "placement": {
+      "primary": 505,
+      "peer": 2152,
+      "cpu": 415
+    },
+    "rejected_pin_mib": 10965,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:30:23.938+03:00-372736-load",
+    "context": 372736,
+    "type": "load",
+    "started_at": "2026-12-06T06:30:23.9388352+03:00",
+    "finished_at": "2026-12-06T06:30:58.0488899+03:00",
+    "outcome": "failed",
+    "memory_before_loading": {
+      "free_ram_mib": 21073.0,
+      "free_commit_mib": 36175.0
+    },
+    "kv_pool_mib": null,
+    "placement": {
+      "primary": 524,
+      "peer": 2152,
+      "cpu": 396
+    },
+    "rejected_pin_mib": 10884,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  },
+  {
+    "attempt_id": "2026-12-06T06:30:58.058+03:00-371712-load",
+    "context": 371712,
+    "type": "load",
+    "started_at": "2026-12-06T06:30:58.0583967+03:00",
+    "finished_at": "2026-12-06T06:31:31.8802818+03:00",
+    "outcome": "failed",
+    "memory_before_loading": {
+      "free_ram_mib": 21155.0,
+      "free_commit_mib": 36283.0
+    },
+    "kv_pool_mib": null,
+    "placement": {
+      "primary": 525,
+      "peer": 2152,
+      "cpu": 395
+    },
+    "rejected_pin_mib": 10879,
+    "submitted_request": false,
+    "cuda_faults": [],
+    "working_profile_verified": true
+  }
+]
