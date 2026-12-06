@@ -1,0 +1,136 @@
+{
+  "submissions": [
+    {
+      "turn": 1,
+      "seq": 9,
+      "time": 1796531731821,
+      "part": "A",
+      "exact_normalized": true,
+      "chars": 413165,
+      "sha256_normalized": "b985de5a38bcdf429e1be754b4ad604a720f49d033b9f14921608fb7990ccb3a"
+    },
+    {
+      "turn": 2,
+      "seq": 23,
+      "time": 1796531764183,
+      "part": "B",
+      "exact_normalized": true,
+      "chars": 413203,
+      "sha256_normalized": "66825595ca191a8cadc68e89d96667b8edcba41f52938671b45a377ab2fa5640"
+    },
+    {
+      "turn": 3,
+      "seq": 35,
+      "time": 1796531908703,
+      "part": "C",
+      "exact_normalized": true,
+      "chars": 413327,
+      "sha256_normalized": "5c976938536ab2a4788ec6ff46b62cbabaaf6266f36eb8efd30c0f50c3b76ee9"
+    }
+  ],
+  "turn_ends": [
+    {
+      "turn": 1,
+      "seq": 18,
+      "time": 1796531737225,
+      "reason": "completed"
+    },
+    {
+      "turn": 2,
+      "seq": 26,
+      "time": 1796531869059,
+      "reason": "completed"
+    },
+    {
+      "turn": 3,
+      "seq": 41,
+      "time": 1796532093601,
+      "reason": "completed"
+    }
+  ],
+  "assistant": [
+    {
+      "turn": 1,
+      "seq": 16,
+      "time": 1796531737224,
+      "usage": {
+        "inputTokens": 75,
+        "outputTokens": 360,
+        "totalTokens": 119773,
+        "cacheReadTokens": 119338
+      },
+      "ack": "ПРИНЯТО A"
+    },
+    {
+      "turn": 2,
+      "seq": 24,
+      "time": 1796531869058,
+      "usage": {
+        "inputTokens": 104996,
+        "outputTokens": 169,
+        "totalTokens": 224937,
+        "cacheReadTokens": 119772
+      },
+      "ack": "ПРИНЯТО B"
+    },
+    {
+      "turn": 3,
+      "seq": 39,
+      "time": 1796532093601,
+      "usage": {
+        "inputTokens": 211978,
+        "outputTokens": 476,
+        "totalTokens": 225883,
+        "cacheReadTokens": 13429
+      },
+      "ack": "ПРИНЯТО C"
+    }
+  ],
+  "route": {
+    "time": 1796531731830,
+    "turn": 1,
+    "provider": "inkling-local-basalt-early-compaction",
+    "model": "inkling-local-basalt",
+    "context": 370688
+  },
+  "summaries": [
+    {
+      "turn": 3,
+      "start_time": 1796531892860,
+      "summary_time": 1796531908693,
+      "start_seq": 30,
+      "summary_seq": 31,
+      "usage": {
+        "inputTokens": 409,
+        "outputTokens": 1163,
+        "totalTokens": 121345,
+        "cacheReadTokens": 119773
+      },
+      "provider": "inkling-local-basalt-early-compaction",
+      "model": "inkling-local-basalt",
+      "max_tokens": 8192,
+      "shadowed_seqs": [
+        9,
+        10,
+        11,
+        12,
+        16
+      ],
+      "estimated_shadowed_tokens": 104590,
+      "facts_in_summary": {
+        "release_code": true,
+        "deadline_msk": false,
+        "north_archive": true,
+        "last_check_code": false
+      },
+      "closed": true,
+      "replaced_user_parts": [
+        "A"
+      ]
+    }
+  ],
+  "summary_before_c": true,
+  "part_c_ack": "ПРИНЯТО C",
+  "recall_checks": null,
+  "recall_pass": null
+}
