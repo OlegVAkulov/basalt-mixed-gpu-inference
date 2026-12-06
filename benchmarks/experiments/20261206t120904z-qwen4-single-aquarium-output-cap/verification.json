@@ -1,0 +1,39 @@
+{
+  "harness_turn_end": "max-tokens",
+  "compaction_attempts": 0,
+  "engine_markers": [],
+  "event_counts": {
+    "step/start": 6,
+    "assistant/message": 6,
+    "tool/call": 11,
+    "tool/result": 11,
+    "step/end": 6
+  },
+  "tool_counts": {
+    "read": 1,
+    "todo_write": 1,
+    "mcp__public_web__web_search_exa": 2,
+    "web_fetch": 1,
+    "mcp__public_images__open_image": 6
+  },
+  "tool_errors_flagged_by_harness": {},
+  "identical_repeated_tool_arguments": 1,
+  "final_request": {
+    "input_tokens": 34266,
+    "output_tokens": 8192,
+    "http_status": 200
+  },
+  "reference_fetch": {
+    "host": "upload.wikimedia.org",
+    "attempts": 6,
+    "http_429_content_returns": 5,
+    "image_successes": 1
+  },
+  "metrics_scope": {
+    "request_timings": 7,
+    "prefill_median_min_uncached_tokens": 1024,
+    "prefill_median_requests": 4,
+    "decode_median_requests": 7,
+    "ttft_median_requests": 7
+  }
+}

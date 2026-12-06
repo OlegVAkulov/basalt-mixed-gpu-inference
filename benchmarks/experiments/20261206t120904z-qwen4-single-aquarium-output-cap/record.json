@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "20261206t120904z-qwen4-single-aquarium-output-cap",
+  "task": "Qwen4 Single Aquarium · fixed client output cap",
+  "status": "partial",
+  "started_at": "2026-12-06T12:09:04.691000+00:00",
+  "finished_at": "2026-12-06T12:11:14.154000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b",
+    "patches": [],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "single",
+      "gpu": "RTX 5060 Ti 16 GB (SM120)",
+      "context_tokens": 65536,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High in Harness",
+      "output_budget_policy": "Fixed 8192 output tokens per inference request in the first Qwen4 Harness provider.",
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": 0,
+      "cpu": null,
+      "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 129.463,
+    "api_requests": 7,
+    "agent_steps_started": 6,
+    "agent_steps_completed": 6,
+    "tool_calls": 11,
+    "prefill_tokens_per_s": 4902.3,
+    "decode_tokens_per_s": 96.8,
+    "ttft_s": 2.675,
+    "prompt_tokens_total": 153384,
+    "output_tokens_total": 11127,
+    "cached_tokens_total": 109581,
+    "peak_prompt_tokens": 34266,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14913
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 2639
+      }
+    ],
+    "process_ram_peak_mib": 19889.97,
+    "system_ram_peak_sampled_mib": 43503.99,
+    "sampling": {
+      "samples": 19,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T15:10:16.931767+03:00",
+      "last_at": "2026-12-06T15:11:13.287130+03:00"
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "a1b4e7e9fffabfff589119daf77fe082eb0a1a7d7d61afb6033e994c762325ab"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Save a standalone aquarium HTML in this turn",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "705ed88da6452bbacd856633c862512b4a53b1fe3f62948e231f72150528da4d"
+      }
+    }
+  ],
+  "errors": [
+    "Harness ended the turn at its configured 8192-token generation cap.",
+    "Five of six Wikimedia image fetches reported HTTP 429 within the tool results. The endpoint returned one aquarium image."
+  ],
+  "unfinished": [
+    "Finish the HTML and verify its animation and visual quality."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The request returned HTTP 200; no native watchdog or CUDA error was observed in the available logs.",
+    "The prompt bytes match the released Inkling Aquarium prompt.",
+    "Hardware samples started after the first steps and report whole-card VRAM, including activity unrelated to Qwen on the second card."
+  ],
+  "related_experiments": [
+    "20261206t120641z-qwen4-single-65536-load"
+  ],
+  "supporting_files": [
+    {
+      "path": "request-metrics.json",
+      "sha256": "a276c63bcaca7a5477a252285f4383e608047e6eacdfccf4ce09327c157023c8"
+    }
+  ],
+  "outcome_summary": "Search found references and one aquarium photo opened. The 8192-token budget stopped the turn before any HTML was saved."
+}

@@ -5,7 +5,8 @@
   "default_port": 18126,
   "evidence_experiments": [
     "20261206t120422z-qwen4-single-eager-load-overlap",
-    "20261206t120641z-qwen4-single-65536-load"
+    "20261206t120641z-qwen4-single-65536-load",
+    "20261206t120904z-qwen4-single-aquarium-output-cap"
   ],
   "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
   "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
@@ -38,5 +39,13 @@
     "peer": 0,
     "cpu": null,
     "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+  },
+  "harness": {
+    "route_capability_tokens": 65536,
+    "fixed_task_output_cap": null,
+    "summary_cap_tokens": 16384,
+    "compaction_headroom_tokens": 4096,
+    "nominal_compaction_threshold_tokens": 52428,
+    "budget_method": "Harness estimates the remaining capacity from the route capability. Basalt fit-max-tokens clamps the request to its tokenized context."
   }
 }

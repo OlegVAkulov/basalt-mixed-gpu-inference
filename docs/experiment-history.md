@@ -100,3 +100,9 @@ The operator stopped before completing the scene acceptance checklist. The stage
 The next model uses the official Qwen4-35B-A3B NVFP4 pack with Basalt v0.7.0. The first 65,536-token startup received HTTP 503 when a manual load was sent during eager startup. Rollback reloaded Inkling while Qwen was still allocating memory. The attempt ended without a chat request. [Failed attempt](../benchmarks/experiments/20261206t120422z-qwen4-single-eager-load-overlap/)
 
 With Inkling unloaded and the automatic startup allowed to finish, Basalt exposed the expected 65,536-token context and image input on one RTX 5060 Ti. The observed startup took 34.582 seconds after launch. The ready-state sample showed 15,091 MiB used on the 5060 Ti and 5,885.45 MiB of available system RAM. The next comparison uses the same minimal Aquarium prompt as the Inkling benchmark. This control measured loading only. [Successful control](../benchmarks/experiments/20261206t120641z-qwen4-single-65536-load/) · [Single profile](../configs/qwen4-single-65536.json)
+
+## Qwen4 Single Aquarium output budget
+
+The first Aquarium turn used the exact release prompt and ended before writing HTML. Its final request used 34,266 input tokens and exhausted the Harness provider's 8,192-token output cap in a 65,536-token window. Wikimedia returned HTTP 429 on five of six image fetches; one aquarium image opened. [First turn](../benchmarks/experiments/20261206t120904z-qwen4-single-aquarium-output-cap/)
+
+The replacement Harness profile advertises a 65,536-token output capability without a per-request default cap. Harness estimates the available budget and the official Basalt `--fit-max-tokens` option clamps it to the room left after tokenization. The separate 16,384-token summary budget applies only to compaction. The first resumed request showed a 24,053-token generation budget in the Basalt log.
