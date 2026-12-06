@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "id": "20261206t160154z-qwen4-peer-500000-mapped-aquarium5d",
+  "task": "Living Glass Aquarium 5D · Qwen4 Peer 500K mapped staging",
+  "status": "cancelled",
+  "started_at": "2026-12-06T16:01:54.993000+00:00",
+  "finished_at": "2026-12-06T16:18:41.844000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "46048c4ccea5c4d75caa03a49860b3ce590840fb",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "f17f0cc4437693aa3ce7bd5de7a5d29d5f9aee7d6b6790e3feb2425d7c88e30b",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness route with Basalt fit-max-tokens",
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600,
+      "primary_expert_cache_cap": 4600
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5640,
+      "cpu": 0,
+      "basis": "Startup expert placement before any elastic KV eviction."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1006.851,
+    "api_requests": 4,
+    "agent_steps_started": 3,
+    "agent_steps_completed": 3,
+    "tool_calls": 2,
+    "prefill_tokens_per_s": 5317.65,
+    "decode_tokens_per_s": 75.15,
+    "ttft_s": 0.9535,
+    "prompt_tokens_total": 31785,
+    "output_tokens_total": 58801,
+    "cached_tokens_total": 12196,
+    "peak_prompt_tokens": 19473,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 12011
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11188
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 42369.74,
+    "sampling": {
+      "samples": 301,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "b01e41ee0f57f1582099cc83e34fda984a4b560b22f6dc4d0dbda12b45812b4b"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Harness request trace selected the intended 500K Peer provider",
+      "status": "pass",
+      "evidence": {
+        "path": "run-summary.json",
+        "sha256": "8b7e04a2000a75cb50402a806363aad5310f5ed8e1025cf98e9844de19fbb1fa"
+      }
+    },
+    {
+      "name": "Harness turn completed normally",
+      "status": "fail",
+      "evidence": {
+        "path": "run-summary.json",
+        "sha256": "8b7e04a2000a75cb50402a806363aad5310f5ed8e1025cf98e9844de19fbb1fa"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "The browser replays do not score all 16 scene stages.",
+    "This turn did not reach Harness compaction.",
+    "No image input was observed in the included evidence."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The 500K route exposes dynamic Vision and uses the 4600 primary expert cap and int8 KV. Drafting was off.",
+    "The test was operator-started in a fresh Harness session using the same 5D prompt as the Single run.",
+    "The trace exposes 0 tool-result image blocks. The API preview confirmed at least 0 image-bearing requests.",
+    "Available system RAM reached a sampled minimum of 5954.25 MiB.",
+    "VRAM samples cover total device memory use, including other processes.",
+    "The API monitor preview can truncate its recorded display of the request body."
+  ],
+  "related_experiments": [
+    "20261206t154212z-qwen4-peer-500000-mapped-decode-abba",
+    "20261206t152319z-qwen4-peer-500000-aquarium5d",
+    "20261206t142418z-qwen4-single-370688-aquarium5d-completed"
+  ],
+  "outcome_summary": "Harness aborted. 4 API requests and 19473 peak input tokens.",
+  "supporting_files": [
+    {
+      "path": "run-summary.json",
+      "sha256": "8b7e04a2000a75cb50402a806363aad5310f5ed8e1025cf98e9844de19fbb1fa"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "d16e40011ad3cfcfd4194ef240854b9dd5d79594f72fe00abd58618e44794087"
+    },
+    {
+      "path": "comparison.json",
+      "sha256": "4e2a669605633cf0691462775ef6ba52c53ae90aa51c8b4aa7ca9373b54f5b94"
+    }
+  ]
+}

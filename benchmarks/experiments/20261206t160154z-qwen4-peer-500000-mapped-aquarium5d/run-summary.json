@@ -1,0 +1,149 @@
+{
+  "started_at": "2026-12-06T16:01:54.993000+00:00",
+  "finished_at": "2026-12-06T16:18:41.844000+00:00",
+  "finish": {
+    "time": 1796573921844,
+    "reason": "aborted",
+    "error": null
+  },
+  "metrics": {
+    "elapsed_s": 1006.851,
+    "api_requests": 4,
+    "agent_steps_started": 3,
+    "agent_steps_completed": 3,
+    "tool_calls": 2,
+    "prefill_tokens_per_s": 5317.65,
+    "decode_tokens_per_s": 75.15,
+    "ttft_s": 0.9535,
+    "prompt_tokens_total": 31785,
+    "output_tokens_total": 58801,
+    "cached_tokens_total": 12196,
+    "peak_prompt_tokens": 19473,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 12011
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11188
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 42369.74,
+    "sampling": {
+      "samples": 301,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "http_statuses": {
+    "200": 4
+  },
+  "tools": {
+    "read": 1,
+    "todo_write": 1
+  },
+  "errors": {},
+  "identical_repeats": 0,
+  "compaction": [],
+  "engine_issues": [],
+  "artifact": null,
+  "artifact_sha256": null,
+  "browser_reports": [],
+  "image_blocks_in_tool_results": {},
+  "vision_requests_observed_in_monitor_preview": 0,
+  "ram_available_min_mib": 5954.25,
+  "new_vision_encodings_observed": 0,
+  "vision_evidence_scope": "Fresh engine image caches plus lightweight API monitor previews, which can truncate input.",
+  "gpu_component_sample": {
+    "first_at": "2026-12-06T19:06:12.915319+03:00",
+    "last_at": "2026-12-06T19:18:40.991590+03:00",
+    "gpus": [
+      {
+        "index": 0,
+        "samples": 174,
+        "vram_device_peak_mib": 12010.2,
+        "vram_categories_peak_mib": {
+          "experts": 7764.0,
+          "kv": 1168.0,
+          "other": 3118.2
+        },
+        "gpu_activity_median_percent": 98.0,
+        "pcie_rx_median_mib_per_s": 268.62,
+        "pcie_tx_median_mib_per_s": 107.6,
+        "observed_expert_slots": [
+          4600
+        ]
+      },
+      {
+        "index": 1,
+        "samples": 174,
+        "vram_device_peak_mib": 11182.27,
+        "vram_categories_peak_mib": {
+          "experts": 9520.0,
+          "kv": 0.0,
+          "other": 1662.27
+        },
+        "gpu_activity_median_percent": 37.0,
+        "pcie_rx_median_mib_per_s": 384.83,
+        "pcie_tx_median_mib_per_s": 241.64,
+        "observed_expert_slots": [
+          5640
+        ]
+      }
+    ],
+    "scope": "Device readings and Basalt estimates. Separate peak components can occur at different times."
+  },
+  "process_ram_observation": {
+    "started_at": "2026-12-06T18:59:50.9264747+03:00",
+    "sampled_at": "2026-12-06T19:18:55.5985017+03:00",
+    "scope": "Windows working set. Peak includes engine loading.",
+    "working_set_mib": 23727.71,
+    "peak_working_set_since_process_start_mib": 23756.91
+  },
+  "first_long_decode_request": {
+    "output_tokens": 58646,
+    "decode_tokens_per_s": 76.6,
+    "first_token_s": 1.379
+  },
+  "first_long_request_comparison": {
+    "scope": "First long request after reading the same prompt file. Both reached todo_write with independently sampled output. No reasoning text saved.",
+    "baseline": {
+      "prompt_tokens": 19467,
+      "cached_tokens": 12190,
+      "output_tokens": 41288,
+      "first_token_s": 1.383,
+      "wallclock_s": 637.823,
+      "fresh_prefill_tokens_per_s": 5507.0,
+      "decode_tokens_per_s": 64.9,
+      "decode_ms_per_token": 15.415
+    },
+    "mapped": {
+      "prompt_tokens": 19473,
+      "cached_tokens": 12196,
+      "output_tokens": 58646,
+      "first_token_s": 1.379,
+      "wallclock_s": 766.883,
+      "fresh_prefill_tokens_per_s": 5521.2,
+      "decode_tokens_per_s": 76.6,
+      "decode_ms_per_token": 13.053
+    },
+    "mapped_decoding_faster_pct": 18.03,
+    "mapped_wall_time_higher_pct": 20.23,
+    "mapped_output_tokens_higher_pct": 42.04,
+    "observed_client_max_tokens": 473398,
+    "observed_client_reasoning_effort": "high",
+    "explicit_reasoning_cap_in_observed_full_client_request": false,
+    "mapped_preview_has_reasoning": true,
+    "mapped_preview_reasoning_truncated": true,
+    "mapped_text_output_chars": 0,
+    "mapped_tool_calls": 1
+  },
+  "canceled_request_live_decode": {
+    "last_observed_output_tokens": 16962,
+    "sampled_at_unix_s": 1796573920.59,
+    "max_output_tokens_in_client_request": 419056,
+    "scope": "Sampled engine progress, excluded from finalized API usage totals."
+  }
+}
