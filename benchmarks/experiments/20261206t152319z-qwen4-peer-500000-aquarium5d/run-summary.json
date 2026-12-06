@@ -1,0 +1,70 @@
+{
+  "started_at": "2026-12-06T15:23:19.622000+00:00",
+  "finished_at": "2026-12-06T15:36:06.817000+00:00",
+  "finish": {
+    "time": 1796571366817,
+    "reason": "aborted",
+    "error": null
+  },
+  "metrics": {
+    "elapsed_s": 767.195,
+    "api_requests": 5,
+    "agent_steps_started": 4,
+    "agent_steps_completed": 4,
+    "tool_calls": 4,
+    "prefill_tokens_per_s": 5264.35,
+    "decode_tokens_per_s": 67.0,
+    "ttft_s": 0.518,
+    "prompt_tokens_total": 92652,
+    "output_tokens_total": 45951,
+    "cached_tokens_total": 72944,
+    "peak_prompt_tokens": 60873,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 11665
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11459
+      }
+    ],
+    "process_ram_peak_mib": 23735.86,
+    "system_ram_peak_sampled_mib": 42152.55,
+    "sampling": {
+      "samples": 247,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "http_statuses": {
+    "200": 5
+  },
+  "tools": {
+    "read": 1,
+    "todo_write": 1,
+    "write": 2
+  },
+  "errors": {},
+  "identical_repeats": 0,
+  "compaction": [],
+  "engine_issues": [],
+  "artifact": null,
+  "artifact_sha256": null,
+  "browser_reports": [],
+  "image_blocks_in_tool_results": {},
+  "vision_requests_observed_in_monitor_preview": 0,
+  "ram_available_min_mib": 6171.54,
+  "new_vision_encodings_observed": 0,
+  "operator_action": "Cancelled due to lower decode throughput, then closed Harness.",
+  "unfinished_artifacts_before_workspace_cleanup": [
+    "parts/part01.txt",
+    "parts/part02.txt"
+  ],
+  "baseline_context": "Qwen4 Single 370688, successful continuation, 56 requests",
+  "baseline_decode_median_tokens_per_s": 90.85,
+  "hardware_power_limits_w": {
+    "RTX 5060 Ti": 180,
+    "RTX 3060": 170
+  }
+}
