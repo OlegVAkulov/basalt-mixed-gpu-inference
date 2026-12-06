@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "id": "20261206t051205z-aquarium-peer-nvfp4-370688",
+  "task": "Aquarium on the working 370688-token Peer profile",
+  "status": "partial",
+  "started_at": "2026-12-06T05:12:05.616000+00:00",
+  "finished_at": "2026-12-06T05:31:17.308000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; matching request header delegates generation to Basalt remaining context. Summary uses a separate 8192 limit.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Cold engine placement before elastic copies at 370688."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 1151.692,
+    "api_requests": 50,
+    "agent_steps_started": 49,
+    "agent_steps_completed": 49,
+    "tool_calls": 57,
+    "prefill_tokens_per_s": 1378.1,
+    "decode_tokens_per_s": 116.75,
+    "ttft_s": 1.129,
+    "prompt_tokens_total": 5148707,
+    "output_tokens_total": 92479,
+    "cached_tokens_total": 5045418,
+    "peak_prompt_tokens": 150741,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11934
+      }
+    ],
+    "process_ram_peak_mib": 3848.2,
+    "system_ram_peak_sampled_mib": 40840.01,
+    "sampling": {
+      "samples": 323,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T08:14:42.090036+03:00",
+      "last_at": "2026-12-06T08:31:16.231743+03:00"
+    }
+  },
+  "prompt": {
+    "path": "prompt.md",
+    "sha256": "a1b4e7e9fffabfff589119daf77fe082eb0a1a7d7d61afb6033e994c762325ab"
+  },
+  "artifact": {
+    "path": "aquarium.html",
+    "sha256": "6d716e3d4c9210c1669f3e336062b0e7662c460f258dabeb74ea4c5a68b03d75"
+  },
+  "checks": [
+    {
+      "name": "Exact original prompt and normal turn completion",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "f242319439739d79ef21347b409bbaf63adf1603317258aee93d1247699f9dc0"
+      }
+    },
+    {
+      "name": "Final HTML hash matches in-session reports",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "f242319439739d79ef21347b409bbaf63adf1603317258aee93d1247699f9dc0"
+      }
+    },
+    {
+      "name": "Offline animation on desktop and mobile",
+      "status": "pass",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "9d4c0e426621b9e279ed81dfcbe9c454b4841389d00cfee6cad8f476e44b28e1"
+      }
+    },
+    {
+      "name": "Strict fullscreen canvas at both sizes",
+      "status": "fail",
+      "evidence": {
+        "path": "report.json",
+        "sha256": "9d4c0e426621b9e279ed81dfcbe9c454b4841389d00cfee6cad8f476e44b28e1"
+      }
+    },
+    {
+      "name": "No matching GPU failure markers in engine interval",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "f242319439739d79ef21347b409bbaf63adf1603317258aee93d1247699f9dc0"
+      }
+    }
+  ],
+  "errors": [
+    "One reference page returned HTTP 403; the agent continued with other references."
+  ],
+  "unfinished": [],
+  "visual_limitations": [
+    "The 2:1 glass frame leaves large margins on portrait mobile.",
+    "Light bands and decorations remain stylized."
+  ],
+  "notes": [
+    "Sampling started after the first steps. Peaks are sampled measurements over the covered interval.",
+    "The output and caching comparison uses the full observed run. All calls and tool results are counted from the live session.",
+    "The fullscreen check is an additional layout test; the prompt called for autonomous animation and realism."
+  ],
+  "related_experiments": [
+    "20261206t044554z-harness-early-compaction-final-recall"
+  ],
+  "outcome_summary": "Completed in one turn. The first write used 41,018 output tokens. Offline animation passed and the strict fullscreen check flagged the framed mobile layout.",
+  "supporting_files": [
+    {
+      "path": "README.md",
+      "sha256": "cf612d5cbd86f5a17e91f3b44bc19141d6ebcc75e1498d79e453bb1129c60464"
+    },
+    {
+      "path": "request-metrics.json",
+      "sha256": "84dd1ac230b8c188391a59eaba4c5513f451a15f5d04bbcbd80626975d6e10cf"
+    },
+    {
+      "path": "viewport-1440x900-0s.png",
+      "sha256": "f7cd1843050da1c918ae9f90f4ea1cb5de9ecd0e197589c8c2c4cf36c13753eb"
+    },
+    {
+      "path": "viewport-1440x900-1.png",
+      "sha256": "0582cc8ff04ab24483c668ddccb88c05d75f43a26c1e94447ed42413a66abe01"
+    },
+    {
+      "path": "viewport-1440x900-14s.png",
+      "sha256": "36cd28a5c1568fd91854974b3b60ec490d2c4dd9b7f035fb2fe64b4972c9c317"
+    },
+    {
+      "path": "viewport-1440x900-2.png",
+      "sha256": "2505b994759aa686088ba33913f15f2405bb9301840566790f423ecde4c74502"
+    },
+    {
+      "path": "viewport-1440x900-7s.png",
+      "sha256": "315bec7db92d5232477ece71952266cee9bacacbabcc061e604d4fed6f3321f4"
+    },
+    {
+      "path": "viewport-390x844-0s.png",
+      "sha256": "d7b2bc1a0a22e8ed7d86e01ee9b890fdf7a4f8666b473ec0b0ca63bdd8f8fc8f"
+    },
+    {
+      "path": "viewport-390x844-1.png",
+      "sha256": "fcd5d54c138d19939d97522ba38bd896351efbeb1c9724483a4cd2c764b92db4"
+    },
+    {
+      "path": "viewport-390x844-14s.png",
+      "sha256": "aa004a6d6c979004f9ca9e830d95d26ed630bef4213a16784b584e7e6ea4f353"
+    },
+    {
+      "path": "viewport-390x844-2.png",
+      "sha256": "1126c9ad9446ed9bf08418a76eef4c022960b5d9ae0b881b6efe86b77e55c70c"
+    },
+    {
+      "path": "viewport-390x844-7s.png",
+      "sha256": "f73f14dd3f8c3cc60d55607556fb4550030e08f52305db61a82405a1331c156c"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "session_context": {
+    "provider": "inkling-local-basalt-early-compaction",
+    "model": "inkling-local-basalt",
+    "contextWindow": 370688
+  },
+  "tool_calls": {
+    "read": 4,
+    "pwsh": 3,
+    "list_mcp_resources": 2,
+    "mcp__public_web__web_search_exa": 2,
+    "web_fetch": 3,
+    "mcp__public_images__open_image": 3,
+    "write": 2,
+    "check_html": 8,
+    "read_image": 9,
+    "grep": 1,
+    "edit": 19,
+    "present": 1
+  },
+  "tool_errors": {},
+  "tool_http_errors": {
+    "web_fetch HTTP 403": 1
+  },
+  "identical_tool_name_and_arguments": {},
+  "call_and_result_counts_match": true,
+  "compactions": 0,
+  "turn_finish": "completed",
+  "longest_generation": {
+    "state": "completed",
+    "http_status": 200,
+    "first_token_s": 1.375,
+    "wallclock_s": 377.305,
+    "usage": {
+      "prompt_tokens": 43920,
+      "completion_tokens": 41018,
+      "total_tokens": 84938,
+      "prompt_tokens_details": {
+        "cached_tokens": 43190
+      }
+    },
+    "timings": {
+      "cache_n": 43190,
+      "prompt_n": 730,
+      "prompt_ms": 755.9,
+      "prompt_per_token_ms": 1.035,
+      "prompt_per_second": 965.7,
+      "predicted_n": 41018,
+      "predicted_ms": 375962.7,
+      "predicted_per_token_ms": 9.166,
+      "predicted_per_second": 109.1,
+      "draft_n": 45998,
+      "draft_n_accepted": 26992
+    },
+    "reported_error": false,
+    "start_offset_s": 74.316
+  },
+  "final_harness_reports": [
+    {
+      "status": "pass",
+      "sha256": "6d716e3d4c9210c1669f3e336062b0e7662c460f258dabeb74ea4c5a68b03d75",
+      "checks": [
+        {
+          "viewport": [
+            1100,
+            700
+          ],
+          "capturedAtMs": {
+            "0": 0
+          },
+          "failures": []
+        },
+        {
+          "viewport": [
+            1600,
+            1000
+          ],
+          "capturedAtMs": {
+            "0": 0
+          },
+          "failures": []
+        },
+        {
+          "viewport": [
+            1600,
+            1000
+          ],
+          "failures": []
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "6d716e3d4c9210c1669f3e336062b0e7662c460f258dabeb74ea4c5a68b03d75",
+      "checks": [
+        {
+          "viewport": [
+            1440,
+            900
+          ],
+          "capturedAtMs": {
+            "0": 0,
+            "9": 9013
+          },
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "final_file_sha256": "6d716e3d4c9210c1669f3e336062b0e7662c460f258dabeb74ea4c5a68b03d75",
+  "offline_motion_and_no_external_requests": true,
+  "strict_fullscreen_edge_status": "fail",
+  "fresh_harness_session_and_workspace": true,
+  "engine_log_lines_checked": 704,
+  "engine_failure_markers": 0
+}
