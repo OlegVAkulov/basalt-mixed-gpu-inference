@@ -1,0 +1,22 @@
+{
+  "vram_by_gpu": [
+    {
+      "gpu": "RTX 5060 Ti",
+      "peak_sampled_mib": 14913
+    },
+    {
+      "gpu": "RTX 3060",
+      "peak_sampled_mib": 2113
+    }
+  ],
+  "process_ram_peak_mib": 21637.36,
+  "system_ram_peak_sampled_mib": 43402.46,
+  "sampling": {
+    "samples": 21,
+    "nominal_interval_s": 3,
+    "first_at": "2026-12-06T16:13:52.124428+03:00",
+    "last_at": "2026-12-06T16:14:55.099370+03:00",
+    "errors": 0
+  },
+  "scope": "Peaks sampled during the Harness turn. Device-wide VRAM includes other processes. Only the RTX 5060 Ti was assigned to Qwen."
+}

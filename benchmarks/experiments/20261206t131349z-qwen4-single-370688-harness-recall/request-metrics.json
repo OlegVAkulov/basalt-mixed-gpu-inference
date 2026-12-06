@@ -1,0 +1,38 @@
+{
+  "started_at": 1796562829.7813873,
+  "finished_at": 1796562896.060462,
+  "state": "completed",
+  "path": "/v1/chat/completions",
+  "http_status": 200,
+  "response_format": null,
+  "reasoning_truncated": false,
+  "input_truncated": true,
+  "tool_calls_truncated": false,
+  "first_token_s": 55.579,
+  "wallclock_s": 66.278,
+  "usage": {
+    "prompt_tokens": 362079,
+    "completion_tokens": 878,
+    "total_tokens": 362957,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 362079,
+    "prompt_ms": 54615.4,
+    "prompt_per_token_ms": 0.151,
+    "prompt_per_second": 6629.6,
+    "predicted_n": 878,
+    "predicted_ms": 10698.5,
+    "predicted_per_token_ms": 12.185,
+    "predicted_per_second": 82.1,
+    "draft_n": 0,
+    "draft_n_accepted": 0
+  },
+  "output_truncated": false,
+  "error": null,
+  "monitor_input_preview_truncated": true,
+  "monitor_flag_note": "This flag applies to the captured preview only. The runtime token counts are in usage and timings."
+}

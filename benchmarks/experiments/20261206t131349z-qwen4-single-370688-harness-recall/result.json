@@ -1,0 +1,35 @@
+{
+  "fixture_sha256": "37e2aaed2405ba82053d4741bc3c2585a87c6acc54bd4fa0407eb2ac685eb969",
+  "fixture_text_tokens": 349977,
+  "harness_fixture_match": "exact except final LF",
+  "finished_reason": "completed",
+  "started_at_ms": 1796562829567,
+  "finished_at_ms": 1796562896064,
+  "route": {
+    "provider": "qwen4-local-basalt-win-370688",
+    "model": "qwen4-35b-a3b-nvfp4-win-370688",
+    "contextWindow": 370688
+  },
+  "steps_started": 1,
+  "steps_completed": 1,
+  "tool_calls": 0,
+  "compactions": 0,
+  "answer": {
+    "release_code": "RIVER-56280-QX",
+    "north_rule": "Для северного архива дела «Линия» нужен бумажный талон",
+    "last_check": "PINE-39024-WM"
+  },
+  "expected": {
+    "release_code": "RIVER-56280-QX",
+    "north_rule": "бумажный талон",
+    "last_check": "PINE-39024-WM"
+  },
+  "field_matches": {
+    "release_code": true,
+    "north_rule": false,
+    "last_check": true
+  },
+  "exact_fields": false,
+  "bare_json": false,
+  "submitted_prompt_sha256": "060ad074860377676501afa5664cc981d1bad30f2ebd2e8b0d2d3bab596293a2"
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "20261206t131349z-qwen4-single-370688-harness-recall",
+  "task": "Qwen4 Single 370K · Harness long-context recall",
+  "status": "partial",
+  "started_at": "2026-12-06T13:13:49.567000+00:00",
+  "finished_at": "2026-12-06T13:14:56.064000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b",
+    "patches": [],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "single",
+      "gpu": "RTX 5060 Ti 16 GB (SM120)",
+      "context_tokens": 370688,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": 0,
+      "cpu": null,
+      "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 66.497,
+    "api_requests": 1,
+    "agent_steps_started": 1,
+    "agent_steps_completed": 1,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 6629.6,
+    "decode_tokens_per_s": 82.1,
+    "ttft_s": 55.579,
+    "prompt_tokens_total": 362079,
+    "output_tokens_total": 878,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 362079,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14913
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 2113
+      }
+    ],
+    "process_ram_peak_mib": 21637.36,
+    "system_ram_peak_sampled_mib": 43402.46,
+    "sampling": {
+      "samples": 21,
+      "nominal_interval_s": 3,
+      "first_at": "2026-12-06T16:13:52.124428+03:00",
+      "last_at": "2026-12-06T16:14:55.099370+03:00",
+      "errors": 0
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "060ad074860377676501afa5664cc981d1bad30f2ebd2e8b0d2d3bab596293a2"
+  },
+  "artifact": {
+    "path": "response.txt",
+    "sha256": "1377b768c3d85cbb4f3e02e3df8a5a4d87de13fcaa1b2d467b0af5e3bbad53e7"
+  },
+  "checks": [
+    {
+      "name": "362,079 input tokens, HTTP 200 and completed turn",
+      "status": "pass",
+      "evidence": {
+        "path": "request-metrics.json",
+        "sha256": "257e5f1843b18be1dfd58660ff63192cd48996e9d56e1874ced6173ce698a772"
+      }
+    },
+    {
+      "name": "Both codes match and the archive rule is recalled",
+      "status": "pass",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "0076c57ac42d64fa9984febff03646f619ff0737d80c6059d3e31e7a7f3bb822"
+      }
+    },
+    {
+      "name": "Exact field values and bare JSON",
+      "status": "fail",
+      "evidence": {
+        "path": "result.json",
+        "sha256": "0076c57ac42d64fa9984febff03646f619ff0737d80c6059d3e31e7a7f3bb822"
+      }
+    },
+    {
+      "name": "No CUDA or engine error marker in observed interval",
+      "status": "pass",
+      "evidence": {
+        "path": "engine-observation.json",
+        "sha256": "ae5e839d475c0dfb10c363056ce76b53a5ec3814bca9aa700223f5aa613fbf81"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Multi-turn compaction at this window size remains unmeasured by this trial."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "One cold synthetic text request in Harness with no tools or image input.",
+    "Both codes are exact. The archive answer is the correct full source sentence. The predeclared exact-match reference is its shorter noun phrase.",
+    "The visible response was fenced Markdown, despite the request for JSON only.",
+    "The sent text matched the prepared fixture apart from its terminal LF. The archived prompt is the submitted text.",
+    "Device-wide VRAM includes background load on the RTX 3060, which was not assigned to Qwen."
+  ],
+  "related_experiments": [
+    "20261206t130610z-qwen4-single-370688-load",
+    "20261206t124135z-qwen4-single-262144-aquarium"
+  ],
+  "outcome_summary": "362,079 input tokens, HTTP 200. All three facts recovered; two fields matched exactly. The response used a Markdown fence.",
+  "supporting_files": [
+    {
+      "path": "memory-summary.json",
+      "sha256": "d30c70bcd258b27e010922c758ed88d1c9f76a34e54f08fbc1740f31252a3e13"
+    }
+  ]
+}
