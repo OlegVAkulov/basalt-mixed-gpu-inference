@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "id": "20261206t044554z-harness-early-compaction-final-recall",
+  "task": "Harness early compaction final recall (370688)",
+  "status": "passed",
+  "started_at": "2026-12-06T04:45:54.972000+00:00",
+  "finished_at": "2026-12-06T04:48:41.451000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7",
+    "gpu_source_revision": "483000eaea7bbf30ed1da5b19725ec4847559ef9",
+    "server_source_revision": "912e809c26f72b4475a8d75c817196c696dbbe05",
+    "gpu_binary_sha256": "f7e658e99cb5bfa3a2f2f7395fb02e532efc0e1364e5905edecec643b849ae8c",
+    "patches": [
+      "0001-ampere-bringup-and-tools",
+      "0002-native-expert-block-stride",
+      "0003-sparse-peer-mmq-bounds",
+      "0004-remaining-context-opt-in"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 370688,
+      "kv_cache": "fp8",
+      "dspark_spec": 16,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "high",
+      "output_budget_policy": "Harness reserves 32768; matching request header delegates generation to Basalt remaining context. Summary uses a separate 8192 limit.",
+      "harness_threshold_ratio": 0.6
+    },
+    "expert_placement": {
+      "primary": 533,
+      "peer": 2152,
+      "cpu": 387,
+      "basis": "Cold engine placement before elastic copies at 370688."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 166.479,
+    "api_requests": 2,
+    "agent_steps_started": 1,
+    "agent_steps_completed": 1,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 1445.25,
+    "decode_tokens_per_s": 121.69999999999999,
+    "ttft_s": 74.423,
+    "prompt_tokens_total": 241145,
+    "output_tokens_total": 1946,
+    "cached_tokens_total": 26858,
+    "peak_prompt_tokens": 121226,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14958
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11865
+      }
+    ],
+    "process_ram_peak_mib": 2909.82,
+    "system_ram_peak_sampled_mib": 38848.13,
+    "sampling": {
+      "samples": 54,
+      "sample_errors": 0,
+      "interval_s": 3,
+      "first_at": "2026-12-06T07:45:54.999022+03:00",
+      "last_at": "2026-12-06T07:48:38.626151+03:00"
+    }
+  },
+  "prompt": null,
+  "artifact": {
+    "path": "recall.json",
+    "sha256": "3b94a0571dd30effccd4b3d69b185ee63cf2796d38a09b07cf7b2e7225115fe1"
+  },
+  "checks": [
+    {
+      "name": "Exact final prompt",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d7a56cf1eef111cd06aa03335e7c4fbaff4e8088daa92a940ae32770a72e77ae"
+      }
+    },
+    {
+      "name": "Second summary preceded final request",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d7a56cf1eef111cd06aa03335e7c4fbaff4e8088daa92a940ae32770a72e77ae"
+      }
+    },
+    {
+      "name": "Final JSON matched all reference fields",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d7a56cf1eef111cd06aa03335e7c4fbaff4e8088daa92a940ae32770a72e77ae"
+      }
+    },
+    {
+      "name": "Corrected deadline retained",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "d7a56cf1eef111cd06aa03335e7c4fbaff4e8088daa92a940ae32770a72e77ae"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": [
+    "The exact final prompt is linked in the original synthetic fixture. This entry adds an observed follow-up to the earlier pilot snapshot.",
+    "Median rates and TTFT combine the second summary and final main request. See per-request metrics for each phase."
+  ],
+  "related_experiments": [
+    "20261206t043531z-harness-early-compaction-pilot",
+    "20261206t042508z-harness-stock-compaction-control"
+  ],
+  "outcome_summary": "The final JSON matched 4/4 reference fields after the second automatic summary. The full turn took 166.5 seconds.",
+  "supporting_files": [
+    {
+      "path": "README.md",
+      "sha256": "b8d76d398fa45b889f3d4b4bb0748b11b1e9711b96dc135b5ea36321edd787b2"
+    },
+    {
+      "path": "request-metrics.json",
+      "sha256": "f0c1665b4d93a3f1ff6d4a8612900eb843c09e4cb6799099fee7e9e3aa2a9b7a"
+    }
+  ]
+}

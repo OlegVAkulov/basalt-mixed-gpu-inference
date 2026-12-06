@@ -1,0 +1,24 @@
+{
+  "provider": "inkling-local-basalt-early-compaction",
+  "context_window": 370688,
+  "part_c_preceded_by_summary": true,
+  "part_c_acknowledged": true,
+  "recall_input_exact": true,
+  "second_summary_precedes_final_request": true,
+  "second_summary_replaced_parts": [
+    "B"
+  ],
+  "second_summary_duration_s": 89.798,
+  "final_fields": {
+    "release_code": true,
+    "deadline_msk": true,
+    "north_archive": true,
+    "last_check_code": true
+  },
+  "obsolete_deadline_used": false,
+  "recall_score": {
+    "correct": 4,
+    "total": 4
+  },
+  "turn_finish": "completed"
+}
