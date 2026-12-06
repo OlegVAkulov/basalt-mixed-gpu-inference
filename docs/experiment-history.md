@@ -172,3 +172,9 @@ The first long request reached the same `todo_write` step as the previous Peer r
 Peak sampled device memory was 12,011 MiB on the RTX 5060 Ti and 11,188 MiB on the RTX 3060. Minimum sampled available system RAM was 5,954.25 MiB. In the 174-sample PCIe and utilization window spanning most of decode, median GPU activity was 98% and 37%. The peer reported a median RX of 384.83 MiB/s and TX of 241.64 MiB/s with Gen4 x8 negotiated. The counter aggregates do not measure per-layer synchronization cost. The next controlled comparison will measure the host-planned exchange and test selective copying of the one-token routing plan. Drafting and reasoning budgets are separate controls.
 
 [Cancelled mapped turn, exact prompt and comparison](../benchmarks/experiments/20261206t160154z-qwen4-peer-500000-mapped-aquarium5d/)
+
+### Copying the active ranges of a one-row Peer plan
+
+The next candidate retains the same expert routing order and device plan layout. One CUDA block copies the active prefixes of the six plan fields while the other blocks quantize the activation row. With eight routed entries the copied fields total at most 204 bytes instead of 24,600. Multi-row and larger top-k requests keep their existing transfer paths. Synthetic q8_1 activation bytes and destination poison matched on RTX 5060 Ti and RTX 3060 across 37 group and row combinations on each GPU. The prior executables were retained separately. [Patch](../patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch)
+
+On one cold 25,817-token input with a fixed 512-token output, decode was 81.3 tok/s. Earlier mapped-staging controls measured 77.6 and 73.3 tok/s. The generated-message hash and the 64-token top-five control matched those runs. A separate two-color image check passed using dynamic Vision. This is a preliminary timing at the stated input length. [Smoke test and measurements](../benchmarks/experiments/20261206t163913z-qwen4-peer-500000-compact-plan-smoke/)

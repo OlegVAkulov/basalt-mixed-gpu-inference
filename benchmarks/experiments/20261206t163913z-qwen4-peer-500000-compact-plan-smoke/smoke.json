@@ -1,0 +1,80 @@
+{
+  "cold_decode": {
+    "label": "compact",
+    "clock": "2026-12-06T19:39:13.943633+03:00",
+    "cold_text_prompt_sha256": "7ceba1d3f8cfbff13c56a9e7e0fa3ff939240638b82b2f2efbea7c6dc1fa31d9",
+    "duration_s": 10.0543769000069,
+    "usage": {
+      "prompt_tokens": 25817,
+      "completion_tokens": 512,
+      "total_tokens": 26329,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "finish": "length",
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 25817,
+      "prompt_ms": 3191.2,
+      "prompt_per_token_ms": 0.124,
+      "prompt_per_second": 8090.1,
+      "predicted_n": 512,
+      "predicted_ms": 6296.3,
+      "predicted_per_token_ms": 12.297,
+      "predicted_per_second": 81.3,
+      "draft_n": 0,
+      "draft_n_accepted": 0
+    },
+    "generated_message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b",
+    "greedy_64": {
+      "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9",
+      "top5_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "tokens": 64
+    }
+  },
+  "output_and_vision_checks": {
+    "greedy_512_matches": true,
+    "top5_64_matches": true,
+    "vision_check_passed": true,
+    "vision_answer": "LEFT=red, RIGHT=blue",
+    "vision_image_sha256": "92b1683f063928ccb41cc52a563e0bead79bb6c63e2b8675444f9a2437301fbb",
+    "vision_usage": {
+      "prompt_tokens": 114,
+      "completion_tokens": 8,
+      "total_tokens": 122,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "vision_timings": {
+      "cache_n": 0,
+      "prompt_n": 114,
+      "prompt_ms": 919.4,
+      "prompt_per_token_ms": 8.065,
+      "prompt_per_second": 124.0,
+      "predicted_n": 8,
+      "predicted_ms": 99.0,
+      "predicted_per_token_ms": 12.375,
+      "predicted_per_second": 80.8,
+      "draft_n": 0,
+      "draft_n_accepted": 0
+    },
+    "previous_mapped_decode_tps": [
+      77.6,
+      73.3
+    ],
+    "mapped_reference_median_tps": 75.44999999999999,
+    "compact_decode_tps": 81.3,
+    "scope": "One current cold text request and one Vision smoke check. Prior mapped measurements reuse the original ABBA B arms."
+  },
+  "plan_copy_parity": {
+    "SM120": 37,
+    "SM86": 37,
+    "untouched_words_preserved": true,
+    "activation_bytes_match": true,
+    "maximum_transferred_plan_bytes": 204
+  },
+  "startup_available_ram_mib": 6272.34,
+  "sampled_available_ram_min_mib": 6113.87
+}

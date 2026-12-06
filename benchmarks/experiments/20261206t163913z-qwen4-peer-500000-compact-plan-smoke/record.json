@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "id": "20261206t163913z-qwen4-peer-500000-compact-plan-smoke",
+  "task": "Qwen4 NVFP4 Peer 500K · active plan spans and smoke check",
+  "status": "passed",
+  "started_at": "2026-12-06T16:39:13.967610+00:00",
+  "finished_at": "2026-12-06T16:39:26.379813+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "e6d152d688ab174bcdfddb3206083a59579eeec2",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "peer",
+      "gpu": "RTX 5060 Ti SM120 + RTX 3060 SM86",
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096,
+      "peer_reserve_mib": 600,
+      "primary_expert_cache_cap": 4600
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5640,
+      "cpu": 0,
+      "basis": "Startup expert placement before any elastic KV eviction."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 12.412,
+    "api_requests": 3,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": 8090.1,
+    "decode_tokens_per_s": 81.3,
+    "ttft_s": 3.734,
+    "prompt_tokens_total": 51748,
+    "output_tokens_total": 584,
+    "cached_tokens_total": 25812,
+    "peak_prompt_tokens": 25817,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 11184.2
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11026.79
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 42209.81,
+    "sampling": {
+      "samples": 3,
+      "nominal_interval_s": 4,
+      "scope": "GPU and system RAM from local Basalt panel during smoke requests."
+    }
+  },
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "7ceba1d3f8cfbff13c56a9e7e0fa3ff939240638b82b2f2efbea7c6dc1fa31d9"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Bitwise CUDA activation and route copy on SM120 and SM86",
+      "status": "pass",
+      "evidence": {
+        "path": "smoke.json",
+        "sha256": "f7dd4e43ae2da369fcc2f9a366bdfe708a2d0ec8e671036e84c9470ad4a403fe"
+      }
+    },
+    {
+      "name": "Cold decode output, greedy top-five control, and Vision",
+      "status": "pass",
+      "evidence": {
+        "path": "smoke.json",
+        "sha256": "f7dd4e43ae2da369fcc2f9a366bdfe708a2d0ec8e671036e84c9470ad4a403fe"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Repeated matched timing near 500K input and the fresh Harness Aquarium run are separate experiments."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "The decode, prefill and TTFT fields measure the sole cold text request. Aggregate token counters include the three smoke calls.",
+    "The two reference rates came from the mapped build in an earlier ABBA series. This is one cold sample for the new build.",
+    "VRAM measurements include all processes. System RAM is an operating system measurement. Process-specific RAM was not sampled during this short smoke."
+  ],
+  "related_experiments": [
+    "20261206t154212z-qwen4-peer-500000-mapped-decode-abba",
+    "20261206t160154z-qwen4-peer-500000-mapped-aquarium5d"
+  ],
+  "outcome_summary": "81.3 tok/s on 512 cold decode tokens. The prior mapped reference median was 75.45 tok/s. Output, the top-five control, and Vision passed.",
+  "supporting_files": [
+    {
+      "path": "smoke.json",
+      "sha256": "f7dd4e43ae2da369fcc2f9a366bdfe708a2d0ec8e671036e84c9470ad4a403fe"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "f46db6f407842d1fbfdb597d527230b1a70d4e77d67ea47df1811e9e7ecc6b41"
+    },
+    {
+      "path": "vision-input.png",
+      "sha256": "92b1683f063928ccb41cc52a563e0bead79bb6c63e2b8675444f9a2437301fbb"
+    }
+  ]
+}

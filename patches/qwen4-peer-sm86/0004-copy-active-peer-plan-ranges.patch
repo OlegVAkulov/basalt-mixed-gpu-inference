@@ -1,0 +1,114 @@
+diff --git a/include/basalt/kernels/peer_plan_copy.hpp b/include/basalt/kernels/peer_plan_copy.hpp
+new file mode 100644
+index 00000000..b2e1c489
+--- /dev/null
++++ b/include/basalt/kernels/peer_plan_copy.hpp
+@@ -0,0 +1,20 @@
++#pragma once
++
++namespace basalt::kernels {
++
++struct PeerPlanSpan {
++    int offset_words;
++    int count_words;
++};
++
++struct PeerPlanCopy {
++    static constexpr int kSpans = 6;
++    PeerPlanSpan spans[kSpans];
++};
++
++/// Quantize one activation row while copying selected ranges from mapped host memory to the same offsets in the
++/// device plan. Each range contains at most one warp of 32-bit words. Unlisted words in the destination are unchanged.
++void quantize_q8_1_copy_peer_plan(const float* x, int n_cols, void* y, const void* src, void* dst,
++                                 PeerPlanCopy plan, void* stream);
++
++}  // namespace basalt::kernels
+diff --git a/src/core/peer_experts.cpp b/src/core/peer_experts.cpp
+index 8e0460ee..ab65f407 100644
+--- a/src/core/peer_experts.cpp
++++ b/src/core/peer_experts.cpp
+@@ -9,6 +9,7 @@
+ #include "basalt/kernels/elementwise.hpp"
+ #include "basalt/kernels/iq_kernels.hpp"
+ #include "basalt/kernels/native_mmvq.hpp"
++#include "basalt/kernels/peer_plan_copy.hpp"
+ #include "basalt/kernels/quantize_act.hpp"
+ 
+ #include <algorithm>
+@@ -586,8 +587,22 @@ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout
+                 return false;
+             x_host_ = x;
+         }
+-        basalt::kernels::quantize_q8_1_rows_copy(x_map_, n_tok, n_embd_, d_q8_, meta_map_, d_meta_,
+-                                                 (int) (sizeof(Meta) / 4), s);
++        if (k <= 8) {
++            // The grouped kernels and scatter consume only these prefixes at their existing offsets.
++            constexpr int word = sizeof(uint32_t);
++            const kernels::PeerPlanCopy copy{{
++                {offsetof(Meta, ptr) / word, groups * 2},
++                {offsetof(Meta, start) / word, groups + 1},
++                {offsetof(Meta, dst) / word, rows},
++                {offsetof(Meta, tok) / word, rows},
++                {offsetof(Meta, count) / word, 2},
++                {offsetof(Meta, out_row) / word, rows},
++            }};
++            kernels::quantize_q8_1_copy_peer_plan(x_map_, (int) n_embd_, d_q8_, meta_map_, d_meta_, copy, s);
++        } else {
++            kernels::quantize_q8_1_rows_copy(x_map_, n_tok, n_embd_, d_q8_, meta_map_, d_meta_,
++                                             (int) (sizeof(Meta) / 4), s);
++        }
+     } else {
+         // The verifier's direct input is already pinned and portable.
+         if (!direct) std::memcpy(h_x_, x, (size_t) (n_tok * n_embd_) * sizeof(float));
+diff --git a/src/kernels/cuda/iq_kernels.cu b/src/kernels/cuda/iq_kernels.cu
+index 593a4cfa..cf3ff9c9 100644
+--- a/src/kernels/cuda/iq_kernels.cu
++++ b/src/kernels/cuda/iq_kernels.cu
+@@ -11,6 +11,7 @@
+ #include "basalt/kernels/dp4a.hpp"
+ #include "basalt/kernels/mxfp4_scale.hpp"
+ #include "basalt/kernels/packed_byte.hpp"
++#include "basalt/kernels/peer_plan_copy.hpp"
+ #include "basalt/kernels/q8_1_finite.hpp"
+ #include "basalt/kernels/pdl.hpp"
+ #include "basalt/core/diag.hpp"
+@@ -2724,6 +2725,23 @@ __global__ void quantize_q8_1_copy_kernel(const float* __restrict__ x, block_q8_
+     q8_1_store(x[i], y, i);
+ }
+ 
++// Only the extra block touches the plan. Each warp copies one live range at its original offset.
++__global__ void quantize_q8_1_peer_plan_kernel(const float* __restrict__ x, block_q8_1* __restrict__ y, int n,
++                                             unsigned qblocks, const uint32_t* __restrict__ src,
++                                             uint32_t* __restrict__ dst, PeerPlanCopy plan) {
++    if (blockIdx.x == qblocks) {
++        const int span = threadIdx.x / 32;
++        const int lane = threadIdx.x % 32;
++        if (span < PeerPlanCopy::kSpans && lane < plan.spans[span].count_words) {
++            const int word = plan.spans[span].offset_words + lane;
++            dst[word] = src[word];
++        }
++        return;
++    }
++    const long long i = (long long) blockIdx.x * blockDim.x + threadIdx.x;
++    if (i < n) q8_1_store(x[i], y, i);
++}
++
+ // swiglu_entries_kernel and quantize_q8_1_kernel in one pass, over the call's own entries only:
+ // [grp_start[0], grp_start[*n_groups]) (a call's entries are contiguous; the verify window's PCIe call starts after
+ // its VRAM call) instead of all cap_entries twice - nothing reads the others: the down kernel reads its groups'.
+@@ -3534,6 +3552,14 @@ void quantize_q8_1_rows_copy(const float* x, int64_t n_rows, int64_t n_cols, voi
+     check("quantize_q8_1_rows_copy");
+ }
+ 
++void quantize_q8_1_copy_peer_plan(const float* x, int n_cols, void* y, const void* src, void* dst,
++                                 PeerPlanCopy plan, void* stream) {
++    const unsigned qblocks = (unsigned) ((n_cols + 255) / 256);
++    quantize_q8_1_peer_plan_kernel<<<qblocks + 1, 256, 0, (cudaStream_t) stream>>>(
++        x, (block_q8_1*) y, n_cols, qblocks, (const uint32_t*) src, (uint32_t*) dst, plan);
++    check("quantize_q8_1_copy_peer_plan");
++}
++
+ void iq_mmvq(int t, const void* w, const void* x_q8_1, float* y, int n_in, int n_out, int ncols, void* stream) {
+     const size_t rb = iq_row_bytes(t, n_in);
+     cudaStream_t s = (cudaStream_t) stream;
