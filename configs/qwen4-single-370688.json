@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "profile": "qwen4-single-370688",
+  "status": "load-validated",
+  "default_port": 18128,
+  "evidence_experiments": [
+    "20261206t130610z-qwen4-single-370688-load"
+  ],
+  "harness": {
+    "route_capability_tokens": 370688,
+    "fixed_task_output_cap": null,
+    "summary_cap_tokens": 16384,
+    "compaction_headroom_tokens": 4096,
+    "nominal_compaction_threshold_tokens": 296550
+  },
+  "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+  "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+  "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+  "gpu_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b",
+  "patches": [],
+  "model": {
+    "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+    "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+    "quantization": "NVFP4 routed experts",
+    "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+  },
+  "inference": {
+    "gpu_mode": "single",
+    "gpu": "RTX 5060 Ti 16 GB (SM120)",
+    "context_tokens": 370688,
+    "kv_cache": "int8",
+    "dspark_spec": 0,
+    "vision": "dynamic",
+    "slots": 1,
+    "reasoning_effort": null,
+    "output_budget_policy": null,
+    "ple_io": "direct",
+    "fit_max_tokens": true,
+    "vram_reserve_mib": 1024,
+    "ram_reserve_mib": 4096
+  },
+  "expert_placement": {
+    "primary": null,
+    "peer": 0,
+    "cpu": null,
+    "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+  }
+}

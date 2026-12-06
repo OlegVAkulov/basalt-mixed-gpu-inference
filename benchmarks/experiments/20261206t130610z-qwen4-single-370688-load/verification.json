@@ -1,0 +1,46 @@
+{
+  "active_context": 370688,
+  "images_advertised": true,
+  "startup_observed_s": 22.364,
+  "engine_weight_load_s": 12.0,
+  "engine_resident_weights_gib": {
+    "cuda0": 14.2,
+    "ram": 5.4
+  },
+  "engine_kv_gib": {
+    "initially_mapped": 0.1,
+    "capacity": 4.3,
+    "elastic": true
+  },
+  "before_load": {
+    "system_available_ram_mib": 27856.49,
+    "gpu": [
+      {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "vram_used_mib": 0,
+        "vram_available_mib": 16050
+      },
+      {
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "vram_used_mib": 1863,
+        "vram_available_mib": 10251
+      }
+    ]
+  },
+  "first_loaded_sample": {
+    "system_available_ram_mib": 5673.12,
+    "gpu": [
+      {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "vram_used_mib": 15093,
+        "vram_available_mib": 958
+      },
+      {
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "vram_used_mib": 1823,
+        "vram_available_mib": 10291
+      }
+    ]
+  },
+  "measurement_scope": "Readiness and startup sample only. No chat request."
+}

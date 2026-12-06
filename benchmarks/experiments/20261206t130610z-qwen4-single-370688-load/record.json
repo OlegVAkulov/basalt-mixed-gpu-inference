@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "20261206t130610z-qwen4-single-370688-load",
+  "task": "Qwen4 Single 370K · Windows load control",
+  "status": "passed",
+  "started_at": "2026-12-06T13:06:10.744307+00:00",
+  "finished_at": "2026-12-06T13:06:35.595678+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b",
+    "patches": [],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "single",
+      "gpu": "RTX 5060 Ti 16 GB (SM120)",
+      "context_tokens": 370688,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": 0,
+      "cpu": null,
+      "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 24.851,
+    "api_requests": 0,
+    "agent_steps_started": 0,
+    "agent_steps_completed": 0,
+    "tool_calls": 0,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": null,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Load Qwen4 370688 on one RTX 5060 Ti",
+      "status": "pass",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "c1469d00fa4d2c53a0c28309c45b170ec2c9e515edd194902ad86f90caf8daec"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Measure prefill and exact recall from the prepared 349,977-token text through Harness."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "This record concerns model loading. It does not report long-context recall or generation speed."
+  ],
+  "related_experiments": [
+    "20261206t123514z-qwen4-single-262144-load",
+    "20261206t124135z-qwen4-single-262144-aquarium"
+  ],
+  "outcome_summary": "Qwen4 started with 370,688 tokens and Vision on one RTX 5060 Ti. Long-prefill capacity is a separate test."
+}
