@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "20261206t141850z-qwen4-single-370688-aquarium5d-ram-retry",
+  "task": "Living Glass Aquarium 5D · first Qwen4 continuation",
+  "status": "failed",
+  "started_at": "2026-12-06T14:18:50.688000+00:00",
+  "finished_at": "2026-12-06T14:20:31.840000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "server_source_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "gpu_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b",
+    "patches": [],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "gpu_mode": "single",
+      "gpu": "RTX 5060 Ti 16 GB (SM120)",
+      "context_tokens": 370688,
+      "kv_cache": "int8",
+      "dspark_spec": 0,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": null,
+      "ple_io": "direct",
+      "fit_max_tokens": true,
+      "vram_reserve_mib": 1024,
+      "ram_reserve_mib": 4096
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": 0,
+      "cpu": null,
+      "basis": "Single RTX 5060 Ti. No expert-count breakdown was collected from this startup. The second card was not assigned to Qwen."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 101.152,
+    "api_requests": 4,
+    "agent_steps_started": 4,
+    "agent_steps_completed": 4,
+    "tool_calls": 3,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": 91.8,
+    "ttft_s": 1.001,
+    "prompt_tokens_total": 577569,
+    "output_tokens_total": 4930,
+    "cached_tokens_total": 576196,
+    "peak_prompt_tokens": 195873,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Continuation completed within the system RAM reserve",
+      "status": "fail",
+      "evidence": {
+        "path": "verification.json",
+        "sha256": "4eba3f4fc2f739cfea4c4452242f7e85ed31d7c873065d0a09c8f5320a736c61"
+      }
+    }
+  ],
+  "errors": [
+    "Basalt stopped the stream at 3,943 MiB free system RAM against the 4,096 MiB guard."
+  ],
+  "unfinished": [
+    "Final Aquarium HTML and browser acceptance were left to a later continuation."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Same Harness session, user sent the Russian continuation command.",
+    "No in-turn VRAM or RAM time series was captured for this retry. Terminal memory figures came from the error."
+  ],
+  "related_experiments": [
+    "20261206t134541z-qwen4-single-370688-aquarium5d"
+  ],
+  "outcome_summary": "First continuation stopped after 101.152 seconds at 3,943 MiB free system RAM.",
+  "supporting_files": []
+}

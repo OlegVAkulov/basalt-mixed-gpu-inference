@@ -1,0 +1,407 @@
+{
+  "started_at": "2026-12-06T14:24:18.357000+00:00",
+  "finished_at": "2026-12-06T14:37:30.782000+00:00",
+  "finish": {
+    "time": 1796567850782,
+    "reason": "completed",
+    "error": null
+  },
+  "metrics": {
+    "elapsed_s": 792.425,
+    "api_requests": 56,
+    "agent_steps_started": 56,
+    "agent_steps_completed": 56,
+    "tool_calls": 61,
+    "prefill_tokens_per_s": 1643.5,
+    "decode_tokens_per_s": 90.85,
+    "ttft_s": 0.957,
+    "prompt_tokens_total": 13006976,
+    "output_tokens_total": 48087,
+    "cached_tokens_total": 12981922,
+    "peak_prompt_tokens": 266166,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14913
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 1174
+      }
+    ],
+    "process_ram_peak_mib": 16719.2,
+    "system_ram_peak_sampled_mib": 38710.48,
+    "sampling": {
+      "samples": 196,
+      "nominal_interval_s": 3,
+      "errors": 0
+    }
+  },
+  "http_statuses": {
+    "200": 56
+  },
+  "tools": {
+    "read_image": 14,
+    "pwsh": 17,
+    "check_html": 14,
+    "edit": 12,
+    "grep": 1,
+    "skill": 1,
+    "present": 1,
+    "ask_user_question": 1
+  },
+  "errors": {},
+  "identical_repeats": 0,
+  "compaction": [],
+  "engine_issues": [],
+  "artifact": "aquarium.html",
+  "artifact_sha256": "00b834dbf0ab842d3b5d4c23c8e3b755bf0e9afd7ecf063b1cb4dc4c4f72491c",
+  "browser_reports": [
+    {
+      "status": "pass",
+      "sha256": "743b1b1a5727777b34dd2e9b6524387ad9a7c2129f0af5cd7bfdc9cf761bd092",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "ff478c5a7037e083f6fc30a80bafa4b8c1f80416a1960240f78dae41d6e4851f",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "3cbe5a3243d9d17c175b03a43bec4a2635fd0cb8a9d19f54848c587fa363af88",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "e288a36f64e81661090b59f3b08abca94d021544a66b7b5ca44e22cdf03c3a30",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "9679969f349c29bc11dd42231fe73cbcc69a5dafc021c035cefc1e0b0ccf2063",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "cf6285eed95fae82c8d7fe89117b25176e84dd3e0d261dfa9bd2562a3a8dd889",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "48b744f2093992457c6fe3a373b86f0cbe11a135934f525ba89ecbc7809dfa06",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-960x600",
+          "viewport": [
+            960,
+            600
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0,
+            "10": 10006
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "48b744f2093992457c6fe3a373b86f0cbe11a135934f525ba89ecbc7809dfa06",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0,
+            "8": 8013
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "386ad2b74921cecd122dfeb12e8d58eb7816214bc2e873cd1a19e1cb8aea5b64",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "f688b020730d673995d6918c198f963700651c522293fb40eaaead1282a355a2",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "107b208e7afed3b9110ff6569429db3ee2916a5f863f72d064b2fb4aaba29039",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "cff1a9b1d8c64016cb56d378286b268330fc561af2a1f26c28241050567a011e",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "bf848209f521ae4b722f138c72f102bef13fb7f8becb446e9f6900674b4177b1",
+      "matches_final": false,
+      "stages": [
+        {
+          "stage": "viewport-800x500",
+          "viewport": [
+            800,
+            500
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    },
+    {
+      "status": "pass",
+      "sha256": "00b834dbf0ab842d3b5d4c23c8e3b755bf0e9afd7ecf063b1cb4dc4c4f72491c",
+      "matches_final": true,
+      "stages": [
+        {
+          "stage": "viewport-960x600",
+          "viewport": [
+            960,
+            600
+          ],
+          "failures": 0,
+          "screenshots": 2,
+          "assertions": {
+            "webgl-draws": "pass",
+            "canvas-motion": "pass"
+          },
+          "errors": 0,
+          "captured_at_ms": {
+            "0": 0
+          }
+        }
+      ]
+    }
+  ],
+  "same_session_continuation": true,
+  "user_message": "Продолжай",
+  "min_ram_available_sampled_mib": 9608.67,
+  "sampling_started_after_turn_start": true,
+  "cleanup": {
+    "temporary_files_remaining": 3,
+    "final_demo_depends_on_temporary_files": false
+  }
+}

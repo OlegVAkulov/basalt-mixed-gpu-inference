@@ -1,0 +1,59 @@
+{
+  "status": "pass",
+  "file": "aquarium.html",
+  "sha256": "00b834dbf0ab842d3b5d4c23c8e3b755bf0e9afd7ecf063b1cb4dc4c4f72491c",
+  "verification": "Independent Edge replay on the final submitted bytes",
+  "allowed_network": "Three.js 0.160.0, OrbitControls and RoomEnvironment from unpkg.com",
+  "checks": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "assertions": {
+        "webgl-draws": "pass",
+        "canvas-motion": "pass"
+      },
+      "captured_at_ms": {
+        "0": 0,
+        "4": 4807
+      },
+      "frames": [
+        {
+          "path": "viewport-1440x900-0s.png",
+          "sha256": "75c6f14d2b406f581118d6d2ae0e53f955efde215ab5bfa1792a449f6366efec"
+        },
+        {
+          "path": "viewport-1440x900-4s.png",
+          "sha256": "ac12a15a3114f3f997e6c4d481626bfb3998e243275d7d81c657d7e6e57be73e"
+        }
+      ],
+      "failures": []
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "assertions": {
+        "webgl-draws": "pass",
+        "canvas-motion": "pass"
+      },
+      "captured_at_ms": {
+        "0": 0,
+        "4": 4002
+      },
+      "frames": [
+        {
+          "path": "viewport-390x844-0s.png",
+          "sha256": "bb0fe34aca210e56e68fb5f44939e51d0830543d73c5e07f690493156644e6eb"
+        },
+        {
+          "path": "viewport-390x844-4s.png",
+          "sha256": "7bdcd19a9d4e5804be72bf7a9c8a0f80cc96b9bbb43adb1c3b23ab3b61b02aa4"
+        }
+      ],
+      "failures": []
+    }
+  ]
+}
