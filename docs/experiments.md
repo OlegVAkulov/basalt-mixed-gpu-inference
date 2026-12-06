@@ -18,3 +18,9 @@ Record time to first streamed content or reasoning per request and name which va
 4. Send a separate upstream PR #442 report only for a meaningful new technical finding. Individual run status belongs in the lab archive.
 
 The live Basalt process is outside this publishing workflow.
+
+## Working Harness profile
+
+On 2026-12-06 the lab selected the early-compaction provider `inkling-local-basalt-early-compaction` as its Harness Desktop default. The profile uses model ID `inkling-local-basalt`, a 370,688-token context, FP8 KV, DSpark 16, dynamic GPU Vision and one Basalt Peer slot. Its 0.60 compaction threshold is 222,412 tokens, with a client output reservation of 32,768 and an 8,192-token summary cap. The stock provider remains available for comparisons.
+
+In the matched test the stock provider stopped at one output token on Part C. The early-compaction profile summarized the preceding history before C, completed C and recovered all four reference facts. The final question took 166.479 seconds, including the second summary and rereading the updated prefix. This result applies to the tested dialogue and hardware. [Stock control](../benchmarks/experiments/20261206t042508z-harness-stock-compaction-control/) · [Early compaction pilot](../benchmarks/experiments/20261206t043531z-harness-early-compaction-pilot/) · [Final recall](../benchmarks/experiments/20261206t044554z-harness-early-compaction-final-recall/)

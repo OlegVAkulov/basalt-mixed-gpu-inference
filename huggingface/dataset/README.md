@@ -41,6 +41,8 @@ One application result from Inkling 2 Mini NVFP4 on Basalt Peer with an RTX 5060
 
 When present, the `experiments` viewer indexes subsequent independent runs, including partial, failed and cancelled attempts. It links to each full record and its hashed evidence. The Aquarium, quality and performance splits retain the v0.1.0 data.
 
+The lab's current Harness Desktop profile uses early compaction on a 370,688-token Basalt Peer context. It retained all four reference facts in the synthetic dialogue. The archive includes the stock one-token failure, the early-compaction pilot, and the final recall. [Profile and test conditions](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/experiments.md#working-harness-profile) · [Basalt KV sizing and layer split](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/architecture.md#split-layer-placement-and-kv-capacity)
+
 The live task used two turns after a client output limit and passed Edge Canvas motion at 1440 × 900. The result remains stylized. The quality rows describe a separate teacher-forced WikiText-2 gate. Artifacts have the attribution listed in NOTICE.md.
 
 On this Windows SM120 + SM86 setup, mean KLD was 0.00593 on the RTX 5060 Ti alone and 0.00589 with the RTX 3060 peer. The paired 95% confidence interval includes zero. Short-request median decode was 88.99 tokens/s with DSpark across six calls.
