@@ -1,0 +1,161 @@
+{
+  "reports": [
+    {
+      "at": "2026-12-06T12:48:57.311889+00:00",
+      "status": "fail",
+      "sha256": "5194e545015a4479f1397e9fd95631c49334d2b6593b021ae532d11e11a74c68",
+      "checks": [
+        {
+          "stage": "syntax",
+          "failures": [
+            "JavaScript: Identifier 'g' has already been declared (строка 264)"
+          ]
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:49:24.515037+00:00",
+      "status": "pass",
+      "sha256": "f7c74fbbe16cc5925d1bf09502257847ee34ecc3be97da8ac0605c09f7a66c8f",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:55:16.496419+00:00",
+      "status": "pass",
+      "sha256": "d0a4fc35376e07a0fcd4ec36770a1ec484c7ba58df316bf75d722886c7716c0a",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T12:55:43.003384+00:00",
+      "status": "pass",
+      "sha256": "0e49a636a41461583511d3bb9651294e799044bf1d398cc50945074a890cbc24",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T13:00:05.075684+00:00",
+      "status": "pass",
+      "sha256": "4dcb822ef2d5b009e43442037f622a682f0fcba1991ebf074f85050d9f229080",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T13:00:12.125068+00:00",
+      "status": "pass",
+      "sha256": "35d90c8ba74dfa363e12577814df10352d89f6ca7189231714d192afbe46dc90",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T13:01:31.038768+00:00",
+      "status": "pass",
+      "sha256": "953cfd7dcae7119c97747bf38f203e338cdd64956718245b1ae7f72fc5afd0c8",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T13:01:45.520484+00:00",
+      "status": "pass",
+      "sha256": "08ac83e74851dce6be069440c8b849c0da51c03587ea0eb036b10f1628da2826",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-06T13:02:59.468316+00:00",
+      "status": "pass",
+      "sha256": "84834b55e8ad348c87b719059ebafe25d787f8e7207e9973e30050dc83b58bc2",
+      "checks": [
+        {
+          "stage": "viewport-1440x900",
+          "viewport": [
+            1440,
+            900
+          ],
+          "failures": [],
+          "assertions": {
+            "canvas-motion": "pass"
+          }
+        }
+      ]
+    }
+  ]
+}

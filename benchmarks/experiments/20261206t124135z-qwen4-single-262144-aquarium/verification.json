@@ -1,0 +1,203 @@
+{
+  "harness_turn_end": "completed",
+  "compaction": [],
+  "engine_markers": [],
+  "event_counts": {
+    "step/start": 41,
+    "assistant/message": 41,
+    "tool/call": 62,
+    "tool/result": 62,
+    "step/end": 41
+  },
+  "tool_counts": {
+    "read": 1,
+    "todo_write": 2,
+    "mcp__public_web__web_search_exa": 2,
+    "pwsh": 5,
+    "web_fetch": 2,
+    "mcp__public_images__open_image": 12,
+    "write": 3,
+    "check_html": 9,
+    "edit": 18,
+    "read_image": 7,
+    "present": 1
+  },
+  "tool_errors_flagged_by_harness": {},
+  "identical_repeated_tool_arguments": 8,
+  "http_status_counts": {
+    "200": 42
+  },
+  "observed_decode_budgets": [
+    {
+      "at": "2026-12-06T12:41:38.954000+00:00",
+      "observed_budget": 244060
+    },
+    {
+      "at": "2026-12-06T12:41:43.086000+00:00",
+      "observed_budget": 243789
+    },
+    {
+      "at": "2026-12-06T12:42:16.786000+00:00",
+      "observed_budget": 230432
+    },
+    {
+      "at": "2026-12-06T12:42:36.578000+00:00",
+      "observed_budget": 228557
+    },
+    {
+      "at": "2026-12-06T12:42:41.470000+00:00",
+      "observed_budget": 217086
+    },
+    {
+      "at": "2026-12-06T12:43:15.984000+00:00",
+      "observed_budget": 212653
+    },
+    {
+      "at": "2026-12-06T12:43:26.280000+00:00",
+      "observed_budget": 210408
+    },
+    {
+      "at": "2026-12-06T12:43:38.888000+00:00",
+      "observed_budget": 209297
+    },
+    {
+      "at": "2026-12-06T12:45:24.705000+00:00",
+      "observed_budget": 200229
+    },
+    {
+      "at": "2026-12-06T12:48:55.729000+00:00",
+      "observed_budget": 181051
+    },
+    {
+      "at": "2026-12-06T12:48:58.408000+00:00",
+      "observed_budget": 180705
+    },
+    {
+      "at": "2026-12-06T12:49:08.759000+00:00",
+      "observed_budget": 179863
+    },
+    {
+      "at": "2026-12-06T12:49:25.624000+00:00",
+      "observed_budget": 179184
+    },
+    {
+      "at": "2026-12-06T12:49:28.407000+00:00",
+      "observed_budget": 177462
+    },
+    {
+      "at": "2026-12-06T12:53:32.833000+00:00",
+      "observed_budget": 154255
+    },
+    {
+      "at": "2026-12-06T12:54:34.023000+00:00",
+      "observed_budget": 148799
+    },
+    {
+      "at": "2026-12-06T12:54:52.614000+00:00",
+      "observed_budget": 147109
+    },
+    {
+      "at": "2026-12-06T12:54:56.899000+00:00",
+      "observed_budget": 146744
+    },
+    {
+      "at": "2026-12-06T12:55:18.280000+00:00",
+      "observed_budget": 145696
+    },
+    {
+      "at": "2026-12-06T12:55:21.259000+00:00",
+      "observed_budget": 143961
+    },
+    {
+      "at": "2026-12-06T12:55:44.188000+00:00",
+      "observed_budget": 142411
+    },
+    {
+      "at": "2026-12-06T12:55:47.315000+00:00",
+      "observed_budget": 140665
+    },
+    {
+      "at": "2026-12-06T12:59:41.269000+00:00",
+      "observed_budget": 118533
+    },
+    {
+      "at": "2026-12-06T12:59:45.551000+00:00",
+      "observed_budget": 118196
+    },
+    {
+      "at": "2026-12-06T12:59:50.358000+00:00",
+      "observed_budget": 117961
+    },
+    {
+      "at": "2026-12-06T13:00:13.329000+00:00",
+      "observed_budget": 116951
+    },
+    {
+      "at": "2026-12-06T13:00:16.276000+00:00",
+      "observed_budget": 115250
+    },
+    {
+      "at": "2026-12-06T13:00:36.941000+00:00",
+      "observed_budget": 113502
+    },
+    {
+      "at": "2026-12-06T13:00:57.648000+00:00",
+      "observed_budget": 111416
+    },
+    {
+      "at": "2026-12-06T13:01:10.346000+00:00",
+      "observed_budget": 110195
+    },
+    {
+      "at": "2026-12-06T13:01:16.410000+00:00",
+      "observed_budget": 109736
+    },
+    {
+      "at": "2026-12-06T13:01:46.765000+00:00",
+      "observed_budget": 108389
+    },
+    {
+      "at": "2026-12-06T13:01:50.071000+00:00",
+      "observed_budget": 106655
+    },
+    {
+      "at": "2026-12-06T13:01:59.417000+00:00",
+      "observed_budget": 104361
+    },
+    {
+      "at": "2026-12-06T13:02:06.012000+00:00",
+      "observed_budget": 101685
+    },
+    {
+      "at": "2026-12-06T13:02:30.695000+00:00",
+      "observed_budget": 99436
+    },
+    {
+      "at": "2026-12-06T13:02:43.498000+00:00",
+      "observed_budget": 98382
+    },
+    {
+      "at": "2026-12-06T13:03:00.804000+00:00",
+      "observed_budget": 97682
+    },
+    {
+      "at": "2026-12-06T13:03:04.162000+00:00",
+      "observed_budget": 95953
+    },
+    {
+      "at": "2026-12-06T13:03:09.476000+00:00",
+      "observed_budget": 95636
+    },
+    {
+      "at": "2026-12-06T13:03:14.443000+00:00",
+      "observed_budget": 95314
+    }
+  ],
+  "metrics_scope": {
+    "request_timings": 42,
+    "prefill_median_min_uncached_tokens": 1024,
+    "prefill_median_requests": 16,
+    "decode_median_requests": 42,
+    "ttft_median_requests": 42
+  }
+}

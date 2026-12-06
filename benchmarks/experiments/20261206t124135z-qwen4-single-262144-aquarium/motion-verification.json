@@ -1,0 +1,26 @@
+{
+  "before": {
+    "sha256": "4a25959fab657cc21e8cb28789e30536b082ebb132f409d428d33edbd9dbfffd",
+    "flip": {
+      "at_s": 0.11666666666666667,
+      "width_before": 1,
+      "width_after": 1
+    },
+    "late_arrival_mean_speed": 1.606835881965562,
+    "late_arrival_position_range": 0.08343283244556687,
+    "simulated_fps": 60,
+    "species": "betta"
+  },
+  "after": {
+    "sha256": "84834b55e8ad348c87b719059ebafe25d787f8e7207e9973e30050dc83b58bc2",
+    "flip": {
+      "at_s": 0.7666666666666666,
+      "width_before": 1,
+      "width_after": 1
+    },
+    "late_arrival_mean_speed": 0.4758832621029719,
+    "late_arrival_position_range": 1.4153594123369544,
+    "simulated_fps": 60,
+    "species": "betta"
+  }
+}
