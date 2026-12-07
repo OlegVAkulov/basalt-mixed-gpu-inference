@@ -11,4 +11,4 @@ The first clean-copy test surfaced an unquoted path in the detached PowerShell s
 
 The full automatic upgrade against the working Basalt instance remains an integration test. Supplying trusted build, comparison and switch scenarios is required. Candidate manifests for the current host must carry its exclusive Peer flags explicitly.
 
-[Launcher source and build instructions](../../../launcher/) · [Smoke and test evidence](launcher-checks.json) · [Request timings](requests.json) · [Protocol](protocol.json).
+[Launcher source and build instructions](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/tree/8d115a46cec166d0bbe6adc0f834817678f64002/launcher) · [Smoke and test evidence](launcher-checks.json) · [Request timings](requests.json) · [Protocol](protocol.json).
