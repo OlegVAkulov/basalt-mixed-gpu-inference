@@ -1,0 +1,837 @@
+{
+  "complete": true,
+  "releases": {
+    "0.7.0": {
+      "arms": [
+        "A1",
+        "A2"
+      ],
+      "fixed_decode": {
+        "ttft_s": 4.264,
+        "elapsed_s": 7.349,
+        "prefill_tps": 6954.15,
+        "decode_tps": 166.0,
+        "prompt_tokens": 25817.0,
+        "output_tokens": 512.0,
+        "cached_tokens": 0.0,
+        "drafted": 934,
+        "accepted": 686
+      },
+      "top5_control": {
+        "ttft_s": 0.098,
+        "elapsed_s": 0.535,
+        "prefill_tps": 123.05000000000001,
+        "decode_tps": 146.64999999999998,
+        "prompt_tokens": 25817.0,
+        "output_tokens": 64.0,
+        "cached_tokens": 25812.0,
+        "drafted": 126,
+        "accepted": 82
+      },
+      "tool_call": {
+        "ttft_s": 0.42800000000000005,
+        "elapsed_s": 0.5795,
+        "prefill_tps": 706.3,
+        "decode_tps": 172.2,
+        "prompt_tokens": 200.0,
+        "output_tokens": 40.0,
+        "cached_tokens": 0.0,
+        "drafted": 75,
+        "accepted": 53
+      },
+      "tool_result": {
+        "ttft_s": 0.145,
+        "elapsed_s": 0.176,
+        "prefill_tps": 329.7,
+        "decode_tps": 100.65,
+        "prompt_tokens": 268.0,
+        "output_tokens": 3.0,
+        "cached_tokens": 239.0,
+        "drafted": 5,
+        "accepted": 2
+      },
+      "vision": {
+        "ttft_s": 0.493,
+        "elapsed_s": 0.5714999999999999,
+        "prefill_tps": 432.0,
+        "decode_tps": 103.65,
+        "prompt_tokens": 114.0,
+        "output_tokens": 8.0,
+        "cached_tokens": 0.0,
+        "drafted": 17,
+        "accepted": 7
+      },
+      "long_recall": {
+        "ttft_s": 74.995,
+        "elapsed_s": 75.6375,
+        "prefill_tps": 6598.15,
+        "decode_tps": 113.94999999999999,
+        "prompt_tokens": 490015.0,
+        "output_tokens": 73.0,
+        "cached_tokens": 0.0,
+        "drafted": 104,
+        "accepted": 85
+      },
+      "long_cached_followup": {
+        "ttft_s": 0.183,
+        "elapsed_s": 0.293,
+        "prefill_tps": 250.5,
+        "decode_tps": 101.4,
+        "prompt_tokens": 490114.0,
+        "output_tokens": 11.0,
+        "cached_tokens": 490087.0,
+        "drafted": 13,
+        "accepted": 10
+      },
+      "mixed_argument_tool": {
+        "ttft_s": 0.914,
+        "elapsed_s": 0.914,
+        "prefill_tps": 365.70000000000005,
+        "decode_tps": 160.0,
+        "prompt_tokens": 244.0,
+        "output_tokens": 30.0,
+        "cached_tokens": 0.0,
+        "drafted": 60,
+        "accepted": 40
+      },
+      "checks": {
+        "tool_call": {
+          "passed": 2,
+          "arms": 2
+        },
+        "tool_result": {
+          "passed": 2,
+          "arms": 2
+        },
+        "vision": {
+          "passed": 2,
+          "arms": 2
+        },
+        "long_recall": {
+          "passed": 2,
+          "arms": 2
+        },
+        "long_cached_followup": {
+          "passed": 2,
+          "arms": 2
+        },
+        "mixed_argument_tool": {
+          "passed": 0,
+          "arms": 2
+        }
+      },
+      "memory": {
+        "peak_total_vram_mib": [
+          14914,
+          11752
+        ],
+        "peak_system_used_ram_mib": 43466.06,
+        "minimum_system_available_ram_mib": 4857.61
+      }
+    },
+    "0.7.1": {
+      "arms": [
+        "B1",
+        "B2"
+      ],
+      "fixed_decode": {
+        "ttft_s": 4.324,
+        "elapsed_s": 7.446,
+        "prefill_tps": 6888.15,
+        "decode_tps": 164.14999999999998,
+        "prompt_tokens": 25817.0,
+        "output_tokens": 512.0,
+        "cached_tokens": 0.0,
+        "drafted": 881,
+        "accepted": 682
+      },
+      "top5_control": {
+        "ttft_s": 0.098,
+        "elapsed_s": 0.5405,
+        "prefill_tps": 130.4,
+        "decode_tps": 145.89999999999998,
+        "prompt_tokens": 25817.0,
+        "output_tokens": 64.0,
+        "cached_tokens": 25812.0,
+        "drafted": 118,
+        "accepted": 82
+      },
+      "tool_call": {
+        "ttft_s": 0.5569999999999999,
+        "elapsed_s": 0.5665,
+        "prefill_tps": 649.2,
+        "decode_tps": 165.65,
+        "prompt_tokens": 200.0,
+        "output_tokens": 32.0,
+        "cached_tokens": 0.0,
+        "drafted": 66,
+        "accepted": 43
+      },
+      "tool_result": {
+        "ttft_s": 0.14250000000000002,
+        "elapsed_s": 0.174,
+        "prefill_tps": 338.70000000000005,
+        "decode_tps": 98.1,
+        "prompt_tokens": 260.0,
+        "output_tokens": 3.0,
+        "cached_tokens": 231.0,
+        "drafted": 7,
+        "accepted": 2
+      },
+      "vision": {
+        "ttft_s": 0.4935,
+        "elapsed_s": 0.5455000000000001,
+        "prefill_tps": 432.85,
+        "decode_tps": 156.55,
+        "prompt_tokens": 114.0,
+        "output_tokens": 8.0,
+        "cached_tokens": 0.0,
+        "drafted": 8,
+        "accepted": 8
+      },
+      "long_recall": {
+        "ttft_s": 74.97200000000001,
+        "elapsed_s": 75.64099999999999,
+        "prefill_tps": 6600.4,
+        "decode_tps": 109.35,
+        "prompt_tokens": 490015.0,
+        "output_tokens": 73.0,
+        "cached_tokens": 0.0,
+        "drafted": 99,
+        "accepted": 82
+      },
+      "long_cached_followup": {
+        "ttft_s": 0.1915,
+        "elapsed_s": 0.3085,
+        "prefill_tps": 231.5,
+        "decode_tps": 95.25,
+        "prompt_tokens": 490114.0,
+        "output_tokens": 11.0,
+        "cached_tokens": 490087.0,
+        "drafted": 18,
+        "accepted": 10
+      },
+      "mixed_argument_tool": {
+        "ttft_s": 0.8594999999999999,
+        "elapsed_s": 0.8605,
+        "prefill_tps": 380.15,
+        "decode_tps": 172.55,
+        "prompt_tokens": 244.0,
+        "output_tokens": 28.0,
+        "cached_tokens": 0.0,
+        "drafted": 39,
+        "accepted": 37
+      },
+      "checks": {
+        "tool_call": {
+          "passed": 2,
+          "arms": 2
+        },
+        "tool_result": {
+          "passed": 2,
+          "arms": 2
+        },
+        "vision": {
+          "passed": 2,
+          "arms": 2
+        },
+        "long_recall": {
+          "passed": 2,
+          "arms": 2
+        },
+        "long_cached_followup": {
+          "passed": 2,
+          "arms": 2
+        },
+        "mixed_argument_tool": {
+          "passed": 0,
+          "arms": 2
+        }
+      },
+      "memory": {
+        "peak_total_vram_mib": [
+          14914,
+          11761
+        ],
+        "peak_system_used_ram_mib": 44749.98,
+        "minimum_system_available_ram_mib": 3573.69
+      }
+    }
+  },
+  "arms": [
+    {
+      "arms": "A1",
+      "version": "0.7.0",
+      "load_s": 38.953,
+      "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5166 experts (8.5 GiB)",
+      "startup_mtp": true,
+      "errors": [],
+      "fixed_decode": {
+        "ttft_s": 4.317,
+        "elapsed_s": 7.359,
+        "prefill_tps": 6899.1,
+        "decode_tps": 168.3,
+        "prompt_tokens": 25817,
+        "output_tokens": 512,
+        "cached_tokens": 0,
+        "drafted": 467,
+        "accepted": 343,
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "ttft_s": 0.105,
+        "elapsed_s": 0.534,
+        "prefill_tps": 114.2,
+        "decode_tps": 149.6,
+        "prompt_tokens": 25817,
+        "output_tokens": 64,
+        "cached_tokens": 25812,
+        "drafted": 63,
+        "accepted": 41,
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9"
+      },
+      "tool_call": {
+        "ttft_s": 0.522,
+        "elapsed_s": 0.523,
+        "prefill_tps": 685.6,
+        "decode_tps": 184.0,
+        "prompt_tokens": 200,
+        "output_tokens": 32,
+        "cached_tokens": 0,
+        "drafted": 31,
+        "accepted": 22,
+        "message_sha256": "3b042a08fb92b05768f56abfa6871b120f5fd1cacb2b73a7ce11b5e953e4f578"
+      },
+      "tool_result": {
+        "ttft_s": 0.142,
+        "elapsed_s": 0.172,
+        "prefill_tps": 340.4,
+        "decode_tps": 104.2,
+        "prompt_tokens": 260,
+        "output_tokens": 3,
+        "cached_tokens": 231,
+        "drafted": 2,
+        "accepted": 1,
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366"
+      },
+      "vision": {
+        "ttft_s": 0.492,
+        "elapsed_s": 0.565,
+        "prefill_tps": 432.3,
+        "decode_tps": 111.6,
+        "prompt_tokens": 114,
+        "output_tokens": 8,
+        "cached_tokens": 0,
+        "drafted": 8,
+        "accepted": 4,
+        "message_sha256": "f81df85d377483f383b79e3977961605aaab3910f1d57b856dc15e6816a134d5"
+      },
+      "long_recall": {
+        "ttft_s": 74.895,
+        "elapsed_s": 75.539,
+        "prefill_tps": 6608.3,
+        "decode_tps": 113.6,
+        "prompt_tokens": 490015,
+        "output_tokens": 73,
+        "cached_tokens": 0,
+        "drafted": 51,
+        "accepted": 42,
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+      },
+      "long_cached_followup": {
+        "ttft_s": 0.182,
+        "elapsed_s": 0.292,
+        "prefill_tps": 251.9,
+        "decode_tps": 101.3,
+        "prompt_tokens": 490114,
+        "output_tokens": 11,
+        "cached_tokens": 490087,
+        "drafted": 6,
+        "accepted": 5,
+        "message_sha256": "8bd8443a94b65b89b84103d02665177ffe0344d2286bb15f7f7add3291b648c9"
+      },
+      "mixed_argument_tool": {
+        "ttft_s": 0.905,
+        "elapsed_s": 0.905,
+        "prefill_tps": 364.8,
+        "decode_tps": 168.4,
+        "prompt_tokens": 244,
+        "output_tokens": 30,
+        "cached_tokens": 0,
+        "drafted": 24,
+        "accepted": 20,
+        "message_sha256": "11bd06efaba6880b9bd786359e857f35ec2a03acc7032dbbae37de87398bf36f"
+      },
+      "checks": {
+        "tool_call": true,
+        "tool_result": true,
+        "vision": true,
+        "long_recall": true,
+        "long_cached_followup": true,
+        "mixed_argument_tool": false
+      },
+      "long_exact_fields": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "top5_logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "peak_total_vram_mib": [
+        14914,
+        11365
+      ],
+      "peak_system_used_ram_mib": 43267.65,
+      "minimum_system_available_ram_mib": 5056.03,
+      "memory_samples": 60
+    },
+    {
+      "arms": "B1",
+      "version": "0.7.1",
+      "load_s": 48.563,
+      "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5281 experts (8.7 GiB)",
+      "startup_mtp": true,
+      "errors": [],
+      "fixed_decode": {
+        "ttft_s": 4.375,
+        "elapsed_s": 7.42,
+        "prefill_tps": 6848.2,
+        "decode_tps": 168.2,
+        "prompt_tokens": 25817,
+        "output_tokens": 512,
+        "cached_tokens": 0,
+        "drafted": 443,
+        "accepted": 341,
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "ttft_s": 0.099,
+        "elapsed_s": 0.535,
+        "prefill_tps": 128.9,
+        "decode_tps": 148.7,
+        "prompt_tokens": 25817,
+        "output_tokens": 64,
+        "cached_tokens": 25812,
+        "drafted": 59,
+        "accepted": 41,
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9"
+      },
+      "tool_call": {
+        "ttft_s": 0.539,
+        "elapsed_s": 0.557,
+        "prefill_tps": 714.5,
+        "decode_tps": 146.0,
+        "prompt_tokens": 200,
+        "output_tokens": 32,
+        "cached_tokens": 0,
+        "drafted": 34,
+        "accepted": 21,
+        "message_sha256": "293e53cf022c808fe9ccfb0e7314e06025041933a5db372854bcaab764e31190"
+      },
+      "tool_result": {
+        "ttft_s": 0.145,
+        "elapsed_s": 0.177,
+        "prefill_tps": 332.6,
+        "decode_tps": 95.5,
+        "prompt_tokens": 260,
+        "output_tokens": 3,
+        "cached_tokens": 231,
+        "drafted": 4,
+        "accepted": 1,
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366"
+      },
+      "vision": {
+        "ttft_s": 0.497,
+        "elapsed_s": 0.55,
+        "prefill_tps": 425.2,
+        "decode_tps": 154.7,
+        "prompt_tokens": 114,
+        "output_tokens": 8,
+        "cached_tokens": 0,
+        "drafted": 4,
+        "accepted": 4,
+        "message_sha256": "23b8c1a665e6f836b78e674c5ee1d4ed99d82e334fb1a38e5372b69644b9cb61"
+      },
+      "long_recall": {
+        "ttft_s": 74.882,
+        "elapsed_s": 75.541,
+        "prefill_tps": 6610.0,
+        "decode_tps": 111.0,
+        "prompt_tokens": 490015,
+        "output_tokens": 73,
+        "cached_tokens": 0,
+        "drafted": 49,
+        "accepted": 41,
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+      },
+      "long_cached_followup": {
+        "ttft_s": 0.192,
+        "elapsed_s": 0.302,
+        "prefill_tps": 240.4,
+        "decode_tps": 100.6,
+        "prompt_tokens": 490114,
+        "output_tokens": 11,
+        "cached_tokens": 490087,
+        "drafted": 9,
+        "accepted": 5,
+        "message_sha256": "8bd8443a94b65b89b84103d02665177ffe0344d2286bb15f7f7add3291b648c9"
+      },
+      "mixed_argument_tool": {
+        "ttft_s": 0.877,
+        "elapsed_s": 0.878,
+        "prefill_tps": 365.8,
+        "decode_tps": 169.7,
+        "prompt_tokens": 244,
+        "output_tokens": 26,
+        "cached_tokens": 0,
+        "drafted": 17,
+        "accepted": 17,
+        "message_sha256": "95288d331ba8d14d7d3c3d7ab584fcc41f0759775f840b39888b785bb1741c56"
+      },
+      "checks": {
+        "tool_call": true,
+        "tool_result": true,
+        "vision": true,
+        "long_recall": true,
+        "long_cached_followup": true,
+        "mixed_argument_tool": false
+      },
+      "long_exact_fields": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "top5_logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "peak_total_vram_mib": [
+        14914,
+        11761
+      ],
+      "peak_system_used_ram_mib": 44749.98,
+      "minimum_system_available_ram_mib": 3573.69,
+      "memory_samples": 65
+    },
+    {
+      "arms": "B2",
+      "version": "0.7.1",
+      "load_s": 36.844,
+      "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5245 experts (8.6 GiB)",
+      "startup_mtp": true,
+      "errors": [],
+      "fixed_decode": {
+        "ttft_s": 4.273,
+        "elapsed_s": 7.472,
+        "prefill_tps": 6928.1,
+        "decode_tps": 160.1,
+        "prompt_tokens": 25817,
+        "output_tokens": 512,
+        "cached_tokens": 0,
+        "drafted": 438,
+        "accepted": 341,
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "ttft_s": 0.097,
+        "elapsed_s": 0.546,
+        "prefill_tps": 131.9,
+        "decode_tps": 143.1,
+        "prompt_tokens": 25817,
+        "output_tokens": 64,
+        "cached_tokens": 25812,
+        "drafted": 59,
+        "accepted": 41,
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9"
+      },
+      "tool_call": {
+        "ttft_s": 0.575,
+        "elapsed_s": 0.576,
+        "prefill_tps": 583.9,
+        "decode_tps": 185.3,
+        "prompt_tokens": 200,
+        "output_tokens": 32,
+        "cached_tokens": 0,
+        "drafted": 32,
+        "accepted": 22,
+        "message_sha256": "810a4767c6d9a15f90db0ce293c8f2d58411a7f52ed3bbe2e62c8ed2acb7a811"
+      },
+      "tool_result": {
+        "ttft_s": 0.14,
+        "elapsed_s": 0.171,
+        "prefill_tps": 344.8,
+        "decode_tps": 100.7,
+        "prompt_tokens": 260,
+        "output_tokens": 3,
+        "cached_tokens": 231,
+        "drafted": 3,
+        "accepted": 1,
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366"
+      },
+      "vision": {
+        "ttft_s": 0.49,
+        "elapsed_s": 0.541,
+        "prefill_tps": 440.5,
+        "decode_tps": 158.4,
+        "prompt_tokens": 114,
+        "output_tokens": 8,
+        "cached_tokens": 0,
+        "drafted": 4,
+        "accepted": 4,
+        "message_sha256": "23b8c1a665e6f836b78e674c5ee1d4ed99d82e334fb1a38e5372b69644b9cb61"
+      },
+      "long_recall": {
+        "ttft_s": 75.062,
+        "elapsed_s": 75.741,
+        "prefill_tps": 6590.8,
+        "decode_tps": 107.7,
+        "prompt_tokens": 490015,
+        "output_tokens": 73,
+        "cached_tokens": 0,
+        "drafted": 50,
+        "accepted": 41,
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+      },
+      "long_cached_followup": {
+        "ttft_s": 0.191,
+        "elapsed_s": 0.315,
+        "prefill_tps": 222.6,
+        "decode_tps": 89.9,
+        "prompt_tokens": 490114,
+        "output_tokens": 11,
+        "cached_tokens": 490087,
+        "drafted": 9,
+        "accepted": 5,
+        "message_sha256": "8bd8443a94b65b89b84103d02665177ffe0344d2286bb15f7f7add3291b648c9"
+      },
+      "mixed_argument_tool": {
+        "ttft_s": 0.842,
+        "elapsed_s": 0.843,
+        "prefill_tps": 394.5,
+        "decode_tps": 175.4,
+        "prompt_tokens": 244,
+        "output_tokens": 30,
+        "cached_tokens": 0,
+        "drafted": 22,
+        "accepted": 20,
+        "message_sha256": "1ad045057c9a542ceb8b22b226db217ac8d1fd76b90349126b97c2b57ef01f1c"
+      },
+      "checks": {
+        "tool_call": true,
+        "tool_result": true,
+        "vision": true,
+        "long_recall": true,
+        "long_cached_followup": true,
+        "mixed_argument_tool": false
+      },
+      "long_exact_fields": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "top5_logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "peak_total_vram_mib": [
+        14914,
+        11747
+      ],
+      "peak_system_used_ram_mib": 42875.34,
+      "minimum_system_available_ram_mib": 5448.34,
+      "memory_samples": 60
+    },
+    {
+      "arms": "A2",
+      "version": "0.7.0",
+      "load_s": 35.891,
+      "placement": "RTX 5060 Ti dense, KV, 4600 experts (7.6 GiB); RTX 3060 5182 experts (8.5 GiB)",
+      "startup_mtp": true,
+      "errors": [],
+      "fixed_decode": {
+        "ttft_s": 4.211,
+        "elapsed_s": 7.339,
+        "prefill_tps": 7009.2,
+        "decode_tps": 163.7,
+        "prompt_tokens": 25817,
+        "output_tokens": 512,
+        "cached_tokens": 0,
+        "drafted": 467,
+        "accepted": 343,
+        "message_sha256": "8cbcfc944e4c69b0dcc8263a6bda5ce469edcd718d939f3c81566cfd3a17f08b"
+      },
+      "top5_control": {
+        "ttft_s": 0.091,
+        "elapsed_s": 0.536,
+        "prefill_tps": 131.9,
+        "decode_tps": 143.7,
+        "prompt_tokens": 25817,
+        "output_tokens": 64,
+        "cached_tokens": 25812,
+        "drafted": 63,
+        "accepted": 41,
+        "message_sha256": "2a8dedece4e0951a3cadfc5cb8a015508da78c538f3949bd91791cb80758d5a9"
+      },
+      "tool_call": {
+        "ttft_s": 0.334,
+        "elapsed_s": 0.636,
+        "prefill_tps": 727.0,
+        "decode_tps": 160.4,
+        "prompt_tokens": 200,
+        "output_tokens": 48,
+        "cached_tokens": 0,
+        "drafted": 44,
+        "accepted": 31,
+        "message_sha256": "4c1513c1d0330aa4d4d15034af4e700fee9c2b74b15e3f31dbfa85a7a420d80c"
+      },
+      "tool_result": {
+        "ttft_s": 0.148,
+        "elapsed_s": 0.18,
+        "prefill_tps": 319.0,
+        "decode_tps": 97.1,
+        "prompt_tokens": 276,
+        "output_tokens": 3,
+        "cached_tokens": 247,
+        "drafted": 3,
+        "accepted": 1,
+        "message_sha256": "b8c46e1683d58c3014fa43f062207f9d938139783498a9ed9b6fcd5f4bbcf366"
+      },
+      "vision": {
+        "ttft_s": 0.494,
+        "elapsed_s": 0.578,
+        "prefill_tps": 431.7,
+        "decode_tps": 95.7,
+        "prompt_tokens": 114,
+        "output_tokens": 8,
+        "cached_tokens": 0,
+        "drafted": 9,
+        "accepted": 3,
+        "message_sha256": "c0d02d3954c70e4ee8321480569c7b9a318f384a29d8de6103ccaf941a3f9524"
+      },
+      "long_recall": {
+        "ttft_s": 75.095,
+        "elapsed_s": 75.736,
+        "prefill_tps": 6588.0,
+        "decode_tps": 114.3,
+        "prompt_tokens": 490015,
+        "output_tokens": 73,
+        "cached_tokens": 0,
+        "drafted": 53,
+        "accepted": 43,
+        "message_sha256": "840724c6268cfdc408dc7efe2998e9a6f1b83823c6183e11131b90fdd61085fe"
+      },
+      "long_cached_followup": {
+        "ttft_s": 0.184,
+        "elapsed_s": 0.294,
+        "prefill_tps": 249.1,
+        "decode_tps": 101.5,
+        "prompt_tokens": 490114,
+        "output_tokens": 11,
+        "cached_tokens": 490087,
+        "drafted": 7,
+        "accepted": 5,
+        "message_sha256": "8bd8443a94b65b89b84103d02665177ffe0344d2286bb15f7f7add3291b648c9"
+      },
+      "mixed_argument_tool": {
+        "ttft_s": 0.923,
+        "elapsed_s": 0.923,
+        "prefill_tps": 366.6,
+        "decode_tps": 151.6,
+        "prompt_tokens": 244,
+        "output_tokens": 30,
+        "cached_tokens": 0,
+        "drafted": 36,
+        "accepted": 20,
+        "message_sha256": "8b5dc62a3333cea6c785b3b82135c694fdd01b121ce68da8b58bd6d3efd6535b"
+      },
+      "checks": {
+        "tool_call": true,
+        "tool_result": true,
+        "vision": true,
+        "long_recall": true,
+        "long_cached_followup": true,
+        "mixed_argument_tool": false
+      },
+      "long_exact_fields": {
+        "release_code": true,
+        "north_rule": false,
+        "last_check": true
+      },
+      "top5_logprobs_sha256": "10466c20b3f420ffddd92ac0014c8829e042dab3051fc6174bcc63fc8078f266",
+      "peak_total_vram_mib": [
+        14914,
+        11752
+      ],
+      "peak_system_used_ram_mib": 43466.06,
+      "minimum_system_available_ram_mib": 4857.61,
+      "memory_samples": 59
+    }
+  ],
+  "observations": [
+    {
+      "arm": "A1",
+      "cold_recall_answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+      "warm_recall_answer": "PINE-39024-WM",
+      "vision_answer": "LEFT=Red, RIGHT=Blue",
+      "tool_result_answer": "37",
+      "forced_tool_arguments": {
+        "label": {
+          "code": "Строка \"X-417\""
+        }
+      },
+      "forced_tool_call_count": 1,
+      "ram_guard_messages": [],
+      "checkpoint_pool_off": true
+    },
+    {
+      "arm": "B1",
+      "cold_recall_answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+      "warm_recall_answer": "PINE-39024-WM",
+      "vision_answer": "LEFT=red, RIGHT=blue",
+      "tool_result_answer": "37",
+      "forced_tool_arguments": {
+        "label": {
+          "code": "X-417"
+        }
+      },
+      "forced_tool_call_count": 1,
+      "ram_guard_messages": [
+        "RAM low: 4054 MiB free < 4096 MiB guard"
+      ],
+      "checkpoint_pool_off": false
+    },
+    {
+      "arm": "B2",
+      "cold_recall_answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+      "warm_recall_answer": "PINE-39024-WM",
+      "vision_answer": "LEFT=red, RIGHT=blue",
+      "tool_result_answer": "37",
+      "forced_tool_arguments": {
+        "label": {
+          "code": "Строка \"X-417\""
+        }
+      },
+      "forced_tool_call_count": 1,
+      "ram_guard_messages": [],
+      "checkpoint_pool_off": false
+    },
+    {
+      "arm": "A2",
+      "cold_recall_answer": "```json\n{\n  \"release_code\": \"RIVER-56280-QX\",\n  \"north_rule\": \"Для северного архива дела «Линия» нужен бумажный талон.\",\n  \"last_check\": \"PINE-39024-WM\"\n}\n```",
+      "warm_recall_answer": "PINE-39024-WM",
+      "vision_answer": "LEFT=RED, RIGHT=BLUE",
+      "tool_result_answer": "37",
+      "forced_tool_arguments": {
+        "label": {
+          "code": "Строка \"X-417\""
+        }
+      },
+      "forced_tool_call_count": 1,
+      "ram_guard_messages": [],
+      "checkpoint_pool_off": false
+    }
+  ],
+  "deployment": {
+    "switched": false,
+    "decision_en": "The working 0.7.0 Peer remains the active installation. The tested 0.7.1 binary is retained as a separate candidate.",
+    "notes_en": [
+      "The forced tool selected an object in all four trials where the prompt requested a string. One 0.7.1 trial also shortened the value to the bare code. The comparison does not locate the cause of this variation.",
+      "The 512-token answer and the 64-token top-five log probability export matched byte for byte across all arms. The cold recall codes, key phrase, cached final code, image colors and automatic tool result passed each time. The archive rule was paraphrased, so its verbatim field check failed.",
+      "A transient RAM guard warning occurred during B1 and the request completed. The host workload and automatic Peer placement varied. The sampled difference in system RAM is therefore observational.",
+      "All four arms completed. Cold prefill was effectively unchanged, with 1.1% lower median fixed decode on the candidate. Tool argument fidelity and the lack of a measured benefit led to deferring activation."
+    ]
+  }
+}

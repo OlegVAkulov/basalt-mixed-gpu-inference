@@ -221,3 +221,10 @@ The first passing Harness check of the MTP aquarium was at about 13:35. The exac
 ### Basalt 0.7.1 vs 0.7.0 on one RTX 5060 Ti
 
 Four alternating runs held the 34.4 GB Qwen4 NVFP4 pack, 32,768 context, int8 KV, `PLE direct`, dynamic Vision and strict DFlash 2 `spec 8` fixed. At 29,332 input tokens, cold prefill improved from 8,113.6 to 8,381.2 tok/s. First pass structured decode was 364.95 vs 367.45 tok/s, prose 121.05 vs 124.95, and code 195.40 vs 178.60. Prefix-hit repeats were measured separately. Both releases passed 10 of 12 functional assertions per release, and both added wording around the correct fixture value on two exact-format checks. The DFlash 2 score probe diverged after 33 tokens. A separate draft-off check matched all 64 generated tokens. These results cover a single Blackwell card with no change to the working SM86 Peer, so porting the Peer patches requires separate checks. [Method, per-request results and the draft-off control](../benchmarks/experiments/20261207t062212z-qwen4-single-basalt-071-abba/)
+
+
+## 2026-12-07 · Patched Basalt 0.7.1 on Qwen4 Peer 500K
+
+The four Qwen4 SM86 Peer patches applied unchanged to upstream 0.7.1. CUDA MMQ parity passed independently on the RTX 5060 Ti and RTX 3060. The ABBA comparison used the same NVFP4 weights, 500,000 context, int8 KV, Vision and strict MTP spec 8 in each arm. Cold prefill for 490,015 tokens was 6,598.15 vs 6,600.40 tok/s. Fixed 512-token generation was 166.00 vs 164.15 tok/s. Automatic tool selection, the follow-up tool result, image colors and near-window recall passed in all arms. Both releases failed the exact string argument test with a union schema. The working 0.7.0 remains in use, with 0.7.1 retained as a separate candidate.
+
+[Protocol, results and limitations](../benchmarks/experiments/20261207t070050z-qwen4-peer-500000-basalt-071-abba/report.md).

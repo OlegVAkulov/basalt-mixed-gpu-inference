@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "id": "20261207t070050z-qwen4-peer-500000-basalt-071-abba",
+  "task": "Qwen4 Peer 500K · patched Basalt 0.7.0 vs 0.7.1",
+  "status": "partial",
+  "started_at": "2026-12-07T07:00:50.654340+00:00",
+  "finished_at": "2026-12-07T07:09:33.177482+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "server_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "gpu_binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": "Fixed per fixture, fit-max-tokens on",
+      "drafter": "mtp",
+      "spec": 8,
+      "suffix_draft": 0,
+      "relaxed_drafting": false,
+      "ple_io": "direct",
+      "gpu": "RTX 5060 Ti + RTX 3060"
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": null,
+      "cpu": null,
+      "basis": "Expert cache slots. Peer slots measured per arm; CPU slot count was not separately measured.",
+      "peer_slots_by_arm": [
+        5281,
+        5245
+      ]
+    },
+    "baseline_revision": "e6d152d688ab174bcdfddb3206083a59579eeec2",
+    "baseline_binary_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff"
+  },
+  "metrics": {
+    "elapsed_s": 522.523142,
+    "api_requests": 32,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": 6600.4,
+    "decode_tokens_per_s": 164.14999999999998,
+    "ttft_s": 74.97200000000001,
+    "prompt_tokens_total": 4130340,
+    "output_tokens_total": 2944,
+    "cached_tokens_total": 2064536,
+    "peak_prompt_tokens": 490114,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14914
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11761
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 44749.98,
+    "sampling": {
+      "samples": 125,
+      "nominal_interval_s": 2,
+      "scope": "Candidate arms. Whole-device VRAM and system used RAM."
+    }
+  },
+  "prompt": {
+    "path": "protocol.json",
+    "sha256": "76fd8b460fae976d985a87208a43a5d135894d8f6ee97350700e8eada50c2096"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "000befd8cc4c9820e27d710f956d002d18d91f08616a3f454f9de29e5a8c1daa"
+  },
+  "checks": [
+    {
+      "name": "Automatic tool selection and exact ID",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "5f6525ab240fc01dcc90802720c3f39bfe505da993f91f6bd24f9c0e4ee69d36"
+      }
+    },
+    {
+      "name": "Exact result after a tool call",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "5f6525ab240fc01dcc90802720c3f39bfe505da993f91f6bd24f9c0e4ee69d36"
+      }
+    },
+    {
+      "name": "Image input and colors",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "5f6525ab240fc01dcc90802720c3f39bfe505da993f91f6bd24f9c0e4ee69d36"
+      }
+    },
+    {
+      "name": "Cold near-window recall",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "5f6525ab240fc01dcc90802720c3f39bfe505da993f91f6bd24f9c0e4ee69d36"
+      }
+    },
+    {
+      "name": "Exact code after warm prefix reuse",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "5f6525ab240fc01dcc90802720c3f39bfe505da993f91f6bd24f9c0e4ee69d36"
+      }
+    },
+    {
+      "name": "Forced tool and exact string argument with a union schema",
+      "status": "fail",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "5f6525ab240fc01dcc90802720c3f39bfe505da993f91f6bd24f9c0e4ee69d36"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Forced tool and exact string argument with a union schema"
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Two cold process starts per release, ABBA, one local inference slot.",
+    "Picture test used one synthetic still image. Video and live Harness were outside this test.",
+    "The working 0.7.0 Peer remains the active installation. The tested 0.7.1 binary is retained as a separate candidate."
+  ]
+}

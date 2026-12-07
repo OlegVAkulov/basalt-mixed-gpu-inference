@@ -1,0 +1,148 @@
+{
+  "start": "2026-12-07T07:00:50.654340+00:00",
+  "finish": "2026-12-07T07:09:33.177482+00:00",
+  "arms": [
+    {
+      "label": "A1",
+      "version": "0.7.0",
+      "source": "e6d152d688ab174bcdfddb3206083a59579eeec2",
+      "binary_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff"
+    },
+    {
+      "label": "B1",
+      "version": "0.7.1",
+      "source": "c52a2e0dceb880f253afda933092351ff69b75ad",
+      "binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758"
+    },
+    {
+      "label": "B2",
+      "version": "0.7.1",
+      "source": "c52a2e0dceb880f253afda933092351ff69b75ad",
+      "binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758"
+    },
+    {
+      "label": "A2",
+      "version": "0.7.0",
+      "source": "e6d152d688ab174bcdfddb3206083a59579eeec2",
+      "binary_sha256": "9c0d8bb49945dc8f8fffc14666fc026a0fa7b9352b8dae195bbfc303d0d641ff"
+    }
+  ],
+  "common_flags": {
+    "--alias": "qwen4-35b-a3b-nvfp4-win-500000-peer",
+    "--host": "127.0.0.1",
+    "--port": "18132",
+    "--gpu": "0,1",
+    "--max-context": "500000",
+    "--max-running": "1",
+    "--kv": "int8",
+    "--ple-io": "direct",
+    "--vision": "dynamic",
+    "--spec": "8",
+    "--gpu-mode": "peer",
+    "--expert-cache": "4600",
+    "--vram-reserve-mib": "1024",
+    "--peer-reserve-mib": "600",
+    "--ram-reserve-mib": "4096",
+    "--drafter": "mtp",
+    "--suffix-draft": "0"
+  },
+  "fit_max_tokens": true,
+  "relaxed_drafting": false,
+  "working_endpoint_health_unchanged": true,
+  "cold_short_prompt": {
+    "url": "https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/tree/dc3db283e2a0bc3498a73af0816ad53c11090e9c/benchmarks/experiments/20261206t171502z-qwen4-peer-500000-strict-mtp-abba/prompt.txt",
+    "sha256": "7ceba1d3f8cfbff13c56a9e7e0fa3ff939240638b82b2f2efbea7c6dc1fa31d9"
+  },
+  "long_recall_prompt": {
+    "url": "https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/tree/dc3db283e2a0bc3498a73af0816ad53c11090e9c/benchmarks/experiments/20261206t154706z-qwen4-peer-500000-mapped-long-recall/prompt.txt",
+    "sha256": "95a58e26c03c6f82e956771e30d49fb0e12f69252a0bb626c0c04cbef3b47721",
+    "expected": {
+      "release_code": "RIVER-56280-QX",
+      "north_rule": "бумажный талон",
+      "last_check": "PINE-39024-WM"
+    },
+    "expected_match": "Exact codes and the key phrase; verbatim field equality reported separately."
+  },
+  "vision_input": {
+    "url": "https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/tree/dc3db283e2a0bc3498a73af0816ad53c11090e9c/benchmarks/experiments/20261206t171502z-qwen4-peer-500000-strict-mtp-abba/vision-input.png",
+    "sha256": "92b1683f063928ccb41cc52a563e0bead79bb6c63e2b8675444f9a2437301fbb"
+  },
+  "followup": "Верни только значение поля last_check, одной строкой без пояснений.",
+  "automatic_tool": {
+    "name": "get_record",
+    "arguments": {
+      "record_id": "LIME-407"
+    },
+    "user": "Call get_record exactly once for record LIME-407. After the tool result give just the integer total for the count.",
+    "result": {
+      "record_id": "LIME-407",
+      "count": 37
+    },
+    "expected_reply": "37"
+  },
+  "forced_tool": {
+    "name": "record_label",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "expected_arguments": {
+      "label": "Строка \"X-417\""
+    },
+    "user": "Call record_label exactly once. Pass label as this exact string, including the quotes around the ID: Строка \"X-417\""
+  },
+  "sampling": {
+    "temperature": 0,
+    "top_p": 1,
+    "thinking": false,
+    "seed": 128,
+    "long_seed": 7,
+    "max_tokens": [
+      512,
+      64,
+      256,
+      64,
+      32,
+      256,
+      64,
+      128
+    ]
+  },
+  "build": {
+    "upstream": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "cuda": "13.2.51",
+    "msvc": "19.44.35227.0",
+    "cmake": [
+      "-DBASALT_MODELS=qwen4exp",
+      "-DCMAKE_CUDA_ARCHITECTURES=120",
+      "-DPEER_AMPERE=ON"
+    ],
+    "parity_sm120": true,
+    "parity_sm86": true,
+    "qwen4_dialect_passed": 20,
+    "qwen4_dialect_skipped": 4
+  }
+}
