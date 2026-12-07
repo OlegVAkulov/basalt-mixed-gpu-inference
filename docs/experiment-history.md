@@ -228,3 +228,8 @@ Four alternating runs held the 34.4 GB Qwen4 NVFP4 pack, 32,768 context, int8 KV
 The four Qwen4 SM86 Peer patches applied unchanged to upstream 0.7.1. CUDA MMQ parity passed independently on the RTX 5060 Ti and RTX 3060. The ABBA comparison used the same NVFP4 weights, 500,000 context, int8 KV, Vision and strict MTP spec 8 in each arm. Cold prefill for 490,015 tokens was 6,598.15 vs 6,600.40 tok/s. Fixed 512-token generation was 166.00 vs 164.15 tok/s. Automatic tool selection, the follow-up tool result, image colors and near-window recall passed in all arms. Both releases failed the exact string argument test with a union schema. The working 0.7.0 remains in use, with 0.7.1 retained as a separate candidate.
 
 [Protocol, results and limitations](../benchmarks/experiments/20261207t070050z-qwen4-peer-500000-basalt-071-abba/report.md).
+
+
+## 2026-12-07 · Qwen4 Peer 500K with fewer host expert copies
+
+On the same patched Basalt 0.7.1 and weights, `--resident-experts --peer-exclusive` reduced the engine's pinned host expert allocation from 17.55 to 8.39 GiB. The isolated run returned the expected codes from its 490,015-token input and warm follow-up. Prefill was 6,354.5 tok/s, and cold TTFT was 77.506 s. Vision and the ordinary tool round-trip passed. A Harness retry auto-loaded the working endpoint during the ordinary comparison, which makes the observed system peaks incomparable. The owner-approved configuration was then loaded on the original working endpoint. [Report and protocol](../benchmarks/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md).

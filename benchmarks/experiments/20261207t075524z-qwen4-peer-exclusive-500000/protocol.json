@@ -1,0 +1,32 @@
+{
+  "basalt_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+  "basalt_binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+  "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb",
+  "common_flags": {
+    "--alias": "qwen4-35b-a3b-nvfp4-win-500000-peer",
+    "--host": "127.0.0.1",
+    "--gpu": "0,1",
+    "--max-context": "500000",
+    "--max-running": "1",
+    "--kv": "int8",
+    "--ple-io": "direct",
+    "--vision": "dynamic",
+    "--spec": "8",
+    "--gpu-mode": "peer",
+    "--expert-cache": "4600",
+    "--vram-reserve-mib": "1024",
+    "--peer-reserve-mib": "600",
+    "--ram-reserve-mib": "4096",
+    "--drafter": "mtp",
+    "--suffix-draft": "0"
+  },
+  "exclusive_flags": [
+    "--resident-experts",
+    "--peer-exclusive"
+  ],
+  "temperature": 0,
+  "relaxed_drafting": false,
+  "requests": "https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/tree/2f0f76822005564f0e854d519c5ba1faf8f23481/benchmarks/experiments/20261207t070050z-qwen4-peer-500000-basalt-071-abba/protocol.json",
+  "control_overlap": "The working endpoint auto-loaded on a new Harness request during A1. The ordinary request was stopped by the RAM guard.",
+  "isolation": "The working listener was stopped before the exclusive retest and restored afterward."
+}
