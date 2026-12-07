@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "id": "20261207t062212z-qwen4-single-basalt-071-abba",
+  "task": "Qwen4 single RTX 5060 Ti · Basalt 0.7.0 vs 0.7.1",
+  "status": "partial",
+  "started_at": "2026-12-07T06:22:12.632325+00:00",
+  "finished_at": "2026-12-07T06:25:43.431747+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "server_source_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_binary_sha256": "225294f893ab8b0832cd577948dd83bdd53524c8cb2ddf338ae844a332cc6450",
+    "patches": [],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 32768,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": "512 speed tokens, up to 128 on functional checks",
+      "gpu": "RTX 5060 Ti SM120",
+      "drafter": "dflash2",
+      "spec": 8,
+      "suffix_draft": 0,
+      "relaxed_drafting": false,
+      "ple_io": "direct"
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "Single GPU and RAM; one log reports total weight placement, not unique expert counts in each tier."
+    },
+    "baseline_revision": "bf55f01d0fcaa512f683524e24eaae744f4209d8",
+    "baseline_binary_sha256": "c9d42d81a71f35d9e44595df8992f3ec8c4dce7183936b02a25bfeff5d40368b"
+  },
+  "metrics": {
+    "elapsed_s": 210.799422,
+    "api_requests": 52,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": 4,
+    "prefill_tokens_per_s": 8381.150000000001,
+    "decode_tokens_per_s": 205.3,
+    "ttft_s": 3.6,
+    "prompt_tokens_total": 121000,
+    "output_tokens_total": 13016,
+    "cached_tokens_total": 744,
+    "peak_prompt_tokens": 29332,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 15150
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 36736.56,
+    "sampling": {
+      "samples": 46,
+      "nominal_interval_s": 2,
+      "scope": "Candidate arms. Peak total device VRAM and system used RAM."
+    }
+  },
+  "prompt": {
+    "path": "compare-releases.py",
+    "sha256": "47fbe060b883c049314b94e80871755e475a10566348bbbc8a398b3c987422d8"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "8dd99f6c72aeeb930ec78e316d27a9cb8526f9978a9fbb00a7d391e442a4f839"
+  },
+  "checks": [
+    {
+      "name": "warmup",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+      }
+    },
+    {
+      "name": "long recall",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+      }
+    },
+    {
+      "name": "structured quality",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+      }
+    },
+    {
+      "name": "tool call",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+      }
+    },
+    {
+      "name": "tool result",
+      "status": "fail",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+      }
+    },
+    {
+      "name": "vision",
+      "status": "pass",
+      "evidence": {
+        "path": "comparison.json",
+        "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+      }
+    },
+    {
+      "name": "All 64 tokens match across releases in the separate draft-off control",
+      "status": "pass",
+      "evidence": {
+        "path": "spec0-control.json",
+        "sha256": "7db2b46bd3bdd69d63858f800495e1622a74ef057b0bd7626b77aca4b8aa83c8"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "No BF16 PPL/KLD gate, 500K Peer, or Harness application turn in this experiment."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Dataset comparison metrics reflect the candidate arms unless they are cumulative request or token counters.",
+    "This is a fixed synthetic API suite. No live agent tools were executed.",
+    "Exact prompts and the synthetic image are reproduced by compare-releases.py.",
+    "Main ABBA counts and timings exclude the two separate draft-off control arms."
+  ],
+  "supporting_files": [
+    {
+      "path": "comparison.json",
+      "sha256": "89fca70bbec5f49449ea3f552200aa9cec3be025bd28808bdd88d291511658fe"
+    },
+    {
+      "path": "measurements.json",
+      "sha256": "71243abc7fe54ffd85f7428cf77902c19b0c418a4008be3c22398a62ec8be738"
+    },
+    {
+      "path": "spec0-control.json",
+      "sha256": "7db2b46bd3bdd69d63858f800495e1622a74ef057b0bd7626b77aca4b8aa83c8"
+    }
+  ],
+  "outcome_summary": "Four arms completed. Results depend on workload; decisions on Peer patch porting require a separate validation."
+}
