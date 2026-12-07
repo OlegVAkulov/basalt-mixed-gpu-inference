@@ -1,0 +1,8 @@
+{
+  "task": "Automatic compaction during a live coding turn in the existing Launcher session",
+  "threshold_ratio": 0.8,
+  "context_tokens": 500000,
+  "headroom_tokens": 4096,
+  "summary_max_tokens": 16384,
+  "scope": "Numeric client events and matched API timings. No private prompt, summary, or response text."
+}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "20261207t100602z-qwen4-peer-500000-live-harness-compaction",
+  "task": "Live automatic Harness compaction · Qwen4 exclusive Peer 500K",
+  "status": "passed",
+  "started_at": "2026-12-07T10:06:02.716000+00:00",
+  "finished_at": "2026-12-07T10:10:29.206000+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "server_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "gpu_binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High",
+      "output_budget_policy": "16,384 summary maximum",
+      "spec": 8,
+      "peer_exclusive": true
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5617,
+      "cpu": null,
+      "basis": "Live server startup placement."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 266.49,
+    "api_requests": 12,
+    "agent_steps_started": 11,
+    "agent_steps_completed": 11,
+    "tool_calls": 13,
+    "prefill_tokens_per_s": 7268.2,
+    "decode_tokens_per_s": 103.1,
+    "ttft_s": 41.52,
+    "prompt_tokens_total": 1517088,
+    "output_tokens_total": 14025,
+    "cached_tokens_total": 1117925,
+    "peak_prompt_tokens": 312450,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": {
+    "path": "protocol.json",
+    "sha256": "0b106adf7bfc76880915556c7030e2e5ecfc43abb228277f634a0cedc4a92808"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "8f665e85f678af521aca40257b7aefa056ac0f281b530a2b12b2640be51239a0"
+  },
+  "checks": [
+    {
+      "name": "Harness compaction start, summary and end",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "1a34bfae32e6841e6445f1e4d3d24f7df93c2e4c9e271880521b6c9c9751ca95"
+      }
+    },
+    {
+      "name": "Summary within configured output budget",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "1a34bfae32e6841e6445f1e4d3d24f7df93c2e4c9e271880521b6c9c9751ca95"
+      }
+    },
+    {
+      "name": "Successful follow-up and turn completion",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "1a34bfae32e6841e6445f1e4d3d24f7df93c2e4c9e271880521b6c9c9751ca95"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": [
+    "Speed and first-token values in the catalog apply to the summary request.",
+    "No independent exact-recall check on the proprietary task content."
+  ]
+}
