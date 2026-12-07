@@ -1,0 +1,11 @@
+{
+  "baseUrl": "http://127.0.0.1:18131",
+  "model": "qwen4-35b-a3b-nvfp4-win-500000-peer",
+  "maxContext": 500000,
+  "harnessProfile": "Qwen4-35B-A3B NVFP4 · 500K · Peer",
+  "launcherPath": "Start-Qwen4-Peer-071.ps1",
+  "launcherArgs": [
+    "-PeerExclusive"
+  ],
+  "launcherExecutable": "pwsh.exe"
+}

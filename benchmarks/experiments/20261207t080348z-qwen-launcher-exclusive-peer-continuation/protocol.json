@@ -1,0 +1,21 @@
+{
+  "task": "Windows Launcher updater prototype, compatibility checks, and recovery of a previously interrupted Harness session.",
+  "owner_message": "Продолжай",
+  "model_input_capture": "Aggregate token counts and timing fields only.",
+  "runtime": {
+    "version": "0.7.1",
+    "source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "engine_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+    "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb",
+    "context": 500000,
+    "vision": "dynamic",
+    "kv": "int8",
+    "mtp_spec": 8,
+    "suffix_draft": 0,
+    "peer_exclusive": true,
+    "expert_cache": 4600,
+    "relaxed_drafting": false
+  },
+  "smoke": "Separate staged Windows executable, off-screen window, fresh data directory, GET-only health check.",
+  "unit_tests": "The published portable source tree was built and run with .NET 10 using fixture data and local stubs."
+}

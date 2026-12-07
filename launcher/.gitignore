@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+publish-test/
+qwen-launcher-data/
+basalt-profile.local.json
+updates-scenarios.local.json
+smoke-report.txt

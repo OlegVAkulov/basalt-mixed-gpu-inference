@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>QwenLauncher</RootNamespace>
+    <AssemblyName>QwenLauncher</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\app-icon.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <Description>Qwen Launcher — запуск и остановка рабочей локальной модели Qwen4.</Description>
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\QwenLauncher.Core\QwenLauncher.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Один дизайн для .exe (ApplicationIcon), иконки окна и панели задач. -->
+    <Resource Include="assets\app-icon.ico" />
+  </ItemGroup>
+
+</Project>

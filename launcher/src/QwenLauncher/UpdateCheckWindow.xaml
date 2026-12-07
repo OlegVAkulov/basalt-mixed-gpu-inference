@@ -1,0 +1,198 @@
+<Window x:Class="QwenLauncher.UpdateCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Проверка обновлений"
+        Width="560" Height="760"
+        MinWidth="480" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="#FF1B1F23"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        Foreground="#FFE6E9EC"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        SnapsToDevicePixels="True">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#FF23282E"/>
+        <SolidColorBrush x:Key="PanelBorderBrush" Color="#FF343B42"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#FFE6E9EC"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#FF9BA7B0"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#FF4789C0"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF5599CE"/>
+        <SolidColorBrush x:Key="ErrorBrush" Color="#FFE07A66"/>
+        <SolidColorBrush x:Key="SuccessBrush" Color="#FF67C08B"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#FFD9A45B"/>
+
+        <Style x:Key="SmallButton" TargetType="Button">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Background" Value="#FF2A3037"/>
+            <Setter Property="BorderBrush" Value="#FF3A4148"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#FF323940"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#FF4A525B"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#FF272C32"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Ссылка на найденную версию -->
+        <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource SmallButton}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <TextBlock Text="{TemplateBinding Content}"
+                                       TextDecorations="{x:Null}"
+                                       TextWrapping="Wrap"
+                                       Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Переключатель «Автоматически обновлять Basalt» -->
+        <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Track" Width="40" Height="20" CornerRadius="10"
+                                Background="#FF3A4148" BorderBrush="#FF4A525B" BorderThickness="1">
+                            <Ellipse x:Name="Knob" Width="14" Height="14" Fill="#FFE6E9EC"
+                                     HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Проверка обновлений" FontSize="18" FontWeight="SemiBold"
+                       Foreground="{StaticResource TextBrush}"/>
+            <TextBlock FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Foreground="{StaticResource MutedBrush}"
+                       Text="Три независимые проверки: Basalt, NVFP4-пак, исходная модель. Ручная команда ничего не устанавливает, не останавливает модель и не меняет адрес Harness и рабочий профиль."/>
+        </StackPanel>
+
+        <!-- Автообновление Basalt: версия из манифеста, переключатель, статусы и откат -->
+        <Border Grid.Row="1" Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
+                CornerRadius="8" Padding="14,12" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="АВТООБНОВЛЕНИЕ BASALT" FontSize="10"
+                           Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="ActiveVersionText" FontSize="12.5" Margin="0,6,0,0"
+                           TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <CheckBox x:Name="AutoUpdateToggle" Style="{StaticResource ToggleSwitch}"
+                              VerticalAlignment="Center"
+                              Checked="OnAutoToggleChanged" Unchecked="OnAutoToggleChanged"/>
+                    <TextBlock Text="Автоматически обновлять Basalt" FontSize="12.5"
+                               Margin="10,0,0,0" VerticalAlignment="Center"
+                               Foreground="{StaticResource TextBrush}"/>
+                </StackPanel>
+
+                <TextBlock FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource MutedBrush}"
+                           Text="Включённое автообновление само проверяет стабильные релизы, готовит совместимого кандидата (закреплённая серия патчей, отдельная сборка) и применяет успешно проверенную версию при выгруженной модели. Если модель используется или занят тестовый порт — показывает ожидание и возобновляет этап в простое."/>
+
+                <TextBlock x:Name="AutoStatusText" FontSize="12.5" FontWeight="SemiBold"
+                           Margin="0,10,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource TextBrush}"/>
+                <TextBlock x:Name="AutoDetailText" FontSize="11.5" Margin="0,4,0,0"
+                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="AutoWaitingText" FontSize="11.5" Margin="0,4,0,0"
+                           TextWrapping="Wrap" Visibility="Collapsed"
+                           Foreground="{StaticResource WarningBrush}"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="RollbackButton" Style="{StaticResource SmallButton}"
+                            Content="Откатить" ToolTip="Вернуть предыдущую версию (нужна выгруженная модель)"
+                            Click="OnRollbackClick"/>
+                    <Button x:Name="RetryReleaseButton" Style="{StaticResource SmallButton}"
+                            Content="Повторить релиз" Margin="8,0,0,0"
+                            ToolTip="Явный повтор обработки последнего релиза"
+                            Click="OnRetryReleaseClick"/>
+                    <Button x:Name="CancelAutoButton" Style="{StaticResource SmallButton}"
+                            Content="Отменить" Margin="8,0,0,0" Visibility="Collapsed"
+                            ToolTip="Остановить текущую операцию автообновления"
+                            Click="OnCancelAutoClick"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      Padding="0,0,8,0">
+            <StackPanel x:Name="ItemsHost"/>
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock x:Name="StatusText" FontSize="11.5" VerticalAlignment="Center"
+                       Foreground="{StaticResource MutedBrush}"
+                       Text="Проверка…"/>
+            <Button x:Name="CloseButton" Style="{StaticResource SmallButton}"
+                    Content="Закрыть" HorizontalAlignment="Right"
+                    IsCancel="True" Click="OnCloseClick"/>
+        </Grid>
+    </Grid>
+</Window>

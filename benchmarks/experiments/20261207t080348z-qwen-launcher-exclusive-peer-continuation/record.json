@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "id": "20261207t080348z-qwen-launcher-exclusive-peer-continuation",
+  "task": "Launcher auto-update prototype · resumed Harness task on exclusive Qwen Peer 500K",
+  "status": "partial",
+  "started_at": "2026-12-07T08:03:48.551723+00:00",
+  "finished_at": "2026-12-07T08:08:03.513404+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "server_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "gpu_binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High",
+      "output_budget_policy": "Harness request budgets",
+      "peer_exclusive": true,
+      "spec": 8,
+      "drafter": "mtp",
+      "suffix_draft": 0,
+      "relaxed_drafting": false,
+      "expert_cache": 4600
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5617,
+      "cpu": null,
+      "basis": "Expert cache slots at the confirmed working server start."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 254.961681,
+    "api_requests": 16,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": 7633.1,
+    "decode_tokens_per_s": 104.75,
+    "ttft_s": 34.154,
+    "prompt_tokens_total": 4175213,
+    "output_tokens_total": 11814,
+    "cached_tokens_total": 3918989,
+    "peak_prompt_tokens": 267823,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "available_ram_mib": 16722,
+      "scope": "Final health snapshot; no process peak inferred"
+    }
+  },
+  "prompt": {
+    "path": "protocol.json",
+    "sha256": "2acf9f712b7019b5e3d4bff84f51de17b1cbcc29af6237898e4d67c6fcf62669"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "c95a226300b108660bcce7743fbb4c00973f66f5c2e3cf22b0426cee8eaf234e"
+  },
+  "checks": [
+    {
+      "name": "Continuation on the exclusive Peer endpoint",
+      "status": "pass",
+      "evidence": {
+        "path": "requests.json",
+        "sha256": "b7f5ff951c2fcb0dc69ab090cf839ce07fb3450354d106a6b6e196f03ef8682f"
+      }
+    },
+    {
+      "name": "Published Launcher source test cases",
+      "status": "pass",
+      "evidence": {
+        "path": "launcher-checks.json",
+        "sha256": "5e1a6cdcecfba9e336c60f9b63c242b096ed7a22f929911cf7bed595a5ada9c1"
+      }
+    },
+    {
+      "name": "Off-screen update-window and version display smoke",
+      "status": "pass",
+      "evidence": {
+        "path": "launcher-checks.json",
+        "sha256": "5e1a6cdcecfba9e336c60f9b63c242b096ed7a22f929911cf7bed595a5ada9c1"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Connect the real local build, comparison and switch hooks and validate an actual auto-upgrade."
+  ],
+  "visual_limitations": [
+    "Off-screen WPF smoke; no interactive desktop or DPI survey in this experiment."
+  ],
+  "notes": [
+    "Earlier RAM guard interruptions and the overlapping reload are documented in the exclusive-placement benchmark.",
+    "Tool-call counts from the client trajectory and private inference payloads were outside this export."
+  ],
+  "supporting_files": [
+    {
+      "path": "requests.json",
+      "sha256": "b7f5ff951c2fcb0dc69ab090cf839ce07fb3450354d106a6b6e196f03ef8682f"
+    },
+    {
+      "path": "launcher-checks.json",
+      "sha256": "5e1a6cdcecfba9e336c60f9b63c242b096ed7a22f929911cf7bed595a5ada9c1"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>QwenLauncher.Core</RootNamespace>
+    <Description>Ядро Qwen Launcher: клиент Basalt, запуск локального сервера, машина состояний.</Description>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+</Project>

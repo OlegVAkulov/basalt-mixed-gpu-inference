@@ -233,3 +233,10 @@ The four Qwen4 SM86 Peer patches applied unchanged to upstream 0.7.1. CUDA MMQ p
 ## 2026-12-07 · Qwen4 Peer 500K with fewer host expert copies
 
 On the same patched Basalt 0.7.1 and weights, `--resident-experts --peer-exclusive` reduced the engine's pinned host expert allocation from 17.55 to 8.39 GiB. The isolated run returned the expected codes from its 490,015-token input and warm follow-up. Prefill was 6,354.5 tok/s, and cold TTFT was 77.506 s. Vision and the ordinary tool round-trip passed. A Harness retry auto-loaded the working endpoint during the ordinary comparison, which makes the observed system peaks incomparable. The owner-approved configuration was then loaded on the original working endpoint. [Report and protocol](../benchmarks/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md).
+
+
+## 2026-12-07 · Windows Launcher prototype and live continuation on exclusive Peer
+
+The resumed Harness task completed 16 API requests with HTTP 200 on the same working endpoint. The cold request read 252,799 tokens, and subsequent requests reused 99.91% of their combined input. Median decode was 104.75 tok/s. The separate Launcher test binary passed an off-screen smoke check and showed Basalt 0.7.1. The portable [Launcher source](../launcher/) passed all 45 local scenarios. Applying a real automatic engine update still requires configured build, comparison and switch scenarios.
+
+[Report and evidence](../benchmarks/experiments/20261207t080348z-qwen-launcher-exclusive-peer-continuation/report.md).
