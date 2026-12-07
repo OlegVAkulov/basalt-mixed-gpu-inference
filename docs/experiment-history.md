@@ -240,3 +240,10 @@ On the same patched Basalt 0.7.1 and weights, `--resident-experts --peer-exclusi
 The resumed Harness task completed 16 API requests with HTTP 200 on the same working endpoint. The cold request read 252,799 tokens, and subsequent requests reused 99.91% of their combined input. Median decode was 104.75 tok/s. The separate Launcher test binary passed an off-screen smoke check and showed Basalt 0.7.1. The portable [Launcher source](../launcher/) passed all 45 local scenarios. Applying a real automatic engine update still requires configured build, comparison and switch scenarios.
 
 [Report and evidence](../benchmarks/experiments/20261207t080348z-qwen-launcher-exclusive-peer-continuation/report.md).
+
+
+## 2026-12-07 · Qwen Launcher 1.2.0 acceptance
+
+The working shortcut was moved to Launcher 1.2.0 and the previous target was retained for rollback. The local report recorded 55/55 checks. An independent native smoke confirmed the update and link-copy controls and Basalt 0.7.1. The last 100 retained inference requests on exclusive Peer returned HTTP 200. Actual automated engine upgrade remains open after the build preflight and the idle guards for compare and switch.
+
+[Acceptance report and retained timings](../benchmarks/experiments/20261207t084308z-qwen-launcher-120-acceptance/report.md).

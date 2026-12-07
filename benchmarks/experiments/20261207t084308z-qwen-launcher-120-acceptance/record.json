@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "id": "20261207t084308z-qwen-launcher-120-acceptance",
+  "task": "Qwen Launcher 1.2.0 · Windows acceptance on exclusive Peer",
+  "status": "partial",
+  "started_at": "2026-12-07T08:43:08.977632+00:00",
+  "finished_at": "2026-12-07T09:18:31.314736+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "server_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "gpu_binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High",
+      "output_budget_policy": "Harness request budgets",
+      "peer_exclusive": true,
+      "spec": 8,
+      "drafter": "mtp",
+      "suffix_draft": 0
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5617,
+      "cpu": null,
+      "basis": "Expert cache slots at the confirmed live server start."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 2122.337104,
+    "api_requests": 100,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": 100.5,
+    "ttft_s": 0.3805,
+    "prompt_tokens_total": 34765936,
+    "output_tokens_total": 82548,
+    "cached_tokens_total": 34104998,
+    "peak_prompt_tokens": 399695,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "scope": "Retained monitor tail, with a post-run RAM sample only",
+      "available_ram_mib": 11034
+    }
+  },
+  "prompt": {
+    "path": "protocol.json",
+    "sha256": "edb7036fbd327f5dcac21583606697408b2f9ff40e0f41821caa4cb8d364e766"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "85c4482b33f52ddb92eac0f85c1d2a993c4b5e2001b4c09d4020f23dfc32212f"
+  },
+  "checks": [
+    {
+      "name": "Working shortcut and preserved fallback",
+      "status": "pass",
+      "evidence": {
+        "path": "launcher-checks.json",
+        "sha256": "90f21b5c01d0218506c367ee21fa84dfb04c3a68cf390788c1c382eb6ad713f8"
+      }
+    },
+    {
+      "name": "Independent window and update-control smoke",
+      "status": "pass",
+      "evidence": {
+        "path": "launcher-checks.json",
+        "sha256": "90f21b5c01d0218506c367ee21fa84dfb04c3a68cf390788c1c382eb6ad713f8"
+      }
+    },
+    {
+      "name": "Fifty-five scenarios in the local test report",
+      "status": "pass",
+      "evidence": {
+        "path": "launcher-checks.json",
+        "sha256": "90f21b5c01d0218506c367ee21fa84dfb04c3a68cf390788c1c382eb6ad713f8"
+      }
+    },
+    {
+      "name": "Successful HTTP outcomes in the retained window",
+      "status": "pass",
+      "evidence": {
+        "path": "requests.json",
+        "sha256": "9e9581e8f8633bbaf7bd97b86c5a59bbfbc12982cb33d0853b1c98300b54cb12"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Complete a candidate CUDA build using the new hook and exercise real compare and switch with an idle test endpoint."
+  ],
+  "visual_limitations": [
+    "Off-screen WPF smoke. Interactive link click and DPI scaling were outside this check."
+  ],
+  "notes": [
+    "The result is bounded by the 100-request monitor buffer.",
+    "No automatic engine upgrade was performed in this run."
+  ],
+  "supporting_files": [
+    {
+      "path": "launcher-checks.json",
+      "sha256": "90f21b5c01d0218506c367ee21fa84dfb04c3a68cf390788c1c382eb6ad713f8"
+    },
+    {
+      "path": "requests.json",
+      "sha256": "9e9581e8f8633bbaf7bd97b86c5a59bbfbc12982cb33d0853b1c98300b54cb12"
+    }
+  ]
+}
