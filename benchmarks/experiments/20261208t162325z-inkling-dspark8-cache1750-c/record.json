@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "20261208t162325z-inkling-dspark8-cache1750-c",
+  "task": "Inkling 2 Mini NVFP4 · DSpark 8 · C, 1750 main-GPU experts",
+  "status": "passed",
+  "started_at": "2026-12-08T16:23:25.106806+00:00",
+  "finished_at": "2026-12-08T16:28:44.304411+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "da5506e6df791a3f298d0eac0ac9210e6ca9af1b",
+    "gpu_source_revision": "cf9bc5c246226892e3d84261efe1647b0584c1eb",
+    "server_source_revision": "cf9bc5c246226892e3d84261efe1647b0584c1eb",
+    "gpu_binary_sha256": "9cbadd618be019738a9ed9480706d5be97cf4e1f6de0c2da9aa8261ba124c283",
+    "patches": [
+      "patches/inkling-sm86-da5506e6/01-ampere-peer-inkling.patch",
+      "patches/inkling-sm86-da5506e6/02-inkling-peer-correctness.patch"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 8,
+      "vision": "off",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": "Stock basalt-bench Inkling fixture limits",
+      "expert_cache_main": 1750,
+      "gpu_mode": "peer"
+    },
+    "expert_placement": {
+      "primary": 1750,
+      "peer": 1322,
+      "cpu": 0,
+      "basis": "Engine load report, initial expert counts"
+    }
+  },
+  "metrics": {
+    "elapsed_s": 319.197605,
+    "api_requests": null,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": 1871.285,
+    "decode_tokens_per_s": 174.0907022860135,
+    "ttft_s": 59.16095,
+    "prompt_tokens_total": 379476,
+    "output_tokens_total": 20348,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 110568,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 13464
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 10616
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "samples": 102,
+      "nominal_interval_s": 3,
+      "scope": "Whole-device VRAM and system available RAM"
+    },
+    "system_ram_available_min_sampled_mib": 12226
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Both benchmark repetitions and active DSpark",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "b37ae3790e3b33ae0fd0e3b39bf4b8dd6eb380c091770feedd72f11070d45238"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": [
+    "Weighted decode rate covers the six decode-only requests.",
+    "The prefill and TTFT fields summarize the two longest fixtures.",
+    "Device-wide samples include other applications. Semantic quality and Vision require separate tests."
+  ],
+  "outcome_summary": "12 requests completed. Decode 174.1 tok/s, DSpark accepted 84.5% of proposed tokens."
+}

@@ -1,0 +1,55 @@
+{
+  "arm": "A",
+  "exit_code": 1,
+  "started_at": "2026-12-08T16:17:08.389025+00:00",
+  "finished_at": "2026-12-08T16:17:11.490759+00:00",
+  "gpu_source_revision": "da5506e6df791a3f298d0eac0ac9210e6ca9af1b",
+  "gpu_binary_sha256": "00391be4c98278baa0e282a682b51888c5e323434e6719d777aed40495f55b47",
+  "context_tokens": 131072,
+  "expert_cache": 2000,
+  "model_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b",
+  "placement": [
+    2000,
+    0
+  ],
+  "spec": 8,
+  "dspark_detected": true,
+  "decode_drafts_offered": 0,
+  "decode_drafts_accepted": 0,
+  "decode_draft_acceptance_pct": null,
+  "peer_arena_messages": [],
+  "decode_weighted_tps": null,
+  "summaries": [],
+  "results": [],
+  "request_events": [],
+  "sample_count": 1,
+  "start_available_ram_mib": 22812,
+  "minimum_available_ram_mib": 22815,
+  "gpus": [
+    {
+      "gpu": "RTX 5060 Ti",
+      "start_used_mib": 24,
+      "peak_used_mib": 24,
+      "peak_utilization_percent": 0,
+      "peak_power_w": 6.54,
+      "peak_temperature_c": 41.93
+    },
+    {
+      "gpu": "RTX 3060",
+      "start_used_mib": 4120,
+      "peak_used_mib": 4121,
+      "peak_utilization_percent": 31,
+      "peak_power_w": 19.47,
+      "peak_temperature_c": 55.88
+    }
+  ],
+  "errors": [
+    {
+      "stage": "load",
+      "kv_required_mib": 2668,
+      "kv_available_mib": 2142
+    }
+  ],
+  "driver": null,
+  "cuda_driver": null
+}

@@ -11,6 +11,8 @@ All three builds use the same [upstream main snapshot](https://github.com/jesdga
 
 Inkling 2 Mini NVFP4 used the same weight SHA-256 in every arm. Context 131,072, FP8 KV, spec 0, disk conversation cache disabled, seed 28037. The upstream Inkling benchmark fixtures ran sequentially, two repetitions per arm. The longest fixture contained 110,568 actual input tokens.
 
+The follow-up [tests A and C with DSpark spec 8](inkling-sm86-dspark8.md) on the same fixtures, with a matching cap of 1,750 primary experts.
+
 ## Auto-placement run
 
 - [A](../benchmarks/experiments/20261208t153856z-inkling-sm86-auto-a/record.json). Both benchmark repetitions completed. Weighted decode 77.9 tok/s.
