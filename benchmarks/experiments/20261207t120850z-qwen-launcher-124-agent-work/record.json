@@ -3,8 +3,8 @@
   "id": "20261207t120850z-qwen-launcher-124-agent-work",
   "task": "Qwen Launcher 1.2.4 · local Qwen builds a Windows app",
   "status": "partial",
-  "started_at": "2026-12-07T15:08:50.012685+03:00",
-  "finished_at": "2026-12-07T15:09:54.870688+03:00",
+  "started_at": "2026-12-07T12:08:50.012685+00:00",
+  "finished_at": "2026-12-07T12:09:54.870688+00:00",
   "runtime": {
     "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
     "gpu_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
