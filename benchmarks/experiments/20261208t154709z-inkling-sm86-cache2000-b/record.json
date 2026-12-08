@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "20261208t154709z-inkling-sm86-cache2000-b",
+  "task": "Inkling 2 Mini NVFP4 · Basalt A/B/C · B, cache2000",
+  "status": "passed",
+  "started_at": "2026-12-08T15:47:09.512455+00:00",
+  "finished_at": "2026-12-08T15:55:51.891566+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "da5506e6df791a3f298d0eac0ac9210e6ca9af1b",
+    "gpu_source_revision": "046e6b0daf9138b6d10282d59bc256aa23505b39",
+    "server_source_revision": "046e6b0daf9138b6d10282d59bc256aa23505b39",
+    "gpu_binary_sha256": "a9d89c575e434c6e08ab00072bd3345dcedaadcad06dce485b1f390685e23447",
+    "patches": [
+      "patches/inkling-sm86-da5506e6/01-ampere-peer-inkling.patch"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 0,
+      "vision": "off",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": "Stock basalt-bench Inkling fixture limits",
+      "expert_cache_main": 2000,
+      "gpu_mode": "peer"
+    },
+    "expert_placement": {
+      "primary": 2000,
+      "peer": 1072,
+      "cpu": 0,
+      "basis": "Initial engine load report, expert counts"
+    }
+  },
+  "metrics": {
+    "elapsed_s": 522.379111,
+    "api_requests": null,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": 1901.88,
+    "decode_tokens_per_s": 63.58745650484467,
+    "ttft_s": 58.2485,
+    "prompt_tokens_total": 379476,
+    "output_tokens_total": 20548,
+    "cached_tokens_total": 0,
+    "peak_prompt_tokens": 110568,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 13460
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 10125
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "samples": 166,
+      "nominal_interval_s": 3,
+      "scope": "Whole-device VRAM and system available RAM, local NVML/CIM samples"
+    },
+    "system_ram_available_min_sampled_mib": 14090
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Two decode and prefill repetitions",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "e7212876ee95899130f683cc89c6809d21a93a7e7838cdbe0ff654d8d0174b98"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": [
+    "Prefill field is the mean engine rate for the longest fixture. Decode is the output-token-weighted rate over the decode-only fixtures.",
+    "Synthetic upstream token fixtures, no semantic output or Vision checks in these timing records.",
+    "Per-device samples include background display applications."
+  ],
+  "outcome_summary": "Both benchmark repetitions completed. Weighted decode 63.6 tok/s."
+}

@@ -1,0 +1,640 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index d90f43a9..07a9885d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -31,6 +31,7 @@ option(WERROR "Treat compiler warnings as errors" OFF)
+ # Optional peer architectures: building the peer-tier kernels for sm_89 (Ada) in addition to sm_120
+ # allows a non-Blackwell card to serve as the expert tier, but adds build time.
+ option(PEER_ADA "Compile peer kernels for sm_89 (Ada) in addition to sm_120" OFF)
++option(PEER_AMPERE "Compile peer kernels for sm_86 and sm_80 (Ampere) in addition to sm_120" OFF)
+ option(BASALT_NVTX "NVTX ranges and marks in domain basalt (header-only, no cost without a tool attached)" ON)
+ # The define and the include stay global on purpose: trace.hpp's inline Scope/mark must compile the same in every
+ # translation unit. A CUDA toolkit installed without its nvtx3 headers builds with NVTX off.
+@@ -70,8 +71,8 @@ endfunction()
+ # explicitly for the host-side programs that call the runtime themselves
+ find_package(CUDAToolkit REQUIRED)
+ # Main kernels (NVFP4 tensor cores, TMA, Blackwell instructions) compile for sm_120 only.
+-# When PEER_ADA is enabled, peer kernels (Q8_1/Q2_0 expert rows, standard CUDA) additionally compile
+-# for sm_89 (Ada) so a non-Blackwell card can serve as the expert tier.
++# When PEER_ADA or PEER_AMPERE is enabled, peer kernels (Q8_1/Q2_0 expert rows, standard CUDA) additionally
++# compile for sm_89 (Ada) or sm_86 / sm_80 (Ampere) so a non-Blackwell card can serve as the expert tier.
+ # cmake/target_arch.cmake has checked CMAKE_CUDA_ARCHITECTURES: one capability, 12.0 or 12.1 (BASALT_CUDA_CC).
+ if(CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13.0)
+   message(FATAL_ERROR "CUDA ${CMAKE_CUDA_COMPILER_VERSION}: basalt needs CUDA 13.0 or newer")
+@@ -863,10 +864,20 @@ basalt_embed_manifest(basalt-load)
+ endif()
+ 
+ # Peer-tier compilation: the expert-window decode kernels, the peer prefill mmq/iota kernels and the
+-# small utility kernels that run on the peer card additionally compile for sm_89 (Ada), so a non-Blackwell
+-# card can serve as the expert tier. Must be set BEFORE the targets that compile these files are defined.
++# small utility kernels that run on the peer card additionally compile for sm_89 (Ada) or sm_86/sm_80 (Ampere),
++# so a non-Blackwell card can serve as the expert tier. Both options may be on at once. Must be set
++# BEFORE the targets that compile these files are defined.
++set(BASALT_PEER_ARCH_FLAGS "")
+ if(PEER_ADA)
+   add_compile_definitions(BASALT_PEER_ADA=1)
++  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_89,code=sm_89")
++endif()
++if(PEER_AMPERE)
++  add_compile_definitions(BASALT_PEER_AMPERE=1)
++  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_86,code=sm_86")
++  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_80,code=sm_80")
++endif()
++if(BASALT_PEER_ARCH_FLAGS)
+   set_source_files_properties(
+     src/models/qwen4exp/kernels/dec_moe.cu
+     src/models/qwen4exp/kernels/dec_moe_peer_q0_m0.cu
+@@ -898,15 +909,16 @@ if(PEER_ADA)
+     src/prefill/mmq/instances/mmq_q4_k.cu
+     src/prefill/mmq/instances/mmq_q5_k.cu
+     src/prefill/mmq/instances/mmq_q6_k.cu
+-    src/prefill/mmq/instances/mmq_nvfp4.cu   # NVFP4 experts on the peer (integer per-16-scale dot, no FP4 tensor cores)
+     src/kernels/cuda/iq_kernels.cu
++    src/kernels/cuda/expert_plan.cu
++    src/models/inkling2/kernels/prompt_ops.cu
+     src/kernels/cuda/quantize_act.cu
+     src/kernels/cuda/wait_abort.cu
+     src/kernels/cuda/sampler.cu
+     src/kernels/cuda/elementwise.cu
+     src/models/deepseek41/prefill_ffn.cu   # swiglu_split_clamped: the activation of DeepSeek's peer prompt share
+     src/models/hy4flash/kernels/ops.cu     # swiglu_split_clamped: the activation of Hy4-flash's peer prompt share
+-    PROPERTIES COMPILE_OPTIONS "--generate-code=arch=compute_89,code=sm_89")
++    PROPERTIES COMPILE_OPTIONS "${BASALT_PEER_ARCH_FLAGS}")
+ endif()
+ 
+ # ---- kernels ----
+@@ -990,11 +1002,19 @@ set_source_files_properties(src/kernels/cuda/native_mmvq.cu
+     src/models/qwen4exp/kernels/q80_proxy.cu
+     src/models/qwen4exp/kernels/q80_vhead.cu
+     PROPERTIES COMPILE_OPTIONS "--use_fast_math")
+-if(PEER_ADA)
+-  # the two-stage head's share of the vocabulary (q80p_vhead) runs on the peer, behind its window; appended, since the
+-  # line above sets this file's options
+-  set_property(SOURCE src/models/qwen4exp/kernels/q80_vhead.cu APPEND PROPERTY COMPILE_OPTIONS
+-               "--generate-code=arch=compute_89,code=sm_89")
++
++# The peer serves its share of the LM head: with two cards the head is split by vocabulary
++# (src/models/qwen4exp/decode/verify/head_split.cpp) whenever the peer bandwidth earns a share - in the
++# expert-tier mechanism too, not only a layer split - so these kernels need the peer architecture as
++# well.  APPEND, and after the block above: COMPILE_OPTIONS is a single property, and a second
++# set_source_files_properties on the same source replaces whatever the first one set.
++if(BASALT_PEER_ARCH_FLAGS)
++  set_property(SOURCE
++      src/models/qwen4exp/kernels/q5k_head.cu
++      src/models/qwen4exp/kernels/q80_vhead.cu
++      src/models/qwen4exp/kernels/cvec.cu
++      src/kernels/cuda/native_mmvq.cu
++      APPEND PROPERTY COMPILE_OPTIONS ${BASALT_PEER_ARCH_FLAGS})
+ endif()
+ 
+ # ---- engine -----------------------------------------------------
+@@ -2666,10 +2686,10 @@ if(BUILD_TESTING)
+   target_link_libraries(peer_share_parity PRIVATE peer_share core ggml_quants ${_gpu_runtime_target})
+   basalt_gpu_test(NAME peer_share_parity COMMAND peer_share_parity)
+   set_tests_properties(peer_share_parity PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+-  if(PEER_ADA)
+-    # its SwiGLU runs on the second card, which may be the sm_89 peer
++  if(BASALT_PEER_ARCH_FLAGS)
++    # its SwiGLU runs on the second card, which may be an older peer
+     set_property(SOURCE tests/prefill/peer_share_parity.cu APPEND PROPERTY COMPILE_OPTIONS
+-                 "--generate-code=arch=compute_89,code=sm_89")
++                 ${BASALT_PEER_ARCH_FLAGS})
+   endif()
+   if(BASALT_MODEL_QWEN4EXP)
+   add_executable(prefill_pinned_copy_test tests/models/qwen4exp/prefill/prefill_pinned_copy_test.cpp)
+diff --git a/docs/configuration/gpus.md b/docs/configuration/gpus.md
+index 4cbc72e3..5864ba21 100644
+--- a/docs/configuration/gpus.md
++++ b/docs/configuration/gpus.md
+@@ -15,7 +15,7 @@ in `basalt` itself, in `basalt-bench` and in `basalt-probe`. The server also sup
+ - Cards are numbered as `nvidia-smi` numbers them. The first card listed is the main card; `all` is every visible card in order, so
+   GPU 0 is the main card. When `CUDA_VISIBLE_DEVICES` is set, the numbers count within its list.
+ - The main card must be Blackwell (sm_120). A later card must be sm_120 too, except a peer card of sm_89 (Ada) in a build with
+-  `-DPEER_ADA=ON` ([older peer card](#an-older-peer-card)).
++  `-DPEER_ADA=ON`, or of sm_86 (Ampere) in one with `-DPEER_AMPERE=ON` ([older peer card](#an-older-peer-card)).
+ - A number past the visible cards or a card listed twice stops the start with an error.
+ - **Idle cards:** with `gpu` unset and more cards visible, every model warns once at start (`GPU 1 (RTX 5060 Ti) unused; to use
+   more cards set gpu (0,1 or all) and gpu-mode`), in the CLI, the server and the bench. It is a warning, not an error. Naming a
+@@ -167,8 +167,8 @@ and the expert tiers across both cards.
+ 
+ ## An older peer card
+ 
+-One older architecture can be built for the peer's kernels: sm_89 (Ada), beside an sm_120 main card, with the `-DPEER_ADA=ON` build
+-flag (off by default to keep build times down). Without it, or for any other pre-Blackwell card, the card is refused at the start.
++Two older architectures can be built for the peer's kernels, each beside an sm_120 main card: sm_89 (Ada) with the
++`-DPEER_ADA=ON` build flag and sm_86 or sm_80 (Ampere) with `-DPEER_AMPERE=ON` (both off by default to keep build times down). Without it, or for any other pre-Blackwell card, the card is refused at the start.
+ What such a peer does:
+ 
+ - It holds experts and computes their rows with the standard-CUDA kernels (Q8_1/Q2_0, NVFP4 and the GGUF i-quant rows, dp4a
+@@ -182,7 +182,7 @@ What such a peer does:
+   experts on the FP4 tensor cores, so beside it the peer's share binds a chunk sooner: Flash-Next's peer takes NVFP4 chunks up to
+   767 rows (RTX 5090 with an RTX 4080 peer: x1.36 at 512 rows; with 2,559 rows the share was x0.85 at 1,000 rows and x0.69 at 2,048).
+ - Flash-Next's two-stage verify head gives the peer its share of the vocabulary (`q80p_vhead`), as on an sm_120 peer.
+-- Flash-Next, GLM-5.3-Flash, DeepSeek and Hy4-flash take an sm_89 peer (DeepSeek and Hy4-flash stage their prompt-share
++- Flash-Next, GLM-5.3-Flash, DeepSeek and Hy4-flash take an sm_89 or sm_86 peer (DeepSeek and Hy4-flash stage their prompt-share
+   activation there too); the 27B and Inkling refuse the card (`gpu-mode peer: GPU 1 (RTX 4060 Ti) is sm_89; Qwen3.8-27B runs peer on sm_120 cards`).
+   Split and tensor need sm_120 cards
+   (`gpu-mode split: GPU 1 (RTX 4060 Ti) is sm_89; split and tensor run on sm_120 cards`).
+diff --git a/docs/platforms.md b/docs/platforms.md
+index 84c43c2a..76209a33 100644
+--- a/docs/platforms.md
++++ b/docs/platforms.md
+@@ -4,7 +4,7 @@ Linux x64 and Windows x64 with NVIDIA Blackwell (sm_120), and Arm64 with an inte
+ Spark and Windows on Arm on the RTX Spark laptops, described in [arm64](arm64.md). Linux x64 is where the engine is tested and
+ benchmarked. CI builds all but Windows on Arm and runs the CPU tests on each. The GPU tests and the quality suite need a card.
+ 
+-The main card is always sm_120, with one exception in the multi-GPU tier: when built with `-DPEER_ADA=ON`, a second card of sm_89 (Ada) can be a Flash-Next, GLM-5.3-Flash, DeepSeek or Hy4-flash peer that holds and
++The main card is always sm_120, with one exception in the multi-GPU tier: when built with `-DPEER_ADA=ON` or `-DPEER_AMPERE=ON`, a second card of sm_89 (Ada) or sm_86 / sm_80 (Ampere) can be a Flash-Next, GLM-5.3-Flash, DeepSeek or Hy4-flash peer that holds and
+ computes experts (`gpu-mode peer`, [GPUs](configuration/gpus.md#an-older-peer-card)); every other path and every other
+ architecture is Blackwell-only.
+ 
+diff --git a/include/basalt/core/peer_experts.hpp b/include/basalt/core/peer_experts.hpp
+index b8511d07..ee29f31a 100644
+--- a/include/basalt/core/peer_experts.hpp
++++ b/include/basalt/core/peer_experts.hpp
+@@ -254,6 +254,7 @@ private:
+     std::vector<int32_t> row_of_;                     ///< compact row -> original entry
+     int64_t launched_rows_ = 0;
+     bool launched_direct_ = false;
++    bool staged_layout_ = false;
+     int64_t n_embd_ = 0;                              ///< activation width of the launched shares
+     float* rows_map_ = nullptr;                       ///< open_plain's rows as this card addresses them
+     void* meta_map_ = nullptr;                        ///< open_plain: the plan staging as this card addresses it
+diff --git a/include/basalt/program/gpu_select.hpp b/include/basalt/program/gpu_select.hpp
+index 5270324e..71be2b5f 100644
+--- a/include/basalt/program/gpu_select.hpp
++++ b/include/basalt/program/gpu_select.hpp
+@@ -48,7 +48,7 @@ bool parse_gpu_mode(const std::string& text, GpuMode& out, std::string& err);
+ 
+ /// Whether the card can be the main card: compute capability 12.0, or unknown (nothing to check against).
+ bool gpu_main_supported(const GpuCard& c);
+-/// Whether the card can be a second card: as the main card, or 8.9 in a build with -DPEER_ADA=ON.
++/// Whether the card can be a peer: the main architecture or a configured Ada or Ampere architecture.
+ bool gpu_peer_supported(const GpuCard& c);
+ 
+ /// "GPU 1 (RTX 5060 Ti)": the visible number the user types, and the name when known.
+@@ -73,7 +73,7 @@ GpuChoice choose_gpus(const GpuSpec& spec, GpuMode mode, const std::string& shar
+ /// What a model runs: the most cards each mode takes, 0 = the model does not run it.
+ struct GpuModes {
+     int peer = 0, split = 0, tensor = 0;
+-    bool peer_ada = false;          ///< its peers' kernels are among those a -DPEER_ADA=ON build compiles for sm_89
++    bool peer_ada = false;          ///< model has the kernels needed for an older expert-tier peer
+ };
+ 
+ /// Empty when `model` runs the choice's mode on that many cards of `visible`; else the refusal naming the model and the
+diff --git a/src/core/peer_experts.cpp b/src/core/peer_experts.cpp
+index 79985d3e..dc0b111c 100644
+--- a/src/core/peer_experts.cpp
++++ b/src/core/peer_experts.cpp
+@@ -99,6 +99,7 @@ void PeerExperts::close() {
+     marks_.clear();
+     marks_made_ = 0;
+     d_x_ = d_out_ = h_x_ = h_out_ = nullptr;
++    staged_layout_ = false;
+     d_meta_ = h_meta_ = d_scratch_ = nullptr;
+     d_q8_ = nullptr;
+     stream_ = refill_ = nullptr;
+@@ -221,6 +222,7 @@ bool PeerExperts::open_plain(int device, int64_t n_layers, int64_t n_expert, int
+     hold_.assign((size_t) (n_layers * n_expert), 0);
+     On on(device);
+     device_ = device;
++    staged_layout_ = rows == nullptr;
+     const size_t row_bytes = (size_t) n_embd * sizeof(float);
+     constexpr int kMarks = 256;   // marks outstanding at once: a few exchanges per layer of two windows
+     marks_.assign(kMarks, nullptr);
+@@ -231,6 +233,10 @@ bool PeerExperts::open_plain(int device, int64_t n_layers, int64_t n_expert, int
+         ck(cudaStreamCreateWithFlags(&stream_, cudaStreamNonBlocking), "stream", err) &&
+         ck(cudaStreamCreateWithFlags(&refill_, cudaStreamNonBlocking), "read stream", err) &&
+         ck(rows ? cudaHostGetDevicePointer((void**) &rows_map_, rows, 0) : cudaSuccess, "mapped rows", err) &&
++        ck(staged_layout_ ? cudaHostAlloc((void**) &h_x_, row_bytes * g_cap, cudaHostAllocPortable) : cudaSuccess,
++           "layout input staging", err) &&
++        ck(staged_layout_ ? cudaHostAlloc((void**) &h_out_, row_bytes * g_cap, cudaHostAllocPortable) : cudaSuccess,
++           "layout result staging", err) &&
+         ck(cudaHostAlloc(&h_meta_, sizeof(Meta), cudaHostAllocPortable | cudaHostAllocMapped), "plan staging", err) &&
+         ck(cudaHostGetDevicePointer(&meta_map_, h_meta_, 0), "mapped plan", err) &&
+         ck(cudaHostAlloc((void**) &go_, 64, cudaHostAllocPortable | cudaHostAllocMapped), "plan word", err) &&
+@@ -374,13 +380,20 @@ bool PeerExperts::plan(int64_t layer, const int32_t* ids, int64_t n_tok, int64_t
+                        int& rows, std::string& err) {
+     row_of_.clear();
+     groups = rows = 0;
++    if (layer < 0 || layer >= n_layers_ || n_tok < 0 || k <= 0 || n_tok > g_cap / k || (n_tok && kind && !ids)) {
++        err = "peer experts: invalid window coordinates";
++        return false;
++    }
+     const int64_t n = n_tok * k;
+-    bool ok = n <= g_cap;
+-    if (!ok) err = "peer experts: window too large";
++    bool ok = true;
+     Meta& m = *(Meta*) h_meta_;
+     // distinct experts in routing order; each one's entries become compact rows
+     for (int64_t i = 0; ok && kind && i < n; ++i) {
+         if (kind[i] != 2) continue;
++        if (ids[i] < 0 || ids[i] >= n_expert_) {
++            err = "peer experts: expert index is outside the residency table";
++            return false;
++        }
+         bool seen = false;
+         for (int64_t j = 0; j < i; ++j)
+             if (kind[j] == 2 && ids[j] == ids[i]) { seen = true; break; }
+@@ -565,16 +578,20 @@ bool PeerExperts::run_fetched(std::string& err) {
+ 
+ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout& L, const float* x, const int32_t* ids,
+                                 int64_t n_tok, int64_t k, const int32_t* kind, std::string& err, float* out) {
+-    const bool direct = out != nullptr;
++    const bool direct = out != nullptr && !staged_layout_;
+     launched_direct_ = false;
+     launched_rows_ = 0;
+     int groups = 0, rows = 0;
+     if (!plan(layer, ids, n_tok, k, kind, groups, rows, err)) return false;
+     if (groups == 0) return true;
++    if (!x || (!direct && (!h_x_ || !h_out_)) || L.n_embd != n_embd_) {
++        err = "peer experts: incompatible layout buffers";
++        return false;
++    }
+     launched_rows_ = rows;
+     On on(device_);
+     const cudaStream_t s = stream_;
+-    // direct: x is the verifier's pinned (portable) doorbell row block - copied from where it is
++    // A caller without persistent mapped output uses CUDA copies to the peer's own pinned staging.
+     if (!direct) std::memcpy(h_x_, x, (size_t) (n_tok * n_embd_) * sizeof(float));
+     if (!ck(cudaMemcpyAsync(d_x_, direct ? x : h_x_, (size_t) (n_tok * n_embd_) * sizeof(float), cudaMemcpyHostToDevice, s), "input", err) ||
+         !ck(cudaMemcpyAsync(d_meta_, h_meta_, sizeof(Meta), cudaMemcpyHostToDevice, s), "plan", err))
+@@ -589,6 +606,7 @@ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout
+         try {
+             basalt::kernels::scatter_rows_f32(d_out_, out, dm->out_row, rows, n_embd_, s);
+         } catch (const std::exception& e) { err = std::string("peer experts: scatter: ") + e.what(); return false; }
++        if (!ck(cudaGetLastError(), "scatter launch", err)) return false;
+         launched_direct_ = true;
+         return true;
+     }
+@@ -616,6 +634,10 @@ bool PeerExperts::finish(float* out, std::string& err) {
+     if (launched_rows_ == 0) return true;
+     if (!idle(err)) return false;
+     if (launched_direct_) { launched_rows_ = 0; return true; }
++    if (!out) {
++        err = "peer experts: staged results require an output buffer";
++        return false;
++    }
+     for (size_t r = 0; r < row_of_.size(); ++r)
+         std::memcpy(out + (size_t) row_of_[r] * n_embd_, h_out_ + r * n_embd_, (size_t) n_embd_ * sizeof(float));
+     launched_rows_ = 0;
+diff --git a/src/kernels/cuda/iq_kernels.cu b/src/kernels/cuda/iq_kernels.cu
+index 248d9bba..097f4717 100644
+--- a/src/kernels/cuda/iq_kernels.cu
++++ b/src/kernels/cuda/iq_kernels.cu
+@@ -3428,6 +3428,19 @@ int sm_count() {
+     return sms[dev];
+ }
+ 
++// The persistent expert kernels use TMA and their dependent launches require SM90 or newer.
++bool has_expert_pipeline() {
++    static std::atomic<int> capability[64] = {};
++    int dev = 0;
++    if (cudaGetDevice(&dev) != cudaSuccess || dev < 0 || dev >= 64) return false;
++    int major = capability[dev].load(std::memory_order_relaxed);
++    if (major == 0) {
++        if (cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, dev) != cudaSuccess) return false;
++        capability[dev].store(major, std::memory_order_relaxed);
++    }
++    return major >= 9;
++}
++
+ // The shared memory the stream grids take beyond 48 KB, set once a device for every instantiation.
+ template<int TY, int CT>
+ bool stream_smem_one() {
+@@ -3777,7 +3790,8 @@ void grouped_impl(const NativeExpertLayout& L, const unsigned long long* grp_ptr
+     block_q8_1* hq = (block_q8_1*) ((uint8_t*) scratch + 3 * fa);
+     const auto* X = (const block_q8_1*) x_q8_1;
+     const bool v1 = g_grouped_v1;
+-    const bool chain = g_gu2 >= 2 && !v1 && !g_old_kernels;   // SwiGLU and down as dependents
++    const bool pipeline = !v1 && !g_old_kernels && has_expert_pipeline();
++    const bool chain = g_gu2 >= 2 && pipeline;   // SwiGLU and down as dependents
+     int64_t gy = (v1 || grid_groups <= 0 || grid_groups > cap_groups) ? cap_groups : grid_groups;
+     if (chain && grid_groups <= 0 && g_dec_gy > 0 && gy > g_dec_gy) gy = g_dec_gy;
+     const dim3 ggu((unsigned) ((2 * L.n_ff + GU_ROWS - 1) / GU_ROWS), (unsigned) gy);
+@@ -3796,10 +3810,10 @@ void grouped_impl(const NativeExpertLayout& L, const unsigned long long* grp_ptr
+ #undef GU_MIX_CASE
+             default: basalt::log::error("basalt", "native_expert_grouped: gate %d / up %d", L.gu_type, L.up_type); std::exit(1);
+         }
+-    } else if (!v1 && !g_old_kernels && L.gu_type == 40 && cap_entries >= kStreamWide && cap_groups <= kNvMaxGroups &&
++    } else if (pipeline && L.gu_type == 40 && cap_entries >= kStreamWide && cap_groups <= kNvMaxGroups &&
+                L.n_embd == 2304 && L.n_ff % 16 == 0) {
+         launch_gu_stream<40, 2>(s, grp_ptr, grp_start, n_groups, ent_tok, X, L, gate, up);
+-    } else if (!v1 && !g_old_kernels && L.gu_type == 46 && cap_groups <= kNvMaxGroups && L.n_embd == 2304 && L.n_ff % 16 == 0) {
++    } else if (pipeline && L.gu_type == 46 && cap_groups <= kNvMaxGroups && L.n_embd == 2304 && L.n_ff % 16 == 0) {
+         gu_stream<46>(cap_entries, s, grp_ptr, grp_start, n_groups, ent_tok, X, L, gate, up);   // every row count: its bits
+     } else
+     switch (L.gu_type) {
+@@ -3853,9 +3867,9 @@ void grouped_impl(const NativeExpertLayout& L, const unsigned long long* grp_ptr
+     if (g_exp_phase == 1) return;
+     const int d_rows = (!g_old_kernels && L.n_ff == 640) ? (kDown40Type(L.d_type) ? 32 : (L.d_type == 42 ? 16 : 8)) : 8;
+     const dim3 gd((unsigned) ((L.n_embd + d_rows - 1) / d_rows), (unsigned) gy);
+-    if (!v1 && !g_old_kernels && L.d_type == 40 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 32 == 0) {
++    if (pipeline && L.d_type == 40 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 32 == 0) {
+         down_stream<40>(cap_entries, s, chain, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out);   // every row count: its bits
+-    } else if (!v1 && !g_old_kernels && L.d_type == 46 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 16 == 0) {
++    } else if (pipeline && L.d_type == 46 && cap_groups <= kNvMaxGroups && L.n_ff == 1152 && L.n_embd % 16 == 0) {
+         down_stream<46>(cap_entries, s, chain, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out);   // every row count: its bits
+     } else switch (L.d_type) {
+ #define DOWN_CASE(T) case T: launch_down<T>(gd, s, grp_ptr, grp_start, n_groups, ent_dst, hq, L, out, chain); break;
+diff --git a/src/models/inkling2/adapter.cpp b/src/models/inkling2/adapter.cpp
+index 9918a4c4..7257a38c 100644
+--- a/src/models/inkling2/adapter.cpp
++++ b/src/models/inkling2/adapter.cpp
+@@ -53,7 +53,7 @@ public:
+     bool pooled_slots(const program::CommonOptions& o) const override { return o.kv_pool; }
+     // on two cards (a gpu-mode) a prompt reads alone (Session::prefill_window_rows)
+     bool reads_beside(const program::CommonOptions& o) const override { return o.gpu_mode.find_first_not_of(" \t") == std::string::npos; }
+-    program::GpuModes gpu_modes() const override { return {2, 2, 0}; }
++    program::GpuModes gpu_modes() const override { return {2, 2, 0, true}; }
+ 
+     // --kv: attention caches as fp16 (default), fp8, scaled int8 or nvfp4; --spec, --draft-log: drafter windows
+     bool parse_flag(const std::string& a, model::FlagArgs& args, program::CommonOptions& o, int&) const override {
+diff --git a/src/models/inkling2/kernels/ops.cu b/src/models/inkling2/kernels/ops.cu
+index a1b4db49..e35a4ad4 100644
+--- a/src/models/inkling2/kernels/ops.cu
++++ b/src/models/inkling2/kernels/ops.cu
+@@ -584,16 +584,6 @@ __global__ void __launch_bounds__(kPrefetchThreads) expert_prefetch_kernel(const
+     if (acc == 0x9e3779b9u) *sink = acc;   // so the loads are not dropped as unused
+ }
+ 
+-__global__ void moe_combine_kernel(const float* __restrict__ out, const float* __restrict__ w, int k, float* __restrict__ y,
+-                                   const int32_t* __restrict__ ids) {
+-    const int r = blockIdx.y, c = blockIdx.x * blockDim.x + threadIdx.x;
+-    if (c >= kWidth) return;
+-    float acc = 0.f;
+-    for (int s = 0; s < k; ++s)
+-        if (!ids || ids[r * k + s] >= 0) acc = fmaf(w[r * k + s], out[((size_t) r * k + s) * kWidth + c], acc);
+-    y[(size_t) r * kWidth + c] = acc;
+-}
+-
+ __global__ void softcap_kernel(float* __restrict__ x, int n, int64_t ld, float cap) {
+     bk::pdl_wait();
+     bk::pdl_launch_dependents();
+@@ -994,12 +984,6 @@ void router_select_plan(const float* logits, const float* bias, int rows, int k,
+     check("router_select_plan");
+ }
+ 
+-void moe_combine(const float* out, const float* w, int rows, int k, float* y, void* stream, const int32_t* ids) {
+-    if (rows <= 0) return;
+-    moe_combine_kernel<<<dim3((kWidth + 255) / 256, (unsigned) rows), 256, 0, (cudaStream_t) stream>>>(out, w, k, y, ids);
+-    check("moe_combine");
+-}
+-
+ void softcap(float* x, int rows, int n, int64_t ld, float cap, void* stream) {
+     if (rows <= 0 || n <= 0 || cap <= 0.f) return;
+     bk::launch_pdl(softcap_kernel, dim3(256, (unsigned) rows), dim3(256), 0, (cudaStream_t) stream, x, n, ld, cap);
+diff --git a/src/models/inkling2/kernels/prompt_ops.cu b/src/models/inkling2/kernels/prompt_ops.cu
+index 8373b324..9aa05387 100644
+--- a/src/models/inkling2/kernels/prompt_ops.cu
++++ b/src/models/inkling2/kernels/prompt_ops.cu
+@@ -58,6 +58,24 @@ void remap_ids(int32_t* ids, int n, const int32_t* map, void* stream) {
+     check("remap_ids");
+ }
+ 
++namespace {
++__global__ void moe_combine_kernel(const float* __restrict__ out, const float* __restrict__ w, int k, float* __restrict__ y,
++                                   const int32_t* __restrict__ ids) {
++    const int r = blockIdx.y, c = blockIdx.x * blockDim.x + threadIdx.x;
++    if (c >= kWidth) return;
++    float acc = 0.f;
++    for (int s = 0; s < k; ++s)
++        if (!ids || ids[r * k + s] >= 0) acc = fmaf(w[r * k + s], out[((size_t) r * k + s) * kWidth + c], acc);
++    y[(size_t) r * kWidth + c] = acc;
++}
++}  // namespace
++
++void moe_combine(const float* out, const float* w, int rows, int k, float* y, void* stream, const int32_t* ids) {
++    if (rows <= 0) return;
++    moe_combine_kernel<<<dim3((kWidth + 255) / 256, (unsigned) rows), 256, 0, (cudaStream_t) stream>>>(out, w, k, y, ids);
++    check("moe_combine");
++}
++
+ void stage_to_ring(const void* k_stage, const void* v_stage, int64_t stage_cap, void* k_ring, void* v_ring, int64_t ring_cap,
+                    int64_t pos0, int rows, int keep, int row_bytes, void* stream) {
+     const int64_t end = pos0 + rows, first = end - keep > pos0 ? end - keep : pos0;
+diff --git a/src/models/inkling2/prompt.cpp b/src/models/inkling2/prompt.cpp
+index f244ca89..bcf971f5 100644
+--- a/src/models/inkling2/prompt.cpp
++++ b/src/models/inkling2/prompt.cpp
+@@ -148,6 +148,7 @@ void carve(Carve& c, Bufs& b, const Geometry& g, int chunk, bool has_tap = false
+ // One card's side of the prompt path: its chunk buffers, products and stream (the first card's: the reading session's).
+ struct Lane {
+     int device = 0;
++    bool block_scaled_tensor_cores = false;
+     Bufs b;
+     void* mem = nullptr;
+     mmq::Context mmq;
+@@ -476,6 +477,12 @@ public:
+ 
+     // The current card's chunk buffers and products.
+     bool init_lane(std::string& err) {
++        int major = 0;
++        if (cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, lane().device) != cudaSuccess) {
++            err = "cannot read the prompt card's compute capability";
++            return false;
++        }
++        lane().block_scaled_tensor_cores = major >= 12;
+         const bool has_tap = cur_ == 0 && m_.dspark() != nullptr;
+         Carve c;
+         carve(c, b(), g_, chunk_, has_tap);
+@@ -517,7 +524,8 @@ public:
+         for (int l = 0; l < g_.n_layers; ++l) {
+             const LayerWeights& w = m_.layer(l);
+             if (!lane_runs(l)) continue;
+-            if (w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) continue;
++            if (lane().block_scaled_tensor_cores &&
++                w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) continue;
+             if (!ready(w.gu_type, 2 * (int64_t) F) || !ready(w.d_type, E)) {
+                 (void) cudaStreamSynchronize(strm());
+                 return false;
+@@ -1040,10 +1048,10 @@ private:
+     bool local_experts(const LayerWeights& w, int n, int rows) {
+         const int E = g_.n_embd, F = g_.n_ff_exp, k = g_.n_used, pairs = rows * k;
+         bk::moe_sort(b().ids, rows, k, n, b().sort_scr, b().bounds, b().tok, b().dst, b().exp, strm());
+-        if (w.gu_type == kTypeNvfp4 && w.d_type == kTypeNvfp4 && fp4_shape()) {
++        if (lane().block_scaled_tensor_cores && w.gu_type == kTypeNvfp4 && w.d_type == kTypeNvfp4 && fp4_shape()) {
+             return experts_fp4(w, n, rows);
+         }
+-        if (w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) {
++        if (lane().block_scaled_tensor_cores && w.gu_type == kTypeMxfp8 && w.d_type == kTypeMxfp8 && mxfp8_shape()) {
+             return experts_mxfp8(w, n, rows);
+         }
+         mmq::quantize(b().nrm, b().tok, b().xq, w.gu_type, E, E, pairs, strm());
+diff --git a/src/models/qwen35/adapter.cpp b/src/models/qwen35/adapter.cpp
+index c55d32f5..62f9877b 100644
+--- a/src/models/qwen35/adapter.cpp
++++ b/src/models/qwen35/adapter.cpp
+@@ -4,6 +4,7 @@
+ #include "basalt/core/gpu_mem_info.hpp"
+ #include "models/qwen35/adapter.hpp"
+ 
++#include "basalt/core/cuda_cc.hpp"
+ #include "basalt/core/diag.hpp"
+ #include "basalt/kernels/moe_ffn.hpp"
+ #include "basalt/core/on_device.hpp"
+@@ -521,6 +522,14 @@ private:
+     // sized; without room on that card the mode is refused.
+     bool plan_stage(const GgufFile& gg, const dense::Geometry& g, const model::GpuCards& gpus, std::string& err) {
+         const int dev = gpus.cards[1].device;
++        // the prompt path's kernels are compiled for this build's own architecture only, and the peer's whole job
++        // here is the prompt split: -DPEER_ADA=ON / -DPEER_AMPERE=ON widen the expert kernels, which this model has
++        // none of. An older second card is refused rather than handed layers it has no kernel image for.
++        if (!core::cuda_cc_is_ours(gpus.cards[1].info.cc_major, gpus.cards[1].info.cc_minor)) {
++            err = "gpu-mode peer: " + gpus.cards[1].label + " reads no prompt layers; they run on " +
++                  core::cuda_cc_name() + " only";
++            return false;
++        }
+         {
+             const core::OnDevice on(dev);
+             if (!reserve_block(gg, dense::Options{}, stage_lo_, g.n_layers, err)) {
+diff --git a/src/prefill/mmq/mmq_common.cuh b/src/prefill/mmq/mmq_common.cuh
+index b08ac2a6..f95f7886 100644
+--- a/src/prefill/mmq/mmq_common.cuh
++++ b/src/prefill/mmq/mmq_common.cuh
+@@ -25,8 +25,8 @@
+ #define GGML_COMMON_IMPL_CUDA
+ #include "basalt/ggml/ggml_common.h"
+ 
+-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 890
+-#error "the MMQ kernels are built for compute capability 8.9 (an Ada peer) and 12.0 only"
++#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 800
++#error "the MMQ kernels are built for compute capability 8.0 / 8.6 / 8.9 (an older peer) and 12.0 only"
+ #endif
+ 
+ #define WARP_SIZE 32
+diff --git a/src/program/gpu_select.cpp b/src/program/gpu_select.cpp
+index b25fd451..3fbee9c2 100644
+--- a/src/program/gpu_select.cpp
++++ b/src/program/gpu_select.cpp
+@@ -175,15 +175,19 @@ std::string arch_name(const GpuCard& c) { return "sm_" + std::to_string(c.cc_maj
+ // A peer GPU runs only the expert tier's standard CUDA kernels (Q8_1/Q2_0 rows, shared-memory rings,
+ // doorbells), which a build with -DPEER_ADA=ON also compiles for sm_89 (Ada).
+ bool gpu_main_supported(const GpuCard& c) { return c.cc_major == 0 || core::cuda_cc_is_ours(c.cc_major, c.cc_minor); }
+-// sm_89 (Ada) is the one older architecture the peer kernels can be compiled for (when built with PEER_ADA);
+-// a peer card of any other pre-Blackwell arch (or an sm_89 card without PEER_ADA) is rejected here
++// sm_89 (Ada, -DPEER_ADA=ON) and sm_86 / sm_80 (Ampere, -DPEER_AMPERE=ON) are the older architectures the peer
++// kernels can be compiled for; a peer card of any other pre-Blackwell arch, or one whose option is off,
++// is rejected here
+ // rather than failing later with 'no kernel image' at the first peer launch.
+ bool gpu_peer_supported(const GpuCard& c) {
++    if (c.cc_major == 0 || core::cuda_cc_is_ours(c.cc_major, c.cc_minor)) return true;
+ #if defined(BASALT_PEER_ADA)
+-    return c.cc_major == 0 || core::cuda_cc_is_ours(c.cc_major, c.cc_minor) || (c.cc_major == 8 && c.cc_minor == 9);
+-#else
+-    return c.cc_major == 0 || core::cuda_cc_is_ours(c.cc_major, c.cc_minor);
++    if (c.cc_major == 8 && c.cc_minor == 9) return true;
+ #endif
++#if defined(BASALT_PEER_AMPERE)
++    if (c.cc_major == 8 && (c.cc_minor == 6 || c.cc_minor == 0)) return true;
++#endif
++    return false;
+ }
+ 
+ std::string gpu_label(const std::vector<GpuCard>& visible, int index) {
+@@ -260,18 +264,23 @@ GpuChoice choose_gpus(const GpuSpec& spec, GpuMode mode, const std::string& shar
+         for (double v : shares) sum += v;
+         for (double v : shares) c.shares.push_back(v / sum);
+     }
+-    // the cards after the main one: a peer takes this build's capability, or sm_89 in a -DPEER_ADA=ON build; split and tensor this capability only
++    // the cards after the main one: a peer takes this build's capability, or an older architecture the build was
++    // told to cover (sm_89 with -DPEER_ADA=ON, sm_86 and sm_80 with -DPEER_AMPERE=ON); split and tensor this capability only
+     for (size_t idx = 1; known && idx < count; ++idx) {
+         const GpuCard& g = visible[(size_t) c.cards[idx]];
+         const std::string who = gpu_label(visible, c.cards[idx]);
+-        const bool ada = g.cc_major == 8 && g.cc_minor == 9;
++        // the build flag that would cover this card as a peer, if one would
++        const std::string flag = (g.cc_major == 8 && g.cc_minor == 9) ? "-DPEER_ADA=ON"
++                               : (g.cc_major == 8 && (g.cc_minor == 6 || g.cc_minor == 0)) ? "-DPEER_AMPERE=ON"
++                                                                                           : std::string();
+         if (mode == GpuMode::Peer) {
+             if (!gpu_peer_supported(g))
+                 return refuse("gpu-mode peer: " + who + " is " + arch_name(g) +
+-                              (ada ? "; peer takes sm_89 in a -DPEER_ADA=ON build" : "; peer runs on " + core::cuda_cc_name() + " cards"));
++                              (!flag.empty() ? "; peer takes " + arch_name(g) + " in a " + flag + " build"
++                                             : "; peer runs on " + core::cuda_cc_name() + " cards"));
+         } else if (!gpu_main_supported(g)) {
+             return refuse("gpu-mode " + mode_text + ": " + who + " is " + arch_name(g) + "; split and tensor run on " + core::cuda_cc_name() + " cards" +
+-                          (ada ? " (peer takes sm_89 in a -DPEER_ADA=ON build)" : ""));
++                          (!flag.empty() ? " (peer takes " + arch_name(g) + " in a " + flag + " build)" : std::string()));
+         }
+     }
+     return c;
+@@ -294,10 +303,10 @@ std::string check_gpu_modes(const GpuChoice& c, const std::string& model, const
+         return head + " takes at most " + std::to_string(most) + " cards" +
+                (c.mode == GpuMode::Peer ? " (the main card and " + std::to_string(most - 1) + (most == 2 ? " peer)" : " peers)") : std::string()) +
+                "; gpu names " + std::to_string(c.cards.size());
+-    // an sm_89 peer (a -DPEER_ADA=ON build) runs only the peer kernels that build compiles for it
++    // Older peers run only the subset of expert-tier kernels compiled for their architecture.
+     for (size_t i = 1; c.mode == GpuMode::Peer && !m.peer_ada && i < c.cards.size(); ++i) {
+         const int k = c.cards[i];
+-        if (k >= 0 && (size_t) k < visible.size() && visible[(size_t) k].cc_major == 8 && visible[(size_t) k].cc_minor == 9)
++        if (k >= 0 && (size_t) k < visible.size() && !gpu_main_supported(visible[(size_t) k]))
+             return "gpu-mode peer: " + gpu_label(visible, k) + " is " + arch_name(visible[(size_t) k]) + "; " + model + " runs peer on " + core::cuda_cc_name() + " cards";
+     }
+     return {};
+diff --git a/tests/program/gpu_select_test.cpp b/tests/program/gpu_select_test.cpp
+index dc29bfa3..e8e02585 100644
+--- a/tests/program/gpu_select_test.cpp
++++ b/tests/program/gpu_select_test.cpp
+@@ -211,14 +211,28 @@ int main() {
+     {
+         const std::vector<GpuCard> v = {card(0, "RTX 5070 Ti", 12, kOursMinor, 896, 16), card(1, "RTX 3090", 8, 6, 936, 24),
+                                         card(2, "RTX 5090", 12, kOursMinor, 1792, 32), card(3, "RTX 5060 Ti", 12, kOursMinor, 448, 16)};
+-        CHECK_STR(pick("all", v, "peer").error, "gpu-mode peer: GPU 1 (RTX 3090) is sm_86; peer runs on " + kOurs + " cards");
++#if defined(BASALT_PEER_AMPERE)
++        CHECK_STR(pick("all", v, "peer").error, "");
++        CHECK_STR(check_gpu_modes(pick("0,1", v, "peer"), "Qwen4", GpuModes{2, 2, 0, true}, v), "");
++        CHECK_STR(check_gpu_modes(pick("0,1", v, "peer"), "Inkling-2-Mini", GpuModes{2, 2, 0, true}, v), "");
++        CHECK_STR(check_gpu_modes(pick("0,1", v, "peer"), "Unsupported model", GpuModes{2, 2, 0}, v),
++                  "gpu-mode peer: GPU 1 (RTX 3090) is sm_86; Unsupported model runs peer on " + kOurs + " cards");
++#else
++        CHECK_STR(pick("all", v, "peer").error, "gpu-mode peer: GPU 1 (RTX 3090) is sm_86; peer takes sm_86 in a -DPEER_AMPERE=ON build");
++#endif
+         CHECK_STR(pick("0,2,3", v, "peer").error, "");
+         CHECK_STR(cards(pick("3,2,0", v, "split")), "3,2,0");
+-        CHECK_STR(pick("0,1", v, "split").error, "gpu-mode split: GPU 1 (RTX 3090) is sm_86; split and tensor run on " + kOurs + " cards");
+-        CHECK_STR(pick("0,1", v, "tensor").error, "gpu-mode tensor: GPU 1 (RTX 3090) is sm_86; split and tensor run on " + kOurs + " cards");
++        CHECK_STR(pick("0,1", v, "split").error,
++                  "gpu-mode split: GPU 1 (RTX 3090) is sm_86; split and tensor run on " + kOurs + " cards (peer takes sm_86 in a -DPEER_AMPERE=ON build)");
++        CHECK_STR(pick("0,1", v, "tensor").error,
++                  "gpu-mode tensor: GPU 1 (RTX 3090) is sm_86; split and tensor run on " + kOurs + " cards (peer takes sm_86 in a -DPEER_AMPERE=ON build)");
+         GpuChoice c = pick("", v);
+         CHECK_STR(cards(c), "0");
++#if defined(BASALT_PEER_AMPERE)
++        CHECK_STR(c.warning, "GPU 1 (RTX 3090), GPU 2 (RTX 5090), GPU 3 (RTX 5060 Ti) unused; to use more cards set gpu (0,1 or all) and gpu-mode");
++#else
+         CHECK_STR(c.warning, "GPU 2 (RTX 5090), GPU 3 (RTX 5060 Ti) unused; to use more cards set gpu (0,1 or all) and gpu-mode");
++#endif
+         CHECK_STR(pick("1", v).error, "gpu 1: GPU 1 (RTX 3090) is sm_86; the main card must be " + kOurs);
+         CHECK_STR(pick("1,0", v, "peer").error, "gpu 1,0: GPU 1 (RTX 3090) is sm_86; the main card must be " + kOurs);
+     }
+@@ -238,6 +252,28 @@ int main() {
+ #else
+         CHECK_STR(pick("0,1", v, "peer").error, "gpu-mode peer: GPU 1 (RTX 4060 Ti) is sm_89; peer takes sm_89 in a -DPEER_ADA=ON build");
+         CHECK_STR(pick("all", v, "peer").error, "gpu-mode peer: GPU 1 (RTX 4060 Ti) is sm_89; peer takes sm_89 in a -DPEER_ADA=ON build");
++#endif
++    }
++    // A data-centre Ampere card (sm_80): the Ampere option covers the line, not only sm_86
++    {
++        const std::vector<GpuCard> v = {card(0, "RTX 5090", 12, kOursMinor, 1792, 32), card(1, "A100-PCIE-40GB", 8, 0, 1555, 40)};
++        CHECK_STR(pick("1,0", v, "peer").error, "gpu 1,0: GPU 1 (A100-PCIE-40GB) is sm_80; the main card must be " + kOurs);
++        CHECK_STR(pick("1", v).error, "gpu 1: GPU 1 (A100-PCIE-40GB) is sm_80; the main card must be " + kOurs);
++        CHECK_STR(pick("0,1", v, "split").error,
++                  "gpu-mode split: GPU 1 (A100-PCIE-40GB) is sm_80; split and tensor run on " + kOurs +
++                      " cards (peer takes sm_80 in a -DPEER_AMPERE=ON build)");
++#if defined(BASALT_PEER_AMPERE)
++        CHECK_STR(cards(pick("0,1", v, "peer")), "0,1");
++        CHECK_STR(cards(pick("all", v, "peer")), "0,1");
++        CHECK_STR(check_gpu_modes(pick("0,1", v, "peer"), "Qwen4", GpuModes{2, 2, 0, true}, v), "");
++        CHECK_STR(check_gpu_modes(pick("0,1", v, "peer"), "Inkling-2-Mini", GpuModes{2, 2, 0, true}, v), "");
++        CHECK_STR(check_gpu_modes(pick("0,1", v, "peer"), "Unsupported model", GpuModes{2, 2, 0}, v),
++                  "gpu-mode peer: GPU 1 (A100-PCIE-40GB) is sm_80; Unsupported model runs peer on " + kOurs + " cards");
++#else
++        CHECK_STR(pick("0,1", v, "peer").error,
++                  "gpu-mode peer: GPU 1 (A100-PCIE-40GB) is sm_80; peer takes sm_80 in a -DPEER_AMPERE=ON build");
++        CHECK_STR(pick("all", v, "peer").error,
++                  "gpu-mode peer: GPU 1 (A100-PCIE-40GB) is sm_80; peer takes sm_80 in a -DPEER_AMPERE=ON build");
+ #endif
+     }
+     // A laptop's own card beside a desktop card in an enclosure: the order is the user's, and unset is GPU 0 alone.

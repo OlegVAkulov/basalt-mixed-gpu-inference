@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "20261208t154552z-inkling-sm86-auto-c",
+  "task": "Inkling 2 Mini NVFP4 · Basalt A/B/C · C, auto",
+  "status": "failed",
+  "started_at": "2026-12-08T15:45:52.160000+00:00",
+  "finished_at": "2026-12-08T15:45:54.987134+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "da5506e6df791a3f298d0eac0ac9210e6ca9af1b",
+    "gpu_source_revision": "cf9bc5c246226892e3d84261efe1647b0584c1eb",
+    "server_source_revision": "cf9bc5c246226892e3d84261efe1647b0584c1eb",
+    "gpu_binary_sha256": "9cbadd618be019738a9ed9480706d5be97cf4e1f6de0c2da9aa8261ba124c283",
+    "patches": [
+      "patches/inkling-sm86-da5506e6/01-ampere-peer-inkling.patch",
+      "patches/inkling-sm86-da5506e6/02-inkling-peer-correctness.patch"
+    ],
+    "model": {
+      "repository": "nathaninline/Inkling-2-Mini-NVFP4-Basalt",
+      "revision": "362d4b0db92b8f934cf0d0e317f4cb2180c035f2",
+      "quantization": "NVFP4",
+      "weights_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b"
+    },
+    "inference": {
+      "context_tokens": 131072,
+      "kv_cache": "fp8",
+      "dspark_spec": 0,
+      "vision": "off",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": "Stock basalt-bench Inkling fixture limits",
+      "expert_cache_main": null,
+      "gpu_mode": "peer"
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": null
+    }
+  },
+  "metrics": {
+    "elapsed_s": 2.827134,
+    "api_requests": null,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": null,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 24
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 4852
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "samples": 1,
+      "nominal_interval_s": 3,
+      "scope": "Whole-device VRAM and system available RAM, local NVML/CIM samples"
+    },
+    "system_ram_available_min_sampled_mib": 22137
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Two decode and prefill repetitions",
+      "status": "fail",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "45ca74a4dbb123109880bdcc1fffe8d58a1bf72eece887ec34ab579650828562"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "stage": "load",
+      "kv_required_mib": 2152,
+      "kv_available_mib": 1389
+    }
+  ],
+  "unfinished": [
+    "Full decode/prefill benchmark"
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Prefill field is the mean engine rate for the longest fixture. Decode is the output-token-weighted rate over the decode-only fixtures.",
+    "Synthetic upstream token fixtures, no semantic output or Vision checks in these timing records.",
+    "Per-device samples include background display applications."
+  ],
+  "outcome_summary": "Load refused before READY. The 131,072-token KV pool needed 2,152 MiB on the primary GPU, with 1,389 MiB available."
+}

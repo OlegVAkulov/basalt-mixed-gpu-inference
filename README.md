@@ -44,6 +44,8 @@ The Inkling follow-up used the [370,688-token Windows Peer profile](configs/inkl
 
 [Append-only experiment records](benchmarks/experiments/README.md) include all outcomes and link to measurements, checks and artifacts. [Recording and publication procedure](docs/experiments.md).
 
+The December 8 follow-up uses fresh upstream commit da5506e6 and tests Inkling NVFP4 on one GPU and two mixed GPUs with matched settings. [A/B/C measurements, the initial KV load failure, and reproducible patches](docs/inkling-sm86-da5506e6.md).
+
 ## Release and Hugging Face
 
 [GitHub Release v0.1.0](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.1.0) · [Hugging Face Dataset](https://huggingface.co/datasets/OlegAkulov/basalt-mixed-gpu-benchmarks) · [Hugging Face Space](https://huggingface.co/spaces/OlegAkulov/basalt-mixed-gpu-lab)

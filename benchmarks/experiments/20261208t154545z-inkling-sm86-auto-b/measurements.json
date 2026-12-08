@@ -1,0 +1,49 @@
+{
+  "arm": "B",
+  "exit_code": 1,
+  "started_at": "2026-12-08T15:45:45.961000+00:00",
+  "finished_at": "2026-12-08T15:45:48.849148+00:00",
+  "gpu_source_revision": "046e6b0daf9138b6d10282d59bc256aa23505b39",
+  "gpu_binary_sha256": "a9d89c575e434c6e08ab00072bd3345dcedaadcad06dce485b1f390685e23447",
+  "context_tokens": 131072,
+  "expert_cache": null,
+  "model_sha256": "45ca652a59141c7a3651bf3b91eba7f99870ac316fe995cc3cfee579efea4c8b",
+  "placement": null,
+  "peer_arena_messages": [
+    "basalt inkling2: gpu-mode peer arena: 24 layers declined by the price (the crossing is not the bottleneck or the win is under the margin)"
+  ],
+  "decode_weighted_tps": null,
+  "summaries": [],
+  "results": [],
+  "request_events": [],
+  "sample_count": 1,
+  "start_available_ram_mib": 22372,
+  "minimum_available_ram_mib": 22375,
+  "gpus": [
+    {
+      "gpu": "RTX 5060 Ti",
+      "start_used_mib": 24,
+      "peak_used_mib": 24,
+      "peak_utilization_percent": 0,
+      "peak_power_w": 15.44,
+      "peak_temperature_c": 53.3
+    },
+    {
+      "gpu": "RTX 3060",
+      "start_used_mib": 4852,
+      "peak_used_mib": 4852,
+      "peak_utilization_percent": 37,
+      "peak_power_w": 18.51,
+      "peak_temperature_c": 50.53
+    }
+  ],
+  "errors": [
+    {
+      "stage": "load",
+      "kv_required_mib": 2152,
+      "kv_available_mib": 1481
+    }
+  ],
+  "driver": null,
+  "cuda_driver": null
+}
