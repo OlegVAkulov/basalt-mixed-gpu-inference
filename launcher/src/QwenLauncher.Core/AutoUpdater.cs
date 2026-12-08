@@ -227,6 +227,22 @@ public sealed class AutoUpdater : IDisposable
         }
 
         var info = release.Info;
+
+        // Активная база совпадает с последним стабильным релизом — «Basalt актуален»:
+        // ничего не подготавливается и не применяется, указатель не меняется.
+        var activeBase = active?.Version?.TrimStart('v');
+        if (!string.IsNullOrEmpty(activeBase) &&
+            string.Equals(activeBase, info.Tag.TrimStart('v'), StringComparison.OrdinalIgnoreCase))
+        {
+            _store.AppendJournal(runId, "checking", "up-to-date",
+                $"Активная база Basalt {active?.Version} совпадает с последним стабильным релизом {info.Tag}; обновление не требуется.");
+            return SetStatus(AutoUpdateStage.Skipped,
+                "Basalt актуален",
+                $"Активная версия: {DescribeVersion(active)}. Последний стабильный релиз upstream: {info.Tag}" +
+                (info.PublishedAtText.Length > 0 ? $" от {info.PublishedAtText}" : "") +
+                ". Совпадение активной базы со стабильным релизом — ничего не подготавливается и не применяется.");
+        }
+
         var state = _store.LoadState();
         var last = state.LastProcessedRelease;
         if (!forceRetry && last is not null &&
@@ -275,6 +291,17 @@ public sealed class AutoUpdater : IDisposable
                 null, "сценарий проверки недоступен", "Сценарий проверки вернул пустой результат.");
         }
 
+        // Сценарий сравнения недоступен или не смог выполнить проверку: кандидат
+        // остаётся непроверенным, применение блокируется с конкретной причиной.
+        if (comparison.Verdict == "scenario_unavailable")
+        {
+            RecordProcessed(runId, info, inputsHash, "failed:scenario", comparison.VerdictDetail);
+            return SetStatus(AutoUpdateStage.Failed,
+                "Проверка кандидата не выполнена: сценарий сравнения недоступен",
+                $"Активная версия сохранена: {DescribeVersion(active)}.",
+                "сценарий сравнения", comparison.VerdictDetail);
+        }
+
         var reportPath = _store.SaveReport($"comparison-{comparison.VerificationId}", comparison.ToJson());
         var comparisonDetail = (comparison.VerdictDetail ?? "") + $" Отчёт: {reportPath}";
 
@@ -303,6 +330,25 @@ public sealed class AutoUpdater : IDisposable
 
         // 5. Применение: переключение движка, проверка контракта, атомарная фиксация.
         var candidateRecord = ToActiveRecord(manifest, build.ManifestPath, active);
+
+        // Обязательные флаги запуска (--resident-experts, --peer-exclusive) должны
+        // быть явно переданы в манифест кандидата: без них обновление блокируется
+        // с конкретной причиной, активная версия сохраняется.
+        var candidateFlags = candidateRecord.EngineFlags ?? ControlQueryDefaults.EngineFlags;
+        var missingFlags = ControlQueryDefaults.RequiredPeerFlags
+            .Where(f => !candidateFlags.ContainsKey(f)).ToList();
+        if (missingFlags.Count > 0)
+        {
+            RecordProcessed(runId, info, inputsHash, "failed:flags",
+                $"в манифесте кандидата нет обязательных флагов: {string.Join(", ", missingFlags)}");
+            return SetStatus(AutoUpdateStage.Failed,
+                "Манифест кандидата не содержит обязательных флагов запуска",
+                $"Активная версия сохранена: {DescribeVersion(active)}.",
+                "манифест кандидата",
+                $"Отсутствуют флаги: {string.Join(", ", missingFlags)}. Они нужны для измеренного снижения " +
+                "расхода RAM и должны передаваться сценарию переключения при запуске движка.");
+        }
+
         SetPending(runId, "applying", "switching", build.ManifestPath, info.Tag);
         SetRunningStatus(AutoUpdateStage.Applying,
             $"Применение кандидата {manifest.Version}…",
@@ -654,6 +700,7 @@ public sealed class AutoUpdater : IDisposable
         BuildBlockingStage.BuildMissing => "build_missing",
         BuildBlockingStage.ChecksumMismatch => "checksum",
         BuildBlockingStage.ScenarioUnavailable => "scenario",
+        BuildBlockingStage.BuildTimeout => "build_timeout",
         _ => "unknown",
     };
 

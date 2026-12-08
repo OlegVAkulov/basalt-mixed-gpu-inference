@@ -1,4 +1,6 @@
-# Qwen Launcher
+# Qwen Launcher 1.2.4
+
+Built by local Qwen in Harness. [Development and tests](../benchmarks/experiments/20261207t120850z-qwen-launcher-124-agent-work/report.md).
 
 A Windows WPF client for a local Basalt server. The launcher loads and unloads Qwen, shows load progress, and reads engine, pack and model update information independently. The tested implementation adds an opt-in update coordinator with an idle gate, isolated comparison, version selection, recovery and rollback.
 
@@ -11,6 +13,8 @@ Copy-Item basalt-profile.example.json basalt-profile.local.json
 dotnet run --project tests/QwenLauncher.Tests -c Release
 dotnet publish src/QwenLauncher -c Release -o publish-test/QwenLauncher
 ```
+
+The default suite runs 55 portable checks. Append -- --local-installation to the test command for the two local wiring and shortcut checks.
 
 The example profile also serves as the configuration fixture for the test suite. Set `launcherPath` to the absolute path of your reviewed local script before using the Start button. The example pairs port 18131 with the patched Peer configuration and its existing alias. Keep the local profile outside version control.
 

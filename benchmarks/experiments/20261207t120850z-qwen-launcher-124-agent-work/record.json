@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "20261207t120850z-qwen-launcher-124-agent-work",
+  "task": "Qwen Launcher 1.2.4 · local Qwen builds a Windows app",
+  "status": "partial",
+  "started_at": "2026-12-07T15:08:50.012685+03:00",
+  "finished_at": "2026-12-07T15:09:54.870688+03:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "server_source_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+    "gpu_binary_sha256": "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "High",
+      "output_budget_policy": "Harness request budgets",
+      "peer_exclusive": true,
+      "spec": 8,
+      "drafter": "mtp",
+      "suffix_draft": 0
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5617,
+      "cpu": null,
+      "basis": "Expert cache slots at the confirmed live server start."
+    }
+  },
+  "metrics": {
+    "elapsed_s": null,
+    "api_requests": null,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": null,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": null,
+    "vram_by_gpu": [],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": null
+  },
+  "prompt": {
+    "path": "requirements.md",
+    "sha256": "63c2e3ebb7ed46199d4367b3fc03868cfb676274f4d179e1496f90e9e0ec356c"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "b3be2302a7b58316157a6441f2705669c2795e35332824b234ad313ca718ce7c"
+  },
+  "checks": [
+    {
+      "name": "Archived local suite",
+      "status": "pass",
+      "evidence": {
+        "path": "local-tests.txt",
+        "sha256": "9af91d6625d862393dba8e589df7295cec1b59014dfb992eff8d1be91e745ae0"
+      }
+    },
+    {
+      "name": "Rebuild and public tests",
+      "status": "pass",
+      "evidence": {
+        "path": "public-tests.txt",
+        "sha256": "d61a06986b3f8b8bda1cb58ee6f76b9159f9da629b1d57334f348aac0cc71c0d"
+      }
+    },
+    {
+      "name": "Archived off-screen smoke",
+      "status": "pass",
+      "evidence": {
+        "path": "checks.json",
+        "sha256": "8b945acae921ee98e1524cde7903ed5422611ff0d3cefad1527349c4be1a2a4e"
+      }
+    },
+    {
+      "name": "Automatic activation on the working port",
+      "status": "skip",
+      "evidence": {
+        "path": "checks.json",
+        "sha256": "8b945acae921ee98e1524cde7903ed5422611ff0d3cefad1527349c4be1a2a4e"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Automatic activation on the working port."
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "Timestamps cover the final build and local test checkpoint. Whole-session inference metrics are unavailable."
+  ],
+  "outcome_summary": "App built. 57 archived local and 55 public checks passed. Automatic engine activation remains open."
+}

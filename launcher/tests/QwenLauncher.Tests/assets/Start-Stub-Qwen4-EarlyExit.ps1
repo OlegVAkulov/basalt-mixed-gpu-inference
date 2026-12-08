@@ -15,7 +15,7 @@ for ($i = 0; $i -lt $Rest.Count; $i++) {
 }
 
 $serverScript = Join-Path $PSScriptRoot 'DetachedStubServer.ps1'
-Start-Process -FilePath 'pwsh.exe' -ArgumentList @('-NoLogo', '-NoProfile', '-File', ('"' + $serverScript + '"'), '-Port', "$port") -WindowStyle Hidden
+Start-Process -FilePath 'pwsh.exe' -ArgumentList @('-NoLogo', '-NoProfile', '-File', $serverScript, '-Port', "$port") -WindowStyle Hidden
 
 # Скрипт завершается успешно, сервер ещё не отвечает — ключевой сценарий доработки.
 Set-Content -LiteralPath (Join-Path $PSScriptRoot 'script-exited.txt') -Value 'exit-0' -Encoding utf8

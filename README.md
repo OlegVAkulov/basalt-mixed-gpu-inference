@@ -14,6 +14,10 @@ I wrote up how I traced a numerical error on the two GPUs, what the patches chan
 
 I run this local inference lab on my own hardware. For a company that uses 1C, I suggest taking one recurring task and agreeing with the team on how to measure time and check the result. My pilot guide uses a timesheet and two Word documents to make those checks concrete. [Planning an AI pilot in a company that uses 1C (Russian)](https://akumail.ru/vnedrenie-ii-v-kompanii-s-1c/) · [Oleg Akulov’s experience (Russian)](https://akumail.ru/experience/)
 
+## Qwen Launcher
+
+Local Qwen developed and tested a Windows app for model startup, stop, progress and update checks. [Launcher](launcher) · [Report](benchmarks/experiments/20261207t120850z-qwen-launcher-124-agent-work/report.md)
+
 ## Measured results
 
 | Test | Result |

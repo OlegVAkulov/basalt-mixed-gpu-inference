@@ -16,6 +16,8 @@ public enum BuildBlockingStage
     ChecksumMismatch,
     /// <summary>Проверенный локальный сценарий сборки не настроен или недоступен.</summary>
     ScenarioUnavailable,
+    /// <summary>Команда сборки не завершилась в отведённое время (зависание этапа).</summary>
+    BuildTimeout,
 }
 
 /// <summary>Запрос проверенному локальному сценарию сборки (отдельная команда с фиксированными аргументами).</summary>
@@ -79,7 +81,18 @@ public static class ControlQueryDefaults
         ["--ram-reserve-mib"] = "4096",
         ["--drafter"] = "mtp",
         ["--suffix-draft"] = "0",
+        // Флаги измеренного снижения расхода RAM. Пустое значение — флаг без
+        // аргумента: сценарий переключения передаёт движку ключ без значения.
+        ["--resident-experts"] = "",
+        ["--peer-exclusive"] = "",
     };
+
+    /// <summary>
+    /// Обязательные флаги запуска движка. Они явно передаются в манифест кандидата,
+    /// проверяются координатором перед применением и сценарием переключения при
+    /// запуске; без них обновление не применяется (нужны для измеренного снижения RAM).
+    /// </summary>
+    public static readonly IReadOnlyList<string> RequiredPeerFlags = ["--resident-experts", "--peer-exclusive"];
 
     /// <summary>Строгий режим контрольных запросов: relaxed_drafting=false.</summary>
     public const bool RelaxedDrafting = false;
@@ -200,6 +213,7 @@ public sealed class CandidateBuilder
         BuildBlockingStage.BuildMissing => "сборка отсутствует",
         BuildBlockingStage.ChecksumMismatch => "несовпадение контрольной суммы",
         BuildBlockingStage.ScenarioUnavailable => "проверенный локальный сценарий недоступен",
+        BuildBlockingStage.BuildTimeout => "таймаут этапа сборки: команда не завершилась в отведённое время",
         _ => "неизвестный блокирующий этап",
     };
 

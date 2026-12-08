@@ -19,6 +19,9 @@ public partial class UpdateCheckWindow : Window
     CancellationTokenSource? _manualOpCts;
     bool _toggleSyncing;
 
+    /// <summary>Открытие ссылок в браузере по умолчанию и копирование адреса.</summary>
+    readonly UpdateLinkHandler _linkHandler = new(clipboardSetter: text => Clipboard.SetText(text));
+
     sealed class CardParts
     {
         public required Ellipse Dot { get; init; }
@@ -26,6 +29,7 @@ public partial class UpdateCheckWindow : Window
         public required TextBlock Headline { get; init; }
         public required TextBlock Detail { get; init; }
         public required Button Link { get; init; }
+        public required Button CopyLink { get; init; }
     }
 
     static readonly (string Title, string Pending)[] InitialItems =
@@ -87,6 +91,67 @@ public partial class UpdateCheckWindow : Window
         UpdateAutoButtons(enabled);
     }
 
+    /// <summary>
+    /// Кнопка «Обновить Basalt»: разовый запуск полного цикла — проверка последнего
+    /// стабильного релиза, подготовка проверенного кандидата и применение. Рабочая
+    /// версия меняется только при новом проверенном релизе, выгруженной модели и
+    /// подтверждённом простое; при совпадении активной базы с релизом — «Basalt актуален».
+    /// </summary>
+    async void OnUpdateBasaltClick(object sender, RoutedEventArgs e)
+    {
+        if (_runtime is null || _manualOpCts is not null) return;
+        if (_runtime.Updater.IsRunning)
+        {
+            UpdateBasaltHintText.Text = "Обновление уже выполняется: дождитесь завершения текущей операции или отмените её.";
+            UpdateBasaltHintText.Foreground = (Brush)FindResource("WarningBrush");
+            UpdateBasaltHintText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        _manualOpCts = new CancellationTokenSource();
+        UpdateBasaltButton.IsEnabled = false;
+        RollbackButton.IsEnabled = false;
+        RetryReleaseButton.IsEnabled = false;
+        UpdateBasaltHintText.Text = "Выполняется разовый цикл: проверка релиза, подготовка кандидата, применение при простое…";
+        UpdateBasaltHintText.Foreground = (Brush)FindResource("MutedBrush");
+        UpdateBasaltHintText.Visibility = Visibility.Visible;
+        try
+        {
+            // Промежуточные и итоговые статусы приходят через событие StatusChanged
+            // (ShowAutoStatus): ожидание простоя, блокирующие причины и итог.
+            var status = await _runtime.Updater.RunPassAsync(_manualOpCts.Token);
+            // Итог разовой команды — рядом с кнопкой (конкретная причина или «Basalt актуален»).
+            var hint = string.Join(" ", new[] { status.Headline, status.BlockingStage, status.Error }
+                .Where(s => !string.IsNullOrEmpty(s)));
+            if (!string.IsNullOrEmpty(hint))
+            {
+                UpdateBasaltHintText.Text = hint;
+                UpdateBasaltHintText.Foreground = status.Stage is AutoUpdateStage.Failed or AutoUpdateStage.RolledBack
+                    ? (Brush)FindResource("ErrorBrush")
+                    : (Brush)FindResource("MutedBrush");
+                UpdateBasaltHintText.Visibility = Visibility.Visible;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateBasaltHintText.Text = "Команда «Обновить Basalt» отменена; активная версия не изменилась.";
+            UpdateBasaltHintText.Foreground = (Brush)FindResource("WarningBrush");
+            UpdateBasaltHintText.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            UpdateBasaltHintText.Text = $"Команда не выполнена: {ex.Message}";
+            UpdateBasaltHintText.Foreground = (Brush)FindResource("ErrorBrush");
+            UpdateBasaltHintText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _manualOpCts?.Dispose();
+            _manualOpCts = null;
+            UpdateAutoButtons(_runtime?.AutoEnabled == true);
+        }
+    }
+
     void OnAutoStatusChanged(AutoUpdateStatus status)
     {
         if (!Dispatcher.CheckAccess())
@@ -98,7 +163,7 @@ public partial class UpdateCheckWindow : Window
         RefreshActiveVersionText();
     }
 
-    void ShowAutoStatus(AutoUpdateStatus status)
+    internal void ShowAutoStatus(AutoUpdateStatus status)
     {
         if (AutoStatusText is null) return; // окно ещё создаётся
 
@@ -113,6 +178,10 @@ public partial class UpdateCheckWindow : Window
             AutoUpdateStage.WaitingForIdle => (Brush)FindResource("WarningBrush"),
             _ => (Brush)FindResource("TextBrush"),
         };
+        // «Basalt актуален» — положительный итог разовой команды.
+        if (status.Stage == AutoUpdateStage.Skipped &&
+            status.Headline.Contains("актуален", StringComparison.OrdinalIgnoreCase))
+            statusBrush = (Brush)FindResource("SuccessBrush");
         AutoStatusText.Foreground = statusBrush;
 
         if (!string.IsNullOrEmpty(status.WaitingReason))
@@ -125,6 +194,25 @@ public partial class UpdateCheckWindow : Window
             AutoWaitingText.Visibility = Visibility.Collapsed;
         }
 
+        // Конкретная причина рядом с кнопкой «Обновить Basalt»: итог последней команды.
+        // Итоговый статус приходит с IsRunning=true (он устанавливается до выхода
+        // из RunPassAsync), поэтому признак IsRunning здесь не используется.
+        if (UpdateBasaltHintText is not null &&
+            status.Stage is AutoUpdateStage.Completed or AutoUpdateStage.Failed
+                or AutoUpdateStage.RolledBack or AutoUpdateStage.Skipped or AutoUpdateStage.Cancelled)
+        {
+            var hint = string.Join(" ", new[] { status.Headline, status.BlockingStage, status.Error }
+                .Where(s => !string.IsNullOrEmpty(s)));
+            if (!string.IsNullOrEmpty(hint))
+            {
+                UpdateBasaltHintText.Text = hint;
+                UpdateBasaltHintText.Foreground = status.Stage is AutoUpdateStage.Failed or AutoUpdateStage.RolledBack
+                    ? (Brush)FindResource("ErrorBrush")
+                    : (Brush)FindResource("MutedBrush");
+                UpdateBasaltHintText.Visibility = Visibility.Visible;
+            }
+        }
+
         CancelAutoButton.Visibility = status.IsRunning ? Visibility.Visible : Visibility.Collapsed;
         UpdateAutoButtons(_runtime?.AutoEnabled == true);
     }
@@ -132,6 +220,7 @@ public partial class UpdateCheckWindow : Window
     void UpdateAutoButtons(bool autoEnabled)
     {
         var running = _runtime?.Updater.IsRunning == true;
+        UpdateBasaltButton.IsEnabled = !running && _manualOpCts is null;
         RollbackButton.IsEnabled = !running;
         RetryReleaseButton.IsEnabled = !running;
         AutoUpdateToggle.IsEnabled = !running || _runtime?.Updater.Current.Stage is AutoUpdateStage.WaitingForIdle;
@@ -167,6 +256,7 @@ public partial class UpdateCheckWindow : Window
         _manualOpCts = new CancellationTokenSource();
         RollbackButton.IsEnabled = false;
         RetryReleaseButton.IsEnabled = false;
+        UpdateBasaltButton.IsEnabled = false;
         try
         {
             AutoDetailText.Text = "Выполняется откат предыдущей версии…";
@@ -203,6 +293,7 @@ public partial class UpdateCheckWindow : Window
         if (_runtime is null || _manualOpCts is not null) return;
         _manualOpCts = new CancellationTokenSource();
         UpdateAutoButtons(true);
+        UpdateBasaltButton.IsEnabled = false;
         try
         {
             AutoDetailText.Text = "Явный повтор: обработка последнего релиза выполняется…";
@@ -312,21 +403,44 @@ public partial class UpdateCheckWindow : Window
         };
         stack.Children.Add(detail);
 
+        // Ссылка на источник и «Скопировать ссылку» — разные элементы: копирование
+        // становится доступным, если Windows не открыла ссылку.
+        var linkRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(18, 6, 0, 0),
+        };
+
         var link = new Button
         {
             Style = (Style)FindResource("LinkButton"),
-            Margin = new Thickness(18, 6, 0, 0),
+            Margin = new Thickness(0),
             Padding = new Thickness(0),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Visibility = Visibility.Collapsed,
+            VerticalAlignment = VerticalAlignment.Center,
         };
         link.Click += OnLinkClick;
-        stack.Children.Add(link);
+        linkRow.Children.Add(link);
+
+        var copyLink = new Button
+        {
+            Style = (Style)FindResource("SmallButton"),
+            Content = "Скопировать ссылку",
+            Margin = new Thickness(12, 0, 0, 0),
+            Height = 24,
+            FontSize = 11,
+            Padding = new Thickness(8, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+        };
+        copyLink.Click += OnCopyLinkClick;
+        linkRow.Children.Add(copyLink);
+
+        stack.Children.Add(linkRow);
 
         panel.Child = stack;
         ItemsHost.Children.Add(panel);
 
-        return new CardParts { Dot = dot, StateText = stateText, Headline = headline, Detail = detail, Link = link };
+        return new CardParts { Dot = dot, StateText = stateText, Headline = headline, Detail = detail, Link = link, CopyLink = copyLink };
     }
 
     /// <summary>Результат одного источника arrived; вызывается из фонового потока.</summary>
@@ -359,10 +473,15 @@ public partial class UpdateCheckWindow : Window
             card.Link.Content = item.LinkText ?? item.LinkUrl;
             card.Link.Tag = item.LinkUrl;
             card.Link.Visibility = Visibility.Visible;
+            // Копирование адреса доступно у каждой ссылки постоянно: не у каждой
+            // машины браузер по умолчанию открывается сразу, адрес всегда под рукой.
+            card.CopyLink.Tag = item.LinkUrl;
+            card.CopyLink.Visibility = Visibility.Visible;
         }
         else
         {
             card.Link.Visibility = Visibility.Collapsed;
+            card.CopyLink.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -376,6 +495,7 @@ public partial class UpdateCheckWindow : Window
 
         StatusText.Text = $"Проверено: {report.CheckedAt.LocalDateTime:dd.MM.yyyy HH:mm:ss}. " +
                           "Ничего не установлено и не изменено.";
+        StatusText.Foreground = (Brush)FindResource("MutedBrush");
     }
 
     public void ReportCancelled()
@@ -387,19 +507,70 @@ public partial class UpdateCheckWindow : Window
         }
 
         StatusText.Text = "Проверка отменена (окно закрыто).";
+        StatusText.Foreground = (Brush)FindResource("MutedBrush");
     }
 
-    void OnLinkClick(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Кнопка ссылки: открывает фактический HTTPS-адрес из Tag в браузере Windows по
+    /// умолчанию и проверяет, что обработчик действительно запустился и не аварийно
+    /// завершился (ShellExecute возвращает успех даже при падении обработчика). Если
+    /// ссылка не открылась — показывает причину и делает доступной кнопку
+    /// «Скопировать ссылку» этой же карточки.
+    /// </summary>
+    async void OnLinkClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string url }) return;
+        var card = FindCardByButton(sender);
+
+        StatusText.Text = "Проверяю, открылся ли браузер по умолчанию…";
+        StatusText.Foreground = (Brush)FindResource("MutedBrush");
+
+        LinkOperationResult result;
         try
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            // Проверка ждёт появления и завершения процесса обработчика — вне UI-потока.
+            result = await Task.Run(() => _linkHandler.OpenWithVerificationAsync(url));
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Не удалось открыть ссылку: {ex.Message}";
+            result = LinkOperationResult.Fail($"Не удалось проверить запуск браузера: {ex.Message}");
         }
+
+        if (result.Succeeded)
+        {
+            SetStatusText($"Ссылка открыта в браузере по умолчанию: {url}", success: true);
+            // Кнопка копирования остаётся доступной и после успешного открытия.
+            return;
+        }
+
+        SetStatusText(result.Error ?? "Не удалось открыть ссылку.", success: false);
+        if (card is not null)
+        {
+            card.CopyLink.Tag = url;
+            card.CopyLink.Visibility = Visibility.Visible;
+        }
+    }
+
+    /// <summary>Копирование фактического адреса ссылки в буфер обмена.</summary>
+    void OnCopyLinkClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string url }) return;
+
+        var result = _linkHandler.Copy(url);
+        SetStatusText(result.Succeeded
+            ? $"Ссылка скопирована в буфер обмена: {url}"
+            : result.Error ?? "Не удалось скопировать ссылку.",
+            success: result.Succeeded);
+    }
+
+    CardParts? FindCardByButton(object button) =>
+        _cards.Values.FirstOrDefault(c => ReferenceEquals(c.Link, button) || ReferenceEquals(c.CopyLink, button));
+
+    void SetStatusText(string text, bool success)
+    {
+        if (StatusText is null) return;
+        StatusText.Text = text;
+        StatusText.Foreground = (Brush)FindResource(success ? "SuccessBrush" : "ErrorBrush");
     }
 
     void OnCloseClick(object sender, RoutedEventArgs e) => Close();
@@ -408,4 +579,14 @@ public partial class UpdateCheckWindow : Window
     internal bool AutoTogglePresent => AutoUpdateToggle is not null;
     internal string AutoVersionInfo => ActiveVersionText.Text;
     internal bool RollbackButtonPresent => RollbackButton is not null;
+    internal bool UpdateBasaltButtonPresent => UpdateBasaltButton is not null;
+    internal bool CopyLinkButtonPresent => _cards.Values.Any(c => c.CopyLink is not null);
+    // Текст статуса и подсказки рядом с кнопкой для smoke-отчёта (рендер версии
+    // и причины отказа проверяется без захвата рабочего стола).
+    internal string UpdateBasaltHintTextForSmoke => UpdateBasaltHintText.Text;
+    internal string AutoStatusTextForSmoke => AutoStatusText.Text;
+    // Кнопка копирования видна у каждой карточки со ссылкой (проверяется smoke-отчётом).
+    internal bool CopyLinkVisibleWithLink =>
+        _cards.Values.Any(c => c.Link.Visibility == Visibility.Visible
+            && c.CopyLink.Visibility == Visibility.Visible);
 }

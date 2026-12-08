@@ -154,7 +154,7 @@
 
                 <TextBlock FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"
                            Foreground="{StaticResource MutedBrush}"
-                           Text="Включённое автообновление само проверяет стабильные релизы, готовит совместимого кандидата (закреплённая серия патчей, отдельная сборка) и применяет успешно проверенную версию при выгруженной модели. Если модель используется или занят тестовый порт — показывает ожидание и возобновляет этап в простое."/>
+                           Text="Включённое автообновление само проверяет стабильные релизы, готовит совместимого кандидата (закреплённая серия патчей, отдельная сборка) и применяет успешно проверенную версию при выгруженной модели. Если модель используется или занят тестовый порт — показывает ожидание и возобновляет этап в простое. Кнопка «Обновить Basalt» выполняет тот же цикл разово, по нажатию: проверка, подготовка и применение только при выгруженной модели и подтверждённом простое. При совпадении активной базы со стабильным релизом показывается «Basalt актуален»."/>
 
                 <TextBlock x:Name="AutoStatusText" FontSize="12.5" FontWeight="SemiBold"
                            Margin="0,10,0,0" TextWrapping="Wrap"
@@ -166,8 +166,13 @@
                            Foreground="{StaticResource WarningBrush}"/>
 
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="UpdateBasaltButton" Style="{StaticResource SmallButton}"
+                            Content="Обновить Basalt"
+                            ToolTip="Разовая команда: проверка последнего стабильного релиза, подготовка проверенного кандидата и применение при выгруженной модели и подтверждённом простое. Ссылка на релиз и установка — отдельные действия."
+                            Click="OnUpdateBasaltClick"/>
                     <Button x:Name="RollbackButton" Style="{StaticResource SmallButton}"
-                            Content="Откатить" ToolTip="Вернуть предыдущую версию (нужна выгруженная модель)"
+                            Content="Откатить" Margin="8,0,0,0"
+                            ToolTip="Вернуть предыдущую версию (нужна выгруженная модель)"
                             Click="OnRollbackClick"/>
                     <Button x:Name="RetryReleaseButton" Style="{StaticResource SmallButton}"
                             Content="Повторить релиз" Margin="8,0,0,0"
@@ -178,6 +183,9 @@
                             ToolTip="Остановить текущую операцию автообновления"
                             Click="OnCancelAutoClick"/>
                 </StackPanel>
+                <TextBlock x:Name="UpdateBasaltHintText" FontSize="11.5" Margin="0,6,0,0"
+                           TextWrapping="Wrap" Visibility="Collapsed"
+                           Foreground="{StaticResource MutedBrush}"/>
             </StackPanel>
         </Border>
 

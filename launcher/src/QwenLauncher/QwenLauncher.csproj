@@ -10,7 +10,7 @@
     <AssemblyName>QwenLauncher</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\app-icon.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.4</Version>
     <Description>Qwen Launcher — запуск и остановка рабочей локальной модели Qwen4.</Description>
     <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
   </PropertyGroup>

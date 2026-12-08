@@ -167,11 +167,14 @@ public sealed class UpdateChecker : IDisposable
                 $"{localText} Ожидался JSON релиза GitHub.", null, null, null);
         }
 
+        // Доступный upstream-релиз показывается отдельно от фактической активной версии.
+        var upstreamText = $"Upstream-релиз: {tag}" + (publishedText.Length > 0 ? $" от {publishedText}" : "") + ".";
+
         if (local is null || string.IsNullOrWhiteSpace(local.Version) || local.Version == "—")
         {
             return new UpdateItem(title, UpdateItemState.Attention,
                 $"Последний стабильный релиз upstream: {tag}" + (publishedText.Length > 0 ? $" от {publishedText}" : ""),
-                $"{localText} {caveat}",
+                $"{localText} {upstreamText} {caveat}",
                 null, htmlUrl, $"Релиз {tag} на GitHub");
         }
 
@@ -181,14 +184,14 @@ public sealed class UpdateChecker : IDisposable
         if (upToDate)
         {
             return new UpdateItem(title, UpdateItemState.Ok,
-                $"Актуальная сборка: версия {local.Version} совпадает с последним стабильным релизом {tag}",
-                $"{localText} {caveat}",
+                $"Basalt актуален: версия {local.Version} совпадает с последним стабильным релизом {tag}",
+                $"{localText} {upstreamText} {caveat}",
                 null, htmlUrl, $"Релиз {tag} на GitHub");
         }
 
         return new UpdateItem(title, UpdateItemState.Attention,
             $"Доступен новый стабильный релиз upstream: {tag}" + (publishedText.Length > 0 ? $" от {publishedText}" : ""),
-            $"{localText} Активная версия: {local.Version}. {caveat}",
+            $"{localText} {upstreamText} {caveat}",
             null, htmlUrl, $"Релиз {tag} на GitHub");
     }
 

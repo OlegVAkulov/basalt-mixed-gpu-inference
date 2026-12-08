@@ -131,6 +131,8 @@ static class AutoUpdateScenarios
     {
         public BuildBlockingStage Failure = BuildBlockingStage.None;
         public string? WrongBinarySha;
+        /// <summary>Подмена профиля манифеста кандидата (по умолчанию — контрольные флаги).</summary>
+        public IReadOnlyDictionary<string, string>? ProfileOverride;
         public List<BuildScenarioRequest> Requests { get; } = [];
 
         public Task<BuildScenarioOutcome> BuildAsync(BuildScenarioRequest request, CancellationToken ct)
@@ -146,7 +148,7 @@ static class AutoUpdateScenarios
             var sha = FakeUpdateEnvironment.Sha256(binary);
             return Task.FromResult(new BuildScenarioOutcome(true, binary, WrongBinarySha ?? sha,
                 PinnedPatchSeries.HeadCommit, "0.7.2-test", BuildBlockingStage.None, null,
-                "patch applied: 4/4", request.WeightsSha256, ControlQueryDefaults.EngineFlags));
+                "patch applied: 4/4", request.WeightsSha256, ProfileOverride ?? ControlQueryDefaults.EngineFlags));
         }
     }
 
@@ -845,7 +847,7 @@ static class AutoUpdateScenarios
             Version = "0.7.1",
             UpstreamRevision = PinnedPatchSeries.BaseRevision,
             BuildRevision = "c52a2e0dceb880f253afda933092351ff69b75ad",
-            BinaryPath = "fixtures/basalt-071.exe",
+            BinaryPath = "fixture/basalt.exe",
             BinarySha256 = "74a08c45929c599dc6ed8987b19ddec3ade669256b847e2a03ed3f37d31f6758",
             WeightsSha256 = WeightsSha,
             PatchIds = PinnedPatchSeries.PatchIds,
@@ -940,5 +942,174 @@ static class AutoUpdateScenarios
 
         var stateJson = File.ReadAllText(env.Store.StatePath);
         Check(stateJson.Contains("v0.7.2"), "состояние содержит обработанный релиз");
+    }
+
+    // ------------------------------------------------------------------ 19. кнопка «Обновить Basalt»: активная база совпадает с релизом
+
+    public static async Task ScenarioUpdateButtonUpToDate()
+    {
+        // Активная версия 0.7.1, последний стабильный релиз v0.7.1 — «Basalt актуален»:
+        // ничего не подготавливается и не применяется, указатель не меняется.
+        using var env = new FakeUpdateEnvironment("v0.7.1", "8a33eaeaa1d5d9f6dfc299891c2e422ca084fbb2");
+        using var updater = env.CreateUpdater(FixtureFetch(env.ReleaseResponses));
+
+        var status = await updater.RunPassAsync(CancellationToken.None);
+        Check(status.Stage == AutoUpdateStage.Skipped,
+            $"ожидался Skipped с итогом «Basalt актуален», получено {status.Stage}: {status.Headline}");
+        Check(status.Headline == "Basalt актуален",
+            $"заголовок должен быть «Basalt актуален», получено: {status.Headline}");
+        Check(status.Detail?.Contains("v0.7.1") == true,
+            $"в подробностях должен быть тег релиза: {status.Detail}");
+        Check(env.Build.Requests.Count == 0, "при актуальной базе сборка кандидата не запускается");
+        Check(env.Compare.Requests.Count == 0, "при актуальной базе сравнение не запускается");
+        Check(env.Switch.Calls.Count == 0, "при актуальной базе переключение не выполняется");
+        Check(env.Store.LoadPointer().Active?.Version == "0.7.1", "активная версия не изменилась");
+        Check(env.Store.LoadState().LastProcessedRelease is null,
+            "итог «актуален» не записывается как обработанный релиз");
+        Check(env.Store.ReadJournal().Any(j => j.Status == "up-to-date"),
+            "журнал содержит факт совпадения активной базы с релизом");
+        Check(!updater.IsRunning, "после команды кнопка снова доступна (операция завершена)");
+    }
+
+    // ------------------------------------------------------------------ 20. кнопка «Обновить Basalt»: обновление недоступно — конкретная причина
+
+    public static async Task ScenarioUpdateButtonUnavailableReason()
+    {
+        using var env = new FakeUpdateEnvironment();
+        using var updater = env.CreateUpdater(ErrorFetch("соединение с api.github.com не установлено"));
+
+        var status = await updater.RunPassAsync(CancellationToken.None);
+        Check(status.Stage == AutoUpdateStage.Failed, $"ожидался Failed, получено {status.Stage}");
+        Check(status.Error?.Contains("GitHub API") == true,
+            $"причина должна называть источник: {status.Error}");
+        Check(status.Error?.Contains("соединение") == true,
+            $"причина должна быть конкретной: {status.Error}");
+        Check(env.Store.LoadPointer().Active?.Version == "0.7.1", "активная версия сохранена");
+        Check(env.Switch.Calls.Count == 0, "при недоступном обновлении переключение не выполняется");
+        Check(!updater.IsRunning, "после отказа кнопка «Обновить Basalt» снова доступна");
+    }
+
+    static UpdateFetch ErrorFetch(string error) =>
+        (_, _) => Task.FromResult(new UpdateFetchResult(0, null, null, error));
+
+    // ------------------------------------------------------------------ 21. обязательные флаги кандидата (--resident-experts, --peer-exclusive)
+
+    public static async Task ScenarioUpdateButtonMissingPeerFlags()
+    {
+        // Кандидат, в манифесте которого нет обязательных флагов RAM-режима,
+        // блокируется с конкретной причиной; активная версия сохраняется.
+        using var env = new FakeUpdateEnvironment();
+        env.Build.ProfileOverride = new Dictionary<string, string>
+        {
+            ["--alias"] = ModelAlias,
+            ["--max-context"] = "500000",
+            // намеренно без --resident-experts и --peer-exclusive
+        };
+        using var updater = env.CreateUpdater(FixtureFetch(env.ReleaseResponses));
+
+        var status = await updater.RunPassAsync(CancellationToken.None);
+        Check(status.Stage == AutoUpdateStage.Failed, $"ожидался Failed, получено {status.Stage}");
+        Check(status.Error?.Contains("--peer-exclusive") == true,
+            $"причина должна называть отсутствующий флаг: {status.Error}");
+        Check(status.Error?.Contains("--resident-experts") == true,
+            $"причина должна называть оба обязательных флага: {status.Error}");
+        Check(env.Switch.Calls.Count == 0, "кандидат без обязательных флагов не переключается");
+        Check(env.Store.LoadPointer().Active?.Version == "0.7.1", "активная версия сохранена");
+        Check(env.Store.LoadState().LastProcessedRelease?.Outcome == "failed:flags",
+            "итог обработки: failed:flags");
+    }
+
+    public static async Task ScenarioPeerExclusiveFlags()
+    {
+        // Флаги RAM-режима входят в контрольные параметры и передаются сценарию
+        // переключения как аргументы без значения; манифест кандидата их сохраняет.
+        Check(ControlQueryDefaults.EngineFlags.ContainsKey("--resident-experts"),
+            "контрольные флаги содержат --resident-experts");
+        Check(ControlQueryDefaults.EngineFlags.ContainsKey("--peer-exclusive"),
+            "контрольные флаги содержат --peer-exclusive");
+
+        using var env = new FakeUpdateEnvironment();
+        using var updater = env.CreateUpdater(FixtureFetch(env.ReleaseResponses));
+        var applied = await updater.RunPassAsync(CancellationToken.None);
+        Check(applied.Stage == AutoUpdateStage.Completed, $"применение: {applied.Stage}");
+        var activeFlags = env.Store.LoadPointer().Active?.EngineFlags;
+        Check(activeFlags is not null &&
+              activeFlags.ContainsKey("--resident-experts") &&
+              activeFlags.ContainsKey("--peer-exclusive"),
+            "активная версия после обновления хранит обязательные флаги запуска");
+
+        // Фактическая передача сценарию переключения: скрипт-заглушка записывает аргументы.
+        var scriptDir = Path.Combine(Path.GetTempPath(), "qwen-launcher-tests", "peer-flags-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scriptDir);
+        var scriptPath = Path.Combine(scriptDir, "record-switch-args.ps1");
+        File.WriteAllText(scriptPath,
+            "Set-Content -LiteralPath (Join-Path $PSScriptRoot 'received-args.txt') -Value ($args -join '|')\n" +
+            "Write-Output '{\"success\":true}'\n");
+        var argsFile = Path.Combine(scriptDir, "received-args.txt");
+        try
+        {
+            var config = new ScenarioCommandConfig
+            {
+                Executable = "pwsh.exe",
+                Script = scriptPath,
+                Args = ["-NoLogo", "-NoProfile", "-File", scriptPath],
+            };
+            var scenario = new ScriptEngineSwitchScenario(config);
+            var target = new ActiveVersionRecord
+            {
+                Version = "0.7.2-test",
+                BinaryPath = Path.Combine(scriptDir, "basalt-candidate.exe"),
+                EngineFlags = ControlQueryDefaults.EngineFlags,
+            };
+            File.WriteAllText(target.BinaryPath, "candidate");
+            var result = await scenario.SwitchAsync(
+                new EngineSwitchRequest(target, null, 18132, "auto-update"), CancellationToken.None);
+            Check(result.Success, $"сценарий переключения должен выполниться: {result.Error}");
+            Check(File.Exists(argsFile), "скрипт-заглушка должен был записать аргументы");
+            var received = File.ReadAllText(argsFile).Trim().Split('|');
+            var list = received.ToList();
+            Check(list.Contains("--target-binary") && list.Contains("--target-version") &&
+                  list.Contains("--port") && list.Contains("--alias"),
+            $"контрактные аргументы переданы: {string.Join("|", list)}");
+
+            var idxResident = list.IndexOf("--resident-experts");
+            var idxExclusive = list.IndexOf("--peer-exclusive");
+            Check(idxResident >= 0 && idxExclusive >= 0,
+                $"флаги --resident-experts/--peer-exclusive переданы сценарию: {string.Join("|", list)}");
+            Check(idxResident + 1 < list.Count && list[idxResident + 1].StartsWith("--"),
+                "--resident-experts передаётся без значения (следующий токен — флаг)");
+            Check(idxExclusive == list.Count - 1 || list[idxExclusive + 1].StartsWith("--"),
+                "--peer-exclusive передаётся без значения (флаг последний или за ним следует другой флаг)");
+        }
+        finally
+        {
+            try { Directory.Delete(scriptDir, true); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------------ 22. сценарий сравнения недоступен — применение блокируется
+
+    public static async Task ScenarioComparisonScenarioUnavailableBlocks()
+    {
+        // Сборка настроена, но сценарий сравнения недоступен: кандидат остаётся
+        // непроверенным, применение блокируется конкретной причиной (вердикт
+        // scenario_unavailable не «проваливается» в этап применения).
+        using var env = new FakeUpdateEnvironment();
+        using var updater = new AutoUpdater(
+            env.Store, env.Profile,
+            new CandidateBuilder(env.Build, env.Store),
+            new ScriptComparisonScenario(null), // сценарий сравнения не настроен
+            env.Switch, env.Idle, env.Probe,
+            FixtureFetch(env.ReleaseResponses),
+            new AutoUpdateOptions { IdlePollInterval = TimeSpan.FromMilliseconds(60) });
+
+        var status = await updater.RunPassAsync(CancellationToken.None);
+        Check(status.Stage == AutoUpdateStage.Failed, $"ожидался Failed, получено {status.Stage}");
+        Check(status.Headline.Contains("сценарий", StringComparison.OrdinalIgnoreCase),
+            $"заголовок называет причину: {status.Headline}");
+        Check(status.BlockingStage?.Contains("сценарий") == true,
+            $"блокирующий этап — сценарий сравнения: {status.BlockingStage}");
+        Check(env.Switch.Calls.Count == 0, "без проверки переключение не выполняется");
+        Check(env.Store.LoadPointer().Active?.Version == "0.7.1", "активная версия сохранена");
     }
 }

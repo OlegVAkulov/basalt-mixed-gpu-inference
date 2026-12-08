@@ -26,12 +26,29 @@ static class Program
         if (args.Contains("--live", StringComparer.OrdinalIgnoreCase))
             return await LiveCheckAsync();
 
-        return await RunScenariosAsync();
+        // Реальная проверка запуска ссылки по умолчанию (диагностика машины):
+        // разбор обработчика из реестра + запуск с проверкой процесса обработчика.
+        var verifyIndex = Array.FindIndex(args, a => a.Equals("--verify-link", StringComparison.OrdinalIgnoreCase));
+        if (verifyIndex >= 0)
+        {
+            var url = verifyIndex + 1 < args.Length ? args[verifyIndex + 1]
+                : "https://github.com/jesdga95/basalt/releases/tag/v0.7.1";
+            var handler = new UpdateLinkHandler();
+            var exe = handler.TryResolveDefaultHandlerExe(out var resolveError);
+            Console.WriteLine($"обработчик по умолчанию: {exe ?? "не определён"}{ (resolveError is null ? "" : $" ({resolveError})") }");
+            var result = await handler.OpenWithVerificationAsync(url);
+            Console.WriteLine(result.Succeeded
+                ? $"РЕЗУЛЬТАТ: ссылка открыта (проверка подтвердила запуск обработчика): {url}"
+                : $"РЕЗУЛЬТАТ: отказ — {result.Error}");
+            return result.Succeeded ? 0 : 1;
+        }
+
+        return await RunScenariosAsync(args.Contains("--local-installation", StringComparer.OrdinalIgnoreCase));
     }
 
     // ------------------------------------------------------------------ сценарии
 
-    static async Task<int> RunScenariosAsync()
+    static async Task<int> RunScenariosAsync(bool localInstallation)
     {
         var scenarios = new (string Name, Func<Task> Run)[]
         {
@@ -80,6 +97,18 @@ static class Program
             ("Обновления: версия из манифеста запущенного бинарника", AutoUpdateScenarios.ScenarioVersionFromManifest),
             ("Автообновление: сценарий не настроен — понятная блокировка", AutoUpdateScenarios.ScenarioAutoUpdateScenarioUnavailable),
             ("Автообновление: состояние и журнал хранятся локально", AutoUpdateScenarios.ScenarioStateAndJournalPersisted),
+            ("Кнопка «Обновить Basalt»: активная база совпадает с релизом — «Basalt актуален»", AutoUpdateScenarios.ScenarioUpdateButtonUpToDate),
+            ("Кнопка «Обновить Basalt»: обновление недоступно — конкретная причина", AutoUpdateScenarios.ScenarioUpdateButtonUnavailableReason),
+            ("Кнопка «Обновить Basalt»: кандидат без обязательных флагов заблокирован", AutoUpdateScenarios.ScenarioUpdateButtonMissingPeerFlags),
+            ("Флаги --resident-experts/--peer-exclusive в манифесте и аргументах переключения", AutoUpdateScenarios.ScenarioPeerExclusiveFlags),
+            ("Автообновление: сценарий сравнения недоступен — применение блокируется", AutoUpdateScenarios.ScenarioComparisonScenarioUnavailableBlocks),
+            ("Ссылки: открытие в браузере по умолчанию и причина отказа", ScenarioLinkOpenDefaultBrowser),
+            ("Ссылки: копирование фактического адреса в буфер обмена", ScenarioLinkCopy),
+            ("Ссылки: проверка запуска обработчика и разбор ассоциации по умолчанию", ScenarioLinkVerification),
+            ("Остановка: подтверждение только когда есть что останавливать", ScenarioStopConfirmationPolicy),
+            ("Локальные сценарии Build/Compare/Switch подключены в updates-scenarios.local.json", ScenarioScenarioConfigWired),
+            ("ScriptScenarioRunner: аргументы конфигурации и контракта переданы скрипту", ScenarioRunnerWiring),
+            ("Ярлык «Qwen Launcher» валиден и указывает на установленную сборку", ScenarioShortcutValid),
         };
 
         var passed = 0;
@@ -88,6 +117,12 @@ static class Program
 
         foreach (var (name, run) in scenarios)
         {
+            if (!localInstallation && (run == ScenarioScenarioConfigWired || run == ScenarioShortcutValid))
+            {
+                Console.WriteLine($"[SKIP] {name} (--local-installation)");
+                continue;
+            }
+
             try
             {
                 await run();
@@ -401,7 +436,7 @@ static class Program
 
     static async Task ScenarioRealProfileContract()
     {
-        var configPath = FindProjectConfig();
+        var configPath = FindProjectConfig() ?? FindProjectConfig("basalt-profile.example.json");
         Check(configPath is not null, "basalt-profile.local.json не найден рядом с проектом");
         var profile = BasaltProfile.Load(configPath);
 
@@ -685,7 +720,7 @@ static class Program
             Version = "0.7.0",
             UpstreamRevision = "7f065b409ba365db6a44ad12d9b7e2fac203439d",
             BuildRevision = "e6d152d688ab174bcdfddb3206083a59579eeec2",
-            BinaryPath = "fixtures/basalt-070.exe",
+            BinaryPath = "fixture/basalt.exe",
             BinarySha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             WeightsSha256 = "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb",
             PatchIds = PinnedPatchSeries.PatchIds,
@@ -826,6 +861,370 @@ static class Program
         Check(limited.Detail?.Contains("429") == true, $"причина должна содержать код 429: {limited.Detail}");
     }
 
+    // ------------------------------------------------------------------ ссылки: открытие и копирование
+
+    static async Task ScenarioLinkOpenDefaultBrowser()
+    {
+        // Кнопка ссылки получает фактический HTTPS-адрес из карточки результата;
+        // открытие идёт в браузере Windows по умолчанию (UseShellExecute).
+        Uri? openedUri = null;
+        var handler = new UpdateLinkHandler(opener: uri => { openedUri = uri; return LinkOperationResult.Ok(); });
+
+        const string releaseUrl = "https://github.com/jesdga95/basalt/releases/tag/v0.7.1";
+        var ok = handler.Open(releaseUrl);
+        Check(ok.Succeeded, $"открытие должно завершиться успехом: {ok.Error}");
+        Check(openedUri is not null && openedUri.ToString() == releaseUrl,
+            $"обработчику должен передаваться фактический HTTPS-адрес, получено: {openedUri}");
+        Check(openedUri!.Scheme == Uri.UriSchemeHttps, "адрес должен быть HTTPS");
+
+        // Windows не открыла ссылку — конкретная причина возвращается интерфейсу.
+        var failing = new UpdateLinkHandler(opener: _ =>
+            throw new InvalidOperationException("нет ассоциации браузера по умолчанию"));
+        var failed = failing.Open(releaseUrl);
+        Check(!failed.Succeeded, "ожидался отказ открытия");
+        Check(failed.Error?.Contains("Windows не открыла ссылку") == true,
+            $"причина должна объяснять отказ: {failed.Error}");
+        Check(failed.Error?.Contains("нет ассоциации браузера") == true,
+            $"в причине должна быть деталь системы: {failed.Error}");
+
+        // Некорректные адреса не отправляются в оболочку.
+        foreach (var bad in new[] { (string?)null, "", "ftp://example.com", "basalt:latest" })
+        {
+            var invalid = handler.Open(bad);
+            Check(!invalid.Succeeded, $"некорректный адрес «{bad ?? "null"}» не должен открываться");
+            Check(invalid.Error?.Contains("HTTP(S)") == true || invalid.Error?.Contains("не задан") == true,
+                $"причина должна быть понятной: {invalid.Error}");
+        }
+        await Task.CompletedTask;
+    }
+
+    static async Task ScenarioLinkCopy()
+    {
+        // Кнопка «Скопировать ссылку» копирует фактический адрес в буфер обмена.
+        string? copied = null;
+        var handler = new UpdateLinkHandler(clipboardSetter: text => copied = text);
+
+        const string packUrl = "https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/tree/8d5b27684bcf";
+        var ok = handler.Copy(packUrl);
+        Check(ok.Succeeded, $"копирование должно завершиться успехом: {ok.Error}");
+        Check(copied == packUrl, $"в буфер обмена должен попадать фактический адрес, получено: {copied}");
+
+        // Буфер обмена занят/недоступен — конкретная причина.
+        var blocked = new UpdateLinkHandler(clipboardSetter: _ =>
+            throw new InvalidOperationException("буфер обмена занят другим приложением"));
+        var failed = blocked.Copy(packUrl);
+        Check(!failed.Succeeded, "ожидался отказ копирования");
+        Check(failed.Error?.Contains("Не удалось скопировать ссылку") == true &&
+              failed.Error?.Contains("буфер обмена занят") == true,
+            $"причина должна быть конкретной: {failed.Error}");
+
+        // Без доступного буфера обмена сообщается прямо.
+        var noClipboard = new UpdateLinkHandler();
+        var missing = noClipboard.Copy(packUrl);
+        Check(!missing.Succeeded && missing.Error?.Contains("Буфер обмена недоступен") == true,
+            $"отсутствие буфера обмена должно сообщаться: {missing.Error}");
+    }
+
+    // ------------------------------------------------------------------ локальные сценарии обновлений
+
+    static async Task ScenarioLinkVerification()
+    {
+        // ShellExecute возвращает успех даже когда обработчик браузера падает при
+        // приёме адреса: проверка исходов процесса обработчика должна переводить
+        // открытие в отказ с конкретной причиной, пока интерфейс не показывает
+        // «открыто».
+        const string url = "https://github.com/jesdga95/basalt/releases/tag/v0.7.1";
+        var fakeExe = Path.Combine(Path.GetTempPath(), "qwen-link-handler-" + Guid.NewGuid().ToString("N") + ".exe");
+        File.WriteAllText(fakeExe, "stub");
+        // Разбор ассоциации по умолчанию: UserChoice → ProgId → команда открытия.
+        Func<string, string?> resolvableReg = arguments =>
+        {
+            if (arguments.Contains("UserChoice")) return "    ProgId    REG_SZ    TestBrowser.ProgId123";
+            if (arguments.Contains("TestBrowser.ProgId123")) return $"    (Default)    REG_SZ    \"{fakeExe}\" --single-argument %1";
+            return null;
+        };
+
+        try
+        {
+            // Обработчик аварийно завершился — отказ с именем обработчика.
+            var broken = new UpdateLinkHandler(
+                opener: _ => LinkOperationResult.Ok(),
+                regQuery: resolvableReg,
+                verifier: _ => Task.FromResult(LaunchVerification.HandlerExitedWithError));
+            var brokenResult = await broken.OpenWithVerificationAsync(url);
+            Check(!brokenResult.Succeeded, "аварийное завершение обработчика не должно считаться открытием");
+            Check(brokenResult.Error?.Contains("аварийно завершился") == true,
+                $"причина должна называть сбой обработчика: {brokenResult.Error}");
+            Check(brokenResult.Error?.Contains("qwen-link-handler") == true,
+                $"причина должна называть обработчик: {brokenResult.Error}");
+
+            // Оболочка вообще не запустила обработчик.
+            var silent = new UpdateLinkHandler(
+                opener: _ => LinkOperationResult.Ok(),
+                regQuery: resolvableReg,
+                verifier: _ => Task.FromResult(LaunchVerification.NoHandlerProcess));
+            var silentResult = await silent.OpenWithVerificationAsync(url);
+            Check(!silentResult.Succeeded && silentResult.Error?.Contains("оболочка не запустила") == true,
+                $"причина должна называть отсутствие запуска: {silentResult.Error}");
+
+            // Штатные исходы: передача адреса работающему экземпляру (код 0) и старт экземпляра.
+            foreach (var outcome in new[] { LaunchVerification.HandlerExitedZero, LaunchVerification.HandlerStillRunning })
+            {
+                var healthy = new UpdateLinkHandler(
+                    opener: _ => LinkOperationResult.Ok(),
+                    regQuery: resolvableReg,
+                    verifier: _ => Task.FromResult(outcome));
+                var healthyResult = await healthy.OpenWithVerificationAsync(url);
+                Check(healthyResult.Succeeded, $"исход {outcome} должен считаться открытием: {healthyResult.Error}");
+            }
+
+            Check(resolvableReg("query HKCU\\UserChoice /v ProgId") is not null, "фикстура реестра должна возвращать ProgId");
+            var reg = new UpdateLinkHandler(regQuery: resolvableReg);
+            Check(reg.TryResolveDefaultHandlerExe(out var resolveError) == fakeExe,
+                $"обработчик должен разбираться из UserChoice/ProgId/команды: {resolveError}");
+
+            // Без UserChoice — запасная команда протокола HKCR\https (путь без кавычек).
+            var regFallback = new UpdateLinkHandler(regQuery: arguments =>
+            {
+                if (arguments.Contains("UserChoice")) return null;
+                if (arguments.Contains("HKCR\\https")) return $"    (Default)    REG_SZ    {fakeExe} --url %1";
+                return null;
+            });
+            Check(regFallback.TryResolveDefaultHandlerExe(out _) == fakeExe,
+                "запасная команда HKCR\\https должна разбираться");
+
+            // Путь обработчика не существует — проверка невозможна, открывание не блокируется.
+            var missing = new UpdateLinkHandler(
+                opener: _ => LinkOperationResult.Ok(),
+                regQuery: _ => "    (Default)    REG_SZ    \"C:\\nope\\missing-browser.exe\" %1",
+                verifier: _ => Task.FromResult(LaunchVerification.HandlerExitedWithError));
+            var missingResult = await missing.OpenWithVerificationAsync(url);
+            Check(missingResult.Succeeded,
+                "неопределимый обработчик не должен блокировать открытие: " + missingResult.Error);
+        }
+        finally
+        {
+            try { File.Delete(fakeExe); } catch { }
+        }
+    }
+
+    static async Task ScenarioScenarioConfigWired()
+    {
+        // Проверенные локальные сценарии Build, Compare и Switch подключены в
+        // updates-scenarios.local.json (каталог данных); контракты — ScriptScenarios.cs.
+        var configPath = FindProjectConfig();
+        Check(configPath is not null, "basalt-profile.local.json не найден рядом с проектом");
+        var profile = BasaltProfile.Load(configPath);
+        var dataDir = LauncherDataStore.ResolveDefaultDirectory(profile);
+        var config = ScenarioConfiguration.Load(dataDir);
+
+        Check(config.Build is not null, "сценарий Build не настроен в updates-scenarios.local.json");
+        Check(config.Compare is not null, "сценарий Compare не настроен в updates-scenarios.local.json");
+        Check(config.Switch is not null, "сценарий Switch не настроен в updates-scenarios.local.json");
+
+        foreach (var (name, cfg) in new[] { ("Build", config.Build!), ("Compare", config.Compare!), ("Switch", config.Switch!) })
+        {
+            Check(!string.IsNullOrWhiteSpace(cfg.Script) && File.Exists(cfg.Script),
+                $"{name}: файл сценария не найден: {cfg.Script}");
+            Check(!string.IsNullOrWhiteSpace(cfg.Executable), $"{name}: не задан исполняемый файл");
+            Check(cfg.Args.Length > 0, $"{name}: не заданы аргументы запуска");
+            // Скрипт сценария обязан присутствовать в командной строке запуска.
+            Check(cfg.Args.Any(a => string.Equals(Path.GetFullPath(a), Path.GetFullPath(cfg.Script),
+                      StringComparison.OrdinalIgnoreCase)),
+                $"{name}: путь скрипта не передан аргументами запуска");
+        }
+
+        // Исполняемые файлы сценариев существуют.
+        foreach (var (name, cfg) in new[] { ("Build", config.Build!), ("Compare", config.Compare!), ("Switch", config.Switch!) })
+        {
+            var exists = File.Exists(cfg.Executable) ||
+                         (Path.GetFileName(cfg.Executable).IndexOf("pwsh", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                          (GetCommandSource("pwsh.exe") is not null || GetCommandSource("powershell.exe") is not null));
+            Check(exists, $"{name}: исполняемый файл не найден: {cfg.Executable}");
+        }
+        await Task.CompletedTask;
+    }
+
+    static string? GetCommandSource(string fileName)
+    {
+        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var dir in pathEnv.Split(Path.PathSeparator))
+        {
+            if (string.IsNullOrWhiteSpace(dir)) continue;
+            try
+            {
+                var candidate = Path.Combine(dir, fileName);
+                if (File.Exists(candidate)) return candidate;
+            }
+            catch { }
+        }
+        return null;
+    }
+
+    static async Task ScenarioRunnerWiring()
+    {
+        // ScriptScenarioRunner: команда сценария запускается с аргументами конфигурации
+        // и фиксированными аргументами контракта; рабочий каталог — каталог скрипта;
+        // JSON-результат читается из stdout с журнальными строками до него.
+        var scriptDir = Path.Combine(Path.GetTempPath(), "qwen-launcher-tests", "runner-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scriptDir);
+        var scriptPath = Path.Combine(scriptDir, "record-runner-args.ps1");
+        File.WriteAllText(scriptPath,
+            "Set-Content -LiteralPath (Join-Path $PSScriptRoot 'received-args.txt') -Value ($args -join '|')\n" +
+            "Set-Content -LiteralPath (Join-Path $PSScriptRoot 'cwd.txt') -Value $PWD.Path\n" +
+            "Write-Output '[runner] журнал до JSON'\n" +
+            "Write-Output '{\"success\":true,\"binary_path\":\"C:\\\\tmp\\\\basalt.exe\",\"binary_sha256\":\"aaa\",\"build_revision\":\"bbb\",\"version\":\"0.7.2\",\"blocking_stage\":null,\"error\":null,\"weights_sha256\":null,\"profile\":{\"--alias\":\"a\"}}'\n");
+        var argsFile = Path.Combine(scriptDir, "received-args.txt");
+        var cwdFile = Path.Combine(scriptDir, "cwd.txt");
+        try
+        {
+            var config = new ScenarioCommandConfig
+            {
+                Executable = "pwsh.exe",
+                Script = scriptPath,
+                Args = ["-NoLogo", "-NoProfile", "-File", scriptPath],
+            };
+
+            // Общий запуск: фиксированные аргументы контракта идут после аргументов конфигурации.
+            var run = await ScriptScenarioRunner.RunAsync(config, ["--release-tag", "v0.7.2", "--patch-ids", "x,y"],
+                CancellationToken.None, timeoutSeconds: 120);
+            Check(run.StartError is null, $"сценарий должен запуститься: {run.StartError}");
+            Check(run.ExitCode == 0, $"код завершения сценария должен быть 0, получено {run.ExitCode}");
+            Check(File.Exists(argsFile), "скрипт сценария должен был выполниться");
+            var received = File.ReadAllText(argsFile).Trim();
+            Check(received == "--release-tag|v0.7.2|--patch-ids|x,y",
+                $"фиксированные аргументы контракта переданы как есть, получено: {received}");
+            Check(Directory.Exists(scriptDir) &&
+                  string.Equals(Path.GetFullPath(File.ReadAllText(cwdFile).Trim()), Path.GetFullPath(scriptDir),
+                      StringComparison.OrdinalIgnoreCase),
+                "рабочий каталог запуска — каталог скрипта сценария");
+
+            // Разбор JSON-результата: журнал до JSON не мешает (контракт Build-сценария).
+            var scenario = new ScriptEngineBuildScenario(config);
+            var outcome = await scenario.BuildAsync(
+                new BuildScenarioRequest("v0.7.2", "commit", scriptDir, PinnedPatchSeries.Patches, null, null, null),
+                CancellationToken.None);
+            Check(outcome.Success, $"сценарий сборки должен разобрать ответ: {outcome.Error}");
+            Check(outcome.BinaryPath == "C:\\tmp\\basalt.exe", $"путь бинарника: {outcome.BinaryPath}");
+            Check(outcome.Version == "0.7.2", $"версия: {outcome.Version}");
+            Check(outcome.Profile is not null && outcome.Profile.ContainsKey("--alias"),
+                "профиль из ответа разобран");
+        }
+        finally
+        {
+            try { Directory.Delete(scriptDir, true); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------------ ярлык «Qwen Launcher»
+
+    static async Task ScenarioShortcutValid()
+    {
+        // Ярлык в корневой папке проекта: цель существует, рабочая директория задана,
+        // иконка берётся из exe. После переключения на проверенную сборку ярлык обязан
+        // указывать на новую сборку (ожидание можно задать переменной окружения
+        // QWEN_EXPECTED_BUILD_DIR — тогда цель должна лежать именно в этом каталоге).
+        var configPath = FindProjectConfig();
+        Check(configPath is not null, "basalt-profile.local.json не найден рядом с проектом");
+        var projectDir = Path.GetDirectoryName(Path.GetFullPath(configPath))!;
+        var lnkPath = Path.Combine(projectDir, "Qwen Launcher.lnk");
+        Check(File.Exists(lnkPath), $"ярлык не найден: {lnkPath}");
+
+        var shortcut = ReadShortcut(lnkPath);
+        Check(!string.IsNullOrWhiteSpace(shortcut.TargetPath) && File.Exists(shortcut.TargetPath),
+            $"цель ярлыка должна существовать: {shortcut.TargetPath}");
+        Check(shortcut.TargetPath.EndsWith("QwenLauncher.exe", StringComparison.OrdinalIgnoreCase),
+            $"цель ярлыка — установленный QwenLauncher.exe: {shortcut.TargetPath}");
+        Check(!string.IsNullOrWhiteSpace(shortcut.WorkingDirectory) && Directory.Exists(shortcut.WorkingDirectory),
+            $"рабочая директория ярлыка должна существовать: {shortcut.WorkingDirectory}");
+        Check(!string.IsNullOrWhiteSpace(shortcut.IconLocation),
+            "иконка ярлыка должна быть задана");
+
+        var targetDir = Path.GetDirectoryName(shortcut.TargetPath)!;
+        var expectedDir = Environment.GetEnvironmentVariable("QWEN_EXPECTED_BUILD_DIR");
+        if (!string.IsNullOrWhiteSpace(expectedDir))
+        {
+            Check(string.Equals(Path.GetFullPath(targetDir), Path.GetFullPath(expectedDir),
+                      StringComparison.OrdinalIgnoreCase),
+                $"ярлык должен указывать на проверенную сборку {expectedDir}, фактически: {targetDir}");
+        }
+        else
+        {
+            Check(string.Equals(Path.GetFullPath(targetDir), Path.GetFullPath(Path.Combine(projectDir, "publish", "QwenLauncher")), StringComparison.OrdinalIgnoreCase) ||
+                  targetDir.Contains("publish", StringComparison.OrdinalIgnoreCase),
+                $"ярлык указывает на установленную сборку в каталоге publish*: {targetDir}");
+        }
+
+        //exe цели существует и является приложением .NET (framework-dependent): рядом runtimeconfig.json.
+        Check(File.Exists(Path.Combine(targetDir, "QwenLauncher.runtimeconfig.json")),
+            "в каталоге цели должен быть runtimeconfig.json установленного приложения");
+        await Task.CompletedTask;
+    }
+
+    sealed record ShortcutInfo(string TargetPath, string WorkingDirectory, string IconLocation);
+
+    static ShortcutInfo ReadShortcut(string lnkPath)
+    {
+        // Чтение .lnk через COM WScript.Shell (late binding; системные ассоциации не изменяются).
+        var shellType = Type.GetTypeFromProgID("WScript.Shell")
+            ?? throw new Exception("WScript.Shell недоступен в этом окружении");
+        object? shell = null;
+        object? shortcut = null;
+        try
+        {
+            shell = Activator.CreateInstance(shellType)
+                ?? throw new Exception("не удалось создать объект WScript.Shell");
+            shortcut = shellType.InvokeMember("CreateShortcut",
+                System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath })
+                ?? throw new Exception("не удалось открыть ярлык");
+            // Свойства IDispatch обращаются по имени диспетча (без префикса get_).
+            var target = (string)shellType.InvokeMember("TargetPath",
+                System.Reflection.BindingFlags.GetProperty, null, shortcut, null)!;
+            var workingDir = (string)shellType.InvokeMember("WorkingDirectory",
+                System.Reflection.BindingFlags.GetProperty, null, shortcut, null)!;
+            var icon = (string)shellType.InvokeMember("IconLocation",
+                System.Reflection.BindingFlags.GetProperty, null, shortcut, null)!;
+            return new ShortcutInfo(target ?? "", workingDir ?? "", icon ?? "");
+        }
+        finally
+        {
+            try { if (shortcut is not null) System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut); } catch { }
+            try { if (shell is not null) System.Runtime.InteropServices.Marshal.ReleaseComObject(shell); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------------ подтверждение остановки
+
+    static async Task ScenarioStopConfirmationPolicy()
+    {
+        // Подтверждение «Остановить» требуется только когда есть что останавливать:
+        // загруженная модель или идущие загрузка/выгрузка. В свободных состояниях
+        // контроллер лишь сообщает «останавливать нечего» — диалог не нужен.
+        var loaded = new HealthSnapshot { Service = "basalt", Model = ModelAlias, Loaded = true };
+        var unloaded = new HealthSnapshot { Service = "basalt", Model = ModelAlias, Loaded = false };
+
+        Check(StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.Ready, loaded),
+            "загруженная модель — подтверждение обязательно");
+        Check(StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.Ready, null),
+            "фаза Ready без снимка — подтверждение обязательно");
+        Check(StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.LoadingModel, null),
+            "идущая загрузка — подтверждение обязательно");
+        Check(StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.UnloadingModel, null),
+            "идущая выгрузка — подтверждение обязательно");
+        Check(StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.Unloaded, loaded),
+            "снимок loaded=true важнее фазы");
+
+        Check(!StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.Unloaded, unloaded),
+            "модель выгружена — подтверждение не требуется");
+        Check(!StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.ServerDown, null),
+            "сервер не отвечает — останавливать нечего");
+        Check(!StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.Initializing, null),
+            "первичная проверка — подтверждение не требуется");
+        Check(!StopConfirmationPolicy.RequiresConfirmation(LauncherPhase.OperationFailed, null),
+            "ошибка операции — подтверждение не требуется");
+        await Task.CompletedTask;
+    }
+
     // ------------------------------------------------------------------ живая проверка (только чтение)
 
     static async Task<int> LiveCheckAsync()
@@ -912,12 +1311,12 @@ static class Program
         return port;
     }
 
-    static string? FindProjectConfig()
+    static string? FindProjectConfig(string name = BasaltProfile.FileName)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
         {
-            var candidate = Path.Combine(dir.FullName, BasaltProfile.FileName);
+            var candidate = Path.Combine(dir.FullName, name);
             if (File.Exists(candidate)) return candidate;
         }
         return null;

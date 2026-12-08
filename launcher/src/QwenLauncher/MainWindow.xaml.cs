@@ -240,6 +240,22 @@ public partial class MainWindow : Window
 
     async void OnStopClick(object sender, RoutedEventArgs e)
     {
+        // Дополнительное подтверждение: защита от случайной остановки рабочей
+        // модели. Диалог показывается только когда останавливать есть что
+        // (модель загружена или идёт загрузка/выгрузка); отмена — действие по
+        // умолчанию, подтверждение требует явного нажатия.
+        var state = _controller.Current;
+        if (StopConfirmationPolicy.RequiresConfirmation(state.Phase, _controller.LastSnapshot))
+        {
+            var dialog = new StopConfirmationWindow
+            {
+                Owner = this,
+                Details = $"Модель будет выгружена из памяти: текущие запросы Harness ({_controller.AddressText}) прервутся. " +
+                          "Сервер Basalt и настроенный адрес продолжат работать.",
+            };
+            if (dialog.ShowDialog() != true) return;
+        }
+
         StartButton.IsEnabled = false;
         StopButton.IsEnabled = false;
         await _controller.StopAsync();
@@ -381,8 +397,34 @@ public partial class MainWindow : Window
             sb.AppendLine($"update_window_built=true");
             sb.AppendLine($"auto_toggle_present={uw.AutoTogglePresent.ToString().ToLowerInvariant()}");
             sb.AppendLine($"rollback_button_present={uw.RollbackButtonPresent.ToString().ToLowerInvariant()}");
+            sb.AppendLine($"update_basalt_button_present={uw.UpdateBasaltButtonPresent.ToString().ToLowerInvariant()}");
+            sb.AppendLine($"copy_link_button_present={uw.CopyLinkButtonPresent.ToString().ToLowerInvariant()}");
             sb.AppendLine($"update_window_version_info={uw.AutoVersionInfo}");
+
+            // Рендер версии и причины отказа рядом с кнопкой «Обновить Basalt»:
+            // синтетический статус отказа подаётся в тот же обработчик, что и боевой.
+            uw.ShowAutoStatus(new AutoUpdateStatus
+            {
+                Stage = AutoUpdateStage.Failed,
+                Headline = "Basalt не обновлён",
+                BlockingStage = "build_timeout",
+                Error = "smoke: тестовая причина отказа",
+            });
+            sb.AppendLine($"update_hint_text_renders={(!string.IsNullOrWhiteSpace(uw.UpdateBasaltHintTextForSmoke)).ToString().ToLowerInvariant()}");
+            sb.AppendLine($"update_hint_text={uw.UpdateBasaltHintTextForSmoke}");
+            sb.AppendLine($"auto_status_text={uw.AutoStatusTextForSmoke}");
+
+            // Кнопка «Скопировать ссылку» видна у каждой карточки со ссылкой постоянно.
+            uw.ReportItem(new UpdateItem("Basalt", UpdateItemState.Ok, "fixture", null, null,
+                "https://example.com/fixture", "fixture link"));
+            sb.AppendLine($"copy_link_visible_with_link={uw.CopyLinkVisibleWithLink.ToString().ToLowerInvariant()}");
             uw.Close();
+
+            // Диалог подтверждения остановки конструируется без показа (проверка XAML).
+            var confirm = new StopConfirmationWindow();
+            confirm.Details = "проверка конструкции";
+            sb.AppendLine($"stop_confirmation_window_builds=true");
+            confirm.Close();
         }
         catch (Exception ex)
         {

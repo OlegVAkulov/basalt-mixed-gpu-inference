@@ -71,9 +71,11 @@ public static class ScriptScenarioRunner
             foreach (var a in fixedArgs) psi.ArgumentList.Add(a);
 
             using var process = new Process { StartInfo = psi };
+            // Чтение потоков возможно только после Start (иначе StandardOutput
+            // недоступен): сначала запуск, затем задачи чтения до ожидания кода.
+            process.Start();
             var outTask = process.StandardOutput.ReadToEndAsync(ct);
             var errTask = process.StandardError.ReadToEndAsync(ct);
-            process.Start();
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
@@ -151,6 +153,7 @@ public sealed class ScriptEngineBuildScenario : IEngineBuildScenario
                 "build_missing" => BuildBlockingStage.BuildMissing,
                 "checksum_mismatch" => BuildBlockingStage.ChecksumMismatch,
                 "scenario_unavailable" => BuildBlockingStage.ScenarioUnavailable,
+                "build_timeout" => BuildBlockingStage.BuildTimeout,
                 _ => BuildBlockingStage.None,
             };
 
@@ -224,7 +227,13 @@ public sealed class ScriptEngineSwitchScenario : IEngineSwitchScenario
         };
         if (request.Previous is { } prev && !string.IsNullOrWhiteSpace(prev.BinaryPath))
             fixedArgs.AddRange(["--previous-binary", prev.BinaryPath]);
-        foreach (var (key, value) in flags) fixedArgs.AddRange([key, value]);
+        // Флаги передаются парами «ключ [значение]»: флаги без аргумента
+        // (--resident-experts, --peer-exclusive) идут одним ключом.
+        foreach (var (key, value) in flags)
+        {
+            fixedArgs.Add(key);
+            if (!string.IsNullOrEmpty(value)) fixedArgs.Add(value);
+        }
 
         var run = await ScriptScenarioRunner.RunAsync(_config, fixedArgs, ct, timeoutSeconds: 1800).ConfigureAwait(false);
         if (run.StartError is not null)

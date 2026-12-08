@@ -42,6 +42,8 @@ configs:
 
 Qwen4 runs locally in patched Basalt 0.7.1 on RTX 5060 Ti + RTX 3060. The archived direct API test processed 490,015 input tokens and passed separate Vision and tool checks. A live Harness turn completed after compaction. [Qwen4 overview](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/qwen4-peer-500k.md) · [Near-window and Vision report](artifacts/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Harness report](artifacts/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md) · [Basalt 0.7.1 candidate retest](artifacts/experiments/20261208t043451z-qwen4-peer-071-candidate-490k-vision/report.md)
 
+Local Qwen built [Qwen Launcher 1.2.4](artifacts/experiments/20261207t120850z-qwen-launcher-124-agent-work/report.md). The report links to Windows source code and test evidence.
+
 The original application result uses Inkling 2 Mini NVFP4 on Basalt Peer with an RTX 5060 Ti and RTX 3060. The structured test split indexes the Aquarium task, its exact prompt, HTML, render report and numerical execution exports. The `quality` viewer has the Single and Peer summaries, and `performance` has the 12 short DSpark timing samples. Supporting files include all 25,500 matched rows per mode and the paired bootstrap result.
 
 When present, the `experiments` viewer indexes subsequent independent runs, including partial, failed and cancelled attempts. It links to each full record and its hashed evidence. The Aquarium, quality and performance splits retain the v0.1.0 data.

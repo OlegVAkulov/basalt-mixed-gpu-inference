@@ -1,0 +1,23 @@
+{
+  "version": "1.2.4",
+  "local_executable_sha256": "c29b0ebd059eb9f9c8fc783e34a9c8630e022f43a1fddf3dbc41ffe141e7bf3f",
+  "public_build": {
+    "errors": 0,
+    "warnings": 30,
+    "tests_passed": 55
+  },
+  "archived_local_tests_passed": 57,
+  "archived_offscreen_smoke": {
+    "phase": "Ready",
+    "window_created": "true",
+    "window_size": "470x560",
+    "progress_filled_78": "True",
+    "window_icon_loaded": "True",
+    "update_window_built": "true",
+    "copy_link_button_present": "true",
+    "stop_confirmation_window_builds": "true",
+    "rollback_button_present": "true",
+    "update_basalt_button_present": "true",
+    "auto_update_enabled": "false"
+  }
+}
