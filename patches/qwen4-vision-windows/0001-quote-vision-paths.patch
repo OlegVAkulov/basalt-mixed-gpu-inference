@@ -1,0 +1,120 @@
+diff --git a/serve/engine/process.py b/serve/engine/process.py
+index 8f7d4c2a..a887b339 100644
+--- a/serve/engine/process.py
++++ b/serve/engine/process.py
+@@ -209,6 +209,14 @@ def request_err(err: str, shown: str | None = None) -> ValueError:
+     return (ValueError if message.startswith(REQUEST_ERRS) else EngineError)(message if shown is None else shown)
+ 
+ 
++def _image_path_arg(path) -> str:
++    """Quote a filesystem path for the engine's line protocol."""
++    value = str(path)
++    if "\r" in value or "\n" in value:
++        raise ValueError("image paths cannot contain line breaks")
++    return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
++
++
+ class ProcessEngine:
+     """The resident engine process. Per-request sampling goes as `k=v` keys between max_new and the ids;
+     an absent or zero temperature is greedy and not forwarded."""
+@@ -906,7 +914,8 @@ class ProcessEngine:
+         """ENC: the engine's in-process image encoder reads each (image file, output file) of `jobs` and answers one
+         `OK <n> <nx> <ny> <ms>` line per image. Caller holds the service FIFO; with batch slots the control lines are
+         taken here too (a decoding slot pauses for the encode). ValueError carries the engine's refusal."""
+-        return self._encode("ENC " + " ".join(f"{img} {out}" for img, out in jobs), len(jobs), "image", timeout)
++        quoted = [_image_path_arg(path) for job in jobs for path in job]
++        return self._encode("ENC " + " ".join(quoted), len(jobs), "image", timeout)
+ 
+     def encode_video(self, video, out, words: str = "", timeout: float | None = None) -> str:
+         """ENCV: the engine's in-process encoder reads the video file and writes one record per group to `out`; its
+@@ -1520,10 +1529,10 @@ class ProcessEngine:
+                             reserved, reserved_gen = solo_slot, self.gen
+                 if alone and left > 1:
+                     if solo_slot is not None:
+-                        head = f"SGENI {solo_slot} {left}{gen_keys()} {embeddings}" if embeddings else \
++                        head = f"SGENI {solo_slot} {left}{gen_keys()} {_image_path_arg(embeddings)}" if embeddings else \
+                             f"SGEN {solo_slot} {left}{gen_keys()}"
+                     else:
+-                        head = f"GENI {left}{gen_keys()} {embeddings}" if embeddings else f"GEN {left}{gen_keys()}"
++                        head = f"GENI {left}{gen_keys()} {_image_path_arg(embeddings)}" if embeddings else f"GEN {left}{gen_keys()}"
+                     self._send(f"{head} {ref()}")
+                     run0, run_size, yield_sent = len(out), size(), False
+                     if solo_slot is not None:
+@@ -1669,7 +1678,7 @@ class ProcessEngine:
+                             self.slot_q[slot].get_nowait()
+                         with self.slot_cv:              # another request waits to be admitted: the engine waits for it
+                             more = " more=1" if self.waiting > 0 else ""   # before its next round (BGEN more=1)
+-                        head = (f"BGENI {slot} {left}{gen_keys()}{more} {embeddings}" if embeddings
++                        head = (f"BGENI {slot} {left}{gen_keys()}{more} {_image_path_arg(embeddings)}" if embeddings
+                                 else f"BGEN {slot} {left}{gen_keys()}{more}")
+                         self._send(f"{head} {ref()}")
+                         self._hold(slot, 0)                     # admission overwrites the slot
+@@ -2033,7 +2042,7 @@ class ProcessEngine:
+         self.progress = None
+         self._reset_read()
+         self.prefill_tok_s_mean = None
+-        head = f"GENI {int(max_new)}{self.sampling_keys(sampling or {})} {embeddings}" if embeddings else \
++        head = f"GENI {int(max_new)}{self.sampling_keys(sampling or {})} {_image_path_arg(embeddings)}" if embeddings else \
+             f"GEN {int(max_new)}{self.sampling_keys(sampling or {})}"
+         try:
+             if text is not None:
+diff --git a/src/program/serve/request_parse.cpp b/src/program/serve/request_parse.cpp
+index be8c1b0d..672677b0 100644
+--- a/src/program/serve/request_parse.cpp
++++ b/src/program/serve/request_parse.cpp
+@@ -6,6 +6,9 @@
+ 
+ #include <algorithm>
+ 
++#include <iomanip>
++#include <sstream>
++
+ namespace basalt::program::serve {
+ 
+ Flow Request::parse() {
+@@ -162,9 +165,15 @@ Flow Request::parse() {
+     }
+ 
+     if (geni && endp != nullptr) {
+-        while (*endp == ' ') ++endp;
+-        char* gap = std::strchr(endp, ' ');
+-        if (gap != nullptr) { emb_path.assign(endp, (size_t) (gap - endp)); endp = gap; }
++        std::istringstream fields(endp);
++        fields >> std::quoted(emb_path);
++        const auto offset = fields.tellg();
++        if (offset == std::streampos(-1)) {
++            endp = nullptr;
++        } else {
++            endp += static_cast<std::streamoff>(offset);
++            if (*endp != ' ') endp = nullptr;
++        }
+     }
+ 
+     ids_ok = false;
+diff --git a/src/program/serve/session_engine.cpp b/src/program/serve/session_engine.cpp
+index b976eef4..55200903 100644
+--- a/src/program/serve/session_engine.cpp
++++ b/src/program/serve/session_engine.cpp
+@@ -25,6 +25,7 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <cerrno>
++#include <iomanip>
+ #include <iterator>
+ #include <limits>
+ #include <sstream>
+@@ -1827,7 +1828,13 @@ void SessionRuntime::enc_command(const std::string& cmd) {
+         std::string word;
+         in >> word;
+         std::vector<std::string> words;
+-        while (in >> word) words.push_back(word);
++        while (in >> std::ws && !in.eof()) {
++            if (!(in >> std::quoted(word)) || word.empty()) {
++                fail = "expected: ENC <image> <out> ...";
++                break;
++            }
++            words.push_back(word);
++        }
+         if (words.empty() || words.size() % 2 != 0) fail = "expected: ENC <image> <out> ...";
+         for (size_t i = 0; i + 1 < words.size() && fail.empty(); i += 2) {
+             std::vector<uint8_t> bytes;

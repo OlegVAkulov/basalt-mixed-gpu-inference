@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "id": "20261208t044714z-qwen4-peer-071-candidate-490k-vision",
+  "task": "Qwen4 500K · Basalt 0.7.1 candidate cold, warm and Vision",
+  "status": "partial",
+  "started_at": "2026-12-08T04:47:14.307589+00:00",
+  "finished_at": "2026-12-08T04:49:31.570067+00:00",
+  "runtime": {
+    "basalt_upstream_revision": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+    "gpu_source_revision": "4442c2110b31d28b4889e4f824318b639ce30f32",
+    "server_source_revision": "4442c2110b31d28b4889e4f824318b639ce30f32",
+    "gpu_binary_sha256": "a1e984cb7e4bc6ea20cb5f09e908e79bdb35af3a6cd2d90dcdd08bff8fdfb16d",
+    "patches": [
+      "patches/qwen4-peer-sm86/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-sm86/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-sm86/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-sm86/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "6c7102b35b5ab96076652f771ad25fb6df8d5062",
+      "quantization": "NVFP4 routed experts",
+      "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": "off",
+      "output_budget_policy": "Fixed per fixture",
+      "spec": 8,
+      "drafter": "mtp",
+      "peer_exclusive": true,
+      "ple_io": "direct"
+    },
+    "expert_placement": {
+      "primary": 4600,
+      "peer": 5333,
+      "cpu": null,
+      "basis": "Startup expert cache from engine log. RAM backing is separate."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 137.262478,
+    "api_requests": 3,
+    "agent_steps_started": null,
+    "agent_steps_completed": null,
+    "tool_calls": null,
+    "prefill_tokens_per_s": 5895.3,
+    "decode_tokens_per_s": 105.4,
+    "ttft_s": 83.973,
+    "prompt_tokens_total": 980119,
+    "output_tokens_total": 71,
+    "cached_tokens_total": 490074,
+    "peak_prompt_tokens": 490104,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_sampled_mib": 14918
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_sampled_mib": 11530
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": 29786,
+    "sampling": {
+      "scope": "Total device VRAM and system-wide RAM, sampled from startup through cleanup",
+      "nominal_interval_s": 2,
+      "samples": 66,
+      "first_sample": "2026-12-08T04:47:14.442491+00:00",
+      "last_sample": "2026-12-08T04:49:29.249309+00:00"
+    }
+  },
+  "prompt": {
+    "path": "protocol.json",
+    "sha256": "11d642f9938c542879a04ec5a5988aebb1581f0818ad4f6ee72183136f7d9c1b"
+  },
+  "artifact": {
+    "path": "report.md",
+    "sha256": "bc191fce9f62153d2e8c801ecc703099b269586f7f52a188dd25fbf232f40c4a"
+  },
+  "checks": [
+    {
+      "name": "Cold near-window recall",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "f93dc91013696fb7826921eeb47e2773e53cfb6b3da716be5d9ad56bfb916895"
+      }
+    },
+    {
+      "name": "Pinned warm prefix reuse",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "f93dc91013696fb7826921eeb47e2773e53cfb6b3da716be5d9ad56bfb916895"
+      }
+    },
+    {
+      "name": "768px Vision colors",
+      "status": "fail",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "f93dc91013696fb7826921eeb47e2773e53cfb6b3da716be5d9ad56bfb916895"
+      }
+    }
+  ],
+  "errors": [
+    "One or more requested checks did not pass. See the measurements and report."
+  ],
+  "unfinished": [],
+  "visual_limitations": [],
+  "notes": [
+    "Cold request timings populate the summary metrics. This is a candidate-only isolated acceptance run."
+  ],
+  "outcome_summary": "PASS cold 490K, PASS pinned prefix reuse, FAIL Vision.",
+  "supporting_files": [
+    {
+      "path": "vision-768.png",
+      "sha256": "f4a3547803e5bf3c77dd2cac1cb42c2053504e85440218d84f250308e3b0d673"
+    }
+  ]
+}

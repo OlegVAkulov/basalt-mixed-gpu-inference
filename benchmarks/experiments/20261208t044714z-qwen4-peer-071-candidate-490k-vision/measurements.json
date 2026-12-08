@@ -1,0 +1,106 @@
+{
+  "requests": {
+    "cold_490k": {
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 490015,
+        "completion_tokens": 60,
+        "total_tokens": 490075,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 490015,
+        "prompt_ms": 83119.3,
+        "prompt_per_token_ms": 0.17,
+        "prompt_per_second": 5895.3,
+        "predicted_n": 60,
+        "predicted_ms": 569.2,
+        "predicted_per_token_ms": 9.487,
+        "predicted_per_second": 105.4,
+        "draft_n": 46,
+        "draft_n_accepted": 35
+      },
+      "ttft_s": 83.973,
+      "wall_s": 84.563,
+      "finish_reason": "stop",
+      "pass": true,
+      "recall_fields_present": {
+        "release_code": true,
+        "north_rule": true,
+        "last_check": true
+      },
+      "exact_json_fields": {
+        "release_code": true,
+        "north_rule": true,
+        "last_check": true
+      }
+    },
+    "warm_490k": {
+      "http_status": 200,
+      "usage": {
+        "prompt_tokens": 490104,
+        "completion_tokens": 11,
+        "total_tokens": 490115,
+        "prompt_tokens_details": {
+          "cached_tokens": 490074
+        }
+      },
+      "timings": {
+        "cache_n": 490074,
+        "prompt_n": 30,
+        "prompt_ms": 133.3,
+        "prompt_per_token_ms": 4.443,
+        "prompt_per_second": 225.1,
+        "predicted_n": 11,
+        "predicted_ms": 165.3,
+        "predicted_per_token_ms": 15.027,
+        "predicted_per_second": 66.5,
+        "draft_n": 6,
+        "draft_n_accepted": 5
+      },
+      "ttft_s": 0.204,
+      "wall_s": 0.406,
+      "finish_reason": "stop",
+      "pass": true,
+      "expected_code": true
+    },
+    "vision_768": {
+      "http_status": 400,
+      "wall_s": 0.297,
+      "pass": false,
+      "color_checks": {
+        "BACKGROUND": false,
+        "SQUARE": false,
+        "CIRCLE": false
+      },
+      "error_class": "Vision embedding path remainder was parsed as a token ID"
+    }
+  },
+  "gpu_loaded_on_both": true,
+  "watchdog_seen": false,
+  "preexisting_working_listener": false,
+  "working_binary_and_profiles_preserved": true,
+  "test_port_released": true,
+  "samples": {
+    "scope": "Total device VRAM and system-wide RAM, sampled from startup through cleanup",
+    "nominal_interval_s": 2,
+    "samples": 66,
+    "first_sample": "2026-12-08T04:47:14.442491+00:00",
+    "last_sample": "2026-12-08T04:49:29.249309+00:00"
+  },
+  "peak_vram_by_gpu": [
+    {
+      "gpu": "RTX 5060 Ti",
+      "peak_sampled_mib": 14918
+    },
+    {
+      "gpu": "RTX 3060",
+      "peak_sampled_mib": 11530
+    }
+  ],
+  "min_system_ram_available_mib": 18537,
+  "peak_system_ram_used_mib": 29786
+}

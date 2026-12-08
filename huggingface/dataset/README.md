@@ -40,7 +40,7 @@ configs:
 
 ## Qwen4-35B-A3B NVFP4 · Windows Peer 500K
 
-Qwen4 runs locally in patched Basalt 0.7.1 on RTX 5060 Ti + RTX 3060. The archived direct API test processed 490,015 input tokens and passed separate Vision and tool checks. A live Harness turn completed after compaction. [Qwen4 overview](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/qwen4-peer-500k.md) · [Near-window and Vision report](artifacts/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Harness report](artifacts/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md) · [Basalt 0.7.1 candidate retest](artifacts/experiments/20261208t043451z-qwen4-peer-071-candidate-490k-vision/report.md)
+Qwen4 runs locally in patched Basalt 0.7.1 on RTX 5060 Ti + RTX 3060. The archived direct API test processed 490,015 input tokens and passed separate Vision and tool checks. A live Harness turn completed after compaction. [Qwen4 overview](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/qwen4-peer-500k.md) · [Near-window and Vision report](artifacts/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Harness report](artifacts/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md) · [Basalt 0.7.1 candidate retest](artifacts/experiments/20261208t043451z-qwen4-peer-071-candidate-490k-vision/report.md) · [Vision fix and final acceptance](artifacts/experiments/20261208t045244z-qwen4-peer-071-candidate-490k-vision/report.md)
 
 Local Qwen built [Qwen Launcher 1.2.4](artifacts/experiments/20261207t120850z-qwen-launcher-124-agent-work/report.md). The report links to Windows source code and test evidence.
 
