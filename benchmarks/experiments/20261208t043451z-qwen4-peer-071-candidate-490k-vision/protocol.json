@@ -1,0 +1,51 @@
+{
+  "platform": "Windows x64",
+  "mode": "Peer, exclusive resident experts",
+  "upstream": "7f065b409ba365db6a44ad12d9b7e2fac203439d",
+  "candidate_revision": "c52a2e0dceb880f253afda933092351ff69b75ad",
+  "candidate_sha256": "3b0520e02708415b5deabefe77cfa631ed5ddf095d2c01a019426f5f81555bbb",
+  "weights_sha256": "bf3508be2b110236fe6142182821ef774a7dce3fa18f0c5dc94cd7c49d2531fb",
+  "cmake_peer_ampere": true,
+  "context_tokens": 500000,
+  "kv": "int8",
+  "expert_cache": 4600,
+  "ple_io": "direct",
+  "vision": "dynamic",
+  "vram_reserve_mib": 1024,
+  "peer_reserve_mib": 600,
+  "ram_reserve_mib": 4096,
+  "drafting": {
+    "mode": "strict MTP",
+    "spec": 8,
+    "suffix_draft": 0,
+    "relaxed_drafting": false
+  },
+  "temperature": 0,
+  "top_p": 1,
+  "seed": 7,
+  "thinking": false,
+  "start": "Cold request first after server readiness. Candidate only, isolated loopback listener and cache.",
+  "text_fixture": {
+    "sha256": "95a58e26c03c6f82e956771e30d49fb0e12f69252a0bb626c0c04cbef3b47721",
+    "archive": "../20261206t154706z-qwen4-peer-500000-mapped-long-recall/prompt.txt",
+    "cold_success": "489000–491000 prompt tokens, zero reused, both codes and archive-rule phrase present.",
+    "warm_success": "Pinned same session, replay cold user and assistant messages, then request the last-check code. At least 489000 cached and correct code.",
+    "warm_followup_ru": "Верни только код последней проверки дела «Линия», одной строкой без Markdown."
+  },
+  "isolated_profile_path_contains_whitespace": true,
+  "vision_scratch": "Child TEMP, TMP, TMPDIR and working directory set to a whitespace-free path",
+  "vision_fixture": {
+    "width": 768,
+    "height": 768,
+    "file": {
+      "path": "vision-768.png",
+      "sha256": "f4a3547803e5bf3c77dd2cac1cb42c2053504e85440218d84f250308e3b0d673"
+    },
+    "expected": {
+      "BACKGROUND": "GREEN",
+      "SQUARE": "RED",
+      "CIRCLE": "YELLOW"
+    },
+    "session": "Independent of long text requests"
+  }
+}
