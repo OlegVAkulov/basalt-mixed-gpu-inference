@@ -4,7 +4,11 @@
 
 [English](README.md)
 
-Воспроизводимая сборка для Windows и результаты испытаний Inkling 2 Mini NVFP4 в Basalt Peer на GeForce RTX 5060 Ti 16 ГБ (SM120) и RTX 3060 12 ГБ (SM86). Измеренный профиль использует один слот на 131 072 токена, FP8 KV, DSpark и динамический GPU Vision. Это самостоятельный проект на базе [Basalt Хесуса Гульфо и контрибьюторов](https://github.com/jesdga95/basalt). Поддержка Ampere основана на [PR #442 от cooperdk](https://github.com/jesdga95/basalt/pull/442). [Пакет NVFP4](https://huggingface.co/nathaninline/Inkling-2-Mini-NVFP4-Basalt/tree/362d4b0db92b8f934cf0d0e317f4cb2180c035f2) подготовил nathaninline на базе [Inkling 2 Mini от Thinking Machines Lab](https://huggingface.co/thinkingmachines/Inkling-2-Mini).
+## Qwen4-35B-A3B NVFP4 на двух видеокартах
+
+Запустили Qwen4 на Windows с Basalt 0.7.1, RTX 5060 Ti и RTX 3060. Профиль Peer использует окно 500 000 токенов, int8 KV и строгий MTP. Прямой API-прогон обработал 490 015 входных токенов. Отдельные запросы проверили Vision и вызов инструмента. В живой сессии Harness после свёртки завершил тот же ход. [Сводка по Qwen4](docs/qwen4-peer-500k.md) · [Отчёт по 490K и Vision](benchmarks/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Отчёт о свёртке](benchmarks/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md)
+
+Первоначальный эксперимент с Inkling 2 Mini NVFP4 документирует воспроизводимую сборку для Windows в Basalt Peer на GeForce RTX 5060 Ti 16 ГБ (SM120) и RTX 3060 12 ГБ (SM86). Измеренный профиль использует один слот на 131 072 токена, FP8 KV, DSpark и динамический GPU Vision. Это самостоятельный проект на базе [Basalt Хесуса Гульфо и контрибьюторов](https://github.com/jesdga95/basalt). Поддержка Ampere основана на [PR #442 от cooperdk](https://github.com/jesdga95/basalt/pull/442). [Пакет NVFP4](https://huggingface.co/nathaninline/Inkling-2-Mini-NVFP4-Basalt/tree/362d4b0db92b8f934cf0d0e317f4cb2180c035f2) подготовил nathaninline на базе [Inkling 2 Mini от Thinking Machines Lab](https://huggingface.co/thinkingmachines/Inkling-2-Mini).
 
 В статье я разбираю, откуда взялась численная ошибка при совместной работе двух карт, что изменили патчи и как я сверял результат с эталоном BF16. Там же можно запустить «Аквариум» в браузере. [Инженерный разбор](https://akumail.ru/ai/basalt-mixed-gpu-inference/) · [Публикация в LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7534878253870796800/)
 

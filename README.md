@@ -4,7 +4,11 @@
 
 [Русская версия](README.ru.md)
 
-Reproducible Windows setup and evidence for running Inkling 2 Mini NVFP4 in Basalt Peer on a GeForce RTX 5060 Ti 16 GB (SM120) and RTX 3060 12 GB (SM86). The measured profile uses one 131,072-token slot, FP8 KV, DSpark and dynamic GPU Vision. This is an independent project. The upstream engine is [Basalt by Jesús Gulfo and contributors](https://github.com/jesdga95/basalt), the Ampere foundation comes from [cooperdk’s PR #442](https://github.com/jesdga95/basalt/pull/442), and the [pinned NVFP4 package](https://huggingface.co/nathaninline/Inkling-2-Mini-NVFP4-Basalt/tree/362d4b0db92b8f934cf0d0e317f4cb2180c035f2) was prepared by nathaninline from [Inkling 2 Mini by Thinking Machines Lab](https://huggingface.co/thinkingmachines/Inkling-2-Mini).
+## Qwen4-35B-A3B NVFP4 on two GPUs
+
+We launched Qwen4 on Windows with patched Basalt 0.7.1, an RTX 5060 Ti and an RTX 3060. The 500,000-token Peer profile uses int8 KV and strict MTP. A direct API trial processed 490,015 input tokens and passed separate Vision and tool checks. Harness then completed a live turn after compaction. [Qwen4 results and scope](docs/qwen4-peer-500k.md) · [490K and Vision evidence](benchmarks/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Live Harness evidence](benchmarks/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md)
+
+The original Inkling experiment records a reproducible Windows setup for Inkling 2 Mini NVFP4 in Basalt Peer on a GeForce RTX 5060 Ti 16 GB (SM120) and RTX 3060 12 GB (SM86). The measured profile uses one 131,072-token slot, FP8 KV, DSpark and dynamic GPU Vision. This is an independent project. The upstream engine is [Basalt by Jesús Gulfo and contributors](https://github.com/jesdga95/basalt), the Ampere foundation comes from [cooperdk’s PR #442](https://github.com/jesdga95/basalt/pull/442), and the [pinned NVFP4 package](https://huggingface.co/nathaninline/Inkling-2-Mini-NVFP4-Basalt/tree/362d4b0db92b8f934cf0d0e317f4cb2180c035f2) was prepared by nathaninline from [Inkling 2 Mini by Thinking Machines Lab](https://huggingface.co/thinkingmachines/Inkling-2-Mini).
 
 I wrote up how I traced a numerical error on the two GPUs, what the patches changed, and how I checked the result against BF16. The article includes an aquarium scene you can run in your browser. [Engineering article in Russian](https://akumail.ru/ai/basalt-mixed-gpu-inference/) · [Discussion on LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7534878253870796800/)
 
@@ -32,7 +36,7 @@ Read [architecture](docs/architecture.md), [hardware](docs/hardware.md), [troubl
 
 ## Experiment archive
 
-The current lab deployment is the [370,688-token Windows Peer profile](configs/inkling-peer-370688.json) with the SM86 warm-prefill fence. The [December 6 follow-up](benchmarks/experiments/20261206t110314z-aquarium5d-fenced-peer-compaction) records three accepted live Harness summaries and the HTML present when the operator stopped the task.
+The Inkling follow-up used the [370,688-token Windows Peer profile](configs/inkling-peer-370688.json) with the SM86 warm-prefill fence. The [December 6 follow-up](benchmarks/experiments/20261206t110314z-aquarium5d-fenced-peer-compaction) records three accepted live Harness summaries and the HTML present when the operator stopped the task.
 
 [Append-only experiment records](benchmarks/experiments/README.md) include all outcomes and link to measurements, checks and artifacts. [Recording and publication procedure](docs/experiments.md).
 

@@ -24,16 +24,25 @@
   <main>
     <h1>Basalt Mixed-GPU Inference Lab</h1>
     <p><em>Blackwell + Ampere. One model. Two different GPUs.</em></p>
-    <p class="note">Inkling 2 Mini NVFP4 on an RTX 5060 Ti and RTX 3060.</p>
     <nav aria-label="Project resources">
       <a href="https://github.com/OlegVAkulov/basalt-mixed-gpu-inference" target="_blank" rel="noopener">GitHub</a>
       <a href="https://huggingface.co/datasets/__HF_NAMESPACE__/basalt-mixed-gpu-benchmarks" target="_blank" rel="noopener">Dataset</a>
       <a href="report.json">Edge report</a>
       <a href="prompt.md">Original prompt</a>
     </nav>
+    <section aria-labelledby="qwen4">
+      <h2 id="qwen4">Qwen4-35B-A3B NVFP4 on two GPUs</h2>
+      <p class="note">Patched Basalt 0.7.1 on Windows, RTX 5060 Ti + RTX 3060, 500,000-token context and int8 KV. A direct API test read 490,015 input tokens. Separate Vision and tool checks passed. A live Harness turn completed after compaction.</p>
+      <nav aria-label="Qwen4 results">
+        <a href="https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/blob/main/docs/qwen4-peer-500k.md">Qwen4 overview</a>
+        <a href="https://huggingface.co/datasets/__HF_NAMESPACE__/basalt-mixed-gpu-benchmarks/blob/main/artifacts/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md">490K and Vision report</a>
+        <a href="https://huggingface.co/datasets/__HF_NAMESPACE__/basalt-mixed-gpu-benchmarks/blob/main/artifacts/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md">Live Harness report</a>
+      </nav>
+    </section>
+    <h2>Inkling 2 Mini NVFP4 Aquarium</h2>
     <iframe src="aquarium.html" title="Aquarium benchmark animation" sandbox="allow-scripts"></iframe>
     <p class="note">Archived two-turn application run. Edge verified Canvas motion at 1440 × 900. The scene remains stylized.</p>
-    <p class="note">Current deployment uses the <a href="profiles/inkling-peer-370688.json">370,688-token Windows Peer profile</a> with the SM86 warm-prefill fence. Its live Harness follow-up is listed below.</p>
+    <p class="note">The Inkling follow-up used the <a href="profiles/inkling-peer-370688.json">370,688-token Windows Peer profile</a> with the SM86 warm-prefill fence. Its live Harness follow-up is listed below.</p>
     <p class="note">The <a href="profiles/qwen4-single-65536.json">Qwen4 Single profile</a> has a separate loading check at 65,536 tokens on the RTX 5060 Ti.</p>
     <p class="note">The <a href="profiles/qwen4-single-262144.json">262,144-token Single profile</a> has passed loading on the same card. Long-prefill verification is tracked separately.</p>
     <table>
