@@ -1,0 +1,153 @@
+{
+  "working_start": {
+    "utc": "2026-12-09T13:24:50.673Z",
+    "engine": "0.7.2",
+    "context": 500000,
+    "vision_ready": true,
+    "initial_weights_gib": {
+      "rtx_5060_ti": 10.1,
+      "rtx_3060": 8.8,
+      "system_ram": 1
+    }
+  },
+  "build": {
+    "version": "0.7.2",
+    "upstream_revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "revision": "07b2bb0850eecbf9b3043d28d8597a443a01ee7c",
+    "binary_sha256": "60419f188d7f3e507a3014148a1b8006cc4cf0524c602e51c40c22a28438adf7",
+    "vision_sha256": "0f21b802d414881b602036c46e4ac973ab7259932f90a00c80d5ddf9eccb7367",
+    "peer_ampere": true
+  },
+  "model": {
+    "revision": "9d50f2fabe6d78389e9ad26c013ac9d2bb45edd0",
+    "sha256": "09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0",
+    "bytes": 34384266513
+  },
+  "harness_turns": [
+    {
+      "number": 1,
+      "started_at": "2026-12-09T13:27:17.235Z",
+      "finished_at": "2026-12-09T13:41:10.756Z",
+      "elapsed_s": 833.521,
+      "approval_wait_s": null,
+      "completion": "completed",
+      "requests": 46,
+      "steps": 45,
+      "tool_calls": 48,
+      "tool_errors": 1,
+      "decode_weighted_tok_s": 122.37261785360771,
+      "peak_completed_request_decode_tok_s": 179.6,
+      "peak_input_tokens": 149280,
+      "output_tokens": 65861,
+      "prefix_cache_hit_ratio": 0.976740771926755,
+      "mtp_acceptance_ratio": 0.6783540663456393,
+      "gpus": [
+        {
+          "name": "RTX 5060 Ti",
+          "max_used_bytes": 14991859712,
+          "total_bytes": 17103323136,
+          "max_temp_c": 78
+        },
+        {
+          "name": "RTX 3060",
+          "max_used_bytes": 12267048960,
+          "total_bytes": 12884901888,
+          "max_temp_c": 67
+        }
+      ],
+      "system_ram_available_min_bytes": 8634953728,
+      "telemetry_samples": 374,
+      "failed_api_requests": 0,
+      "vision": []
+    },
+    {
+      "number": 2,
+      "started_at": "2026-12-09T13:41:36.808Z",
+      "finished_at": "2026-12-09T14:26:17.308Z",
+      "elapsed_s": 2680.5,
+      "approval_wait_s": 2228.374,
+      "completion": "completed",
+      "requests": 22,
+      "steps": 22,
+      "tool_calls": 27,
+      "tool_errors": 0,
+      "decode_weighted_tok_s": 133.9148070498267,
+      "peak_completed_request_decode_tok_s": 215.5,
+      "peak_input_tokens": 216556,
+      "output_tokens": 41809,
+      "prefix_cache_hit_ratio": 0.9528490250615569,
+      "mtp_acceptance_ratio": 0.7042603372139703,
+      "gpus": [
+        {
+          "name": "RTX 5060 Ti",
+          "max_used_bytes": 15121883136,
+          "total_bytes": 17103323136,
+          "max_temp_c": 82
+        },
+        {
+          "name": "RTX 3060",
+          "max_used_bytes": 12245549056,
+          "total_bytes": 12884901888,
+          "max_temp_c": 65
+        }
+      ],
+      "system_ram_available_min_bytes": 5411295232,
+      "telemetry_samples": 1287,
+      "failed_api_requests": 0,
+      "vision": [
+        {
+          "image_tokens": 1260,
+          "media_ms": 438
+        },
+        {
+          "image_tokens": 1260,
+          "media_ms": 16
+        }
+      ]
+    }
+  ],
+  "archive_pruning": {
+    "archive_input_tokens": 418851,
+    "recall_input_tokens": 371443,
+    "events": 11,
+    "pruned_types": [
+      "tool/result"
+    ],
+    "archive_pruned": false,
+    "exact_matches": 2,
+    "meaning_matches": 3
+  },
+  "summary_compaction": {
+    "turn": 6,
+    "start_utc": "2026-12-09T15:01:06.229Z",
+    "end_utc": "2026-12-09T15:01:51.593Z",
+    "duration_seconds": 45.364,
+    "request_tokens": 372389,
+    "summary_tokens": 4841,
+    "archive_replaced_by_summary": true,
+    "summary_contains_all_control_values": true,
+    "post_compaction_input_tokens": 213566,
+    "post_compaction_turn_completed": true
+  },
+  "after_summary_recall": {
+    "turn": 7,
+    "completed_utc": "2026-12-09T15:03:07.334Z",
+    "input_tokens": 214362,
+    "match_count": 3,
+    "expected": {
+      "release_code": "HARBOR-74162-ND",
+      "north_rule": "зелёный пропуск",
+      "last_check": "MAPLE-30847-VT"
+    },
+    "actual": {
+      "release_code": "HARBOR-74162-ND",
+      "north_rule": "зелёный пропуск",
+      "last_check": "MAPLE-30847-VT"
+    }
+  },
+  "compaction_ram": {
+    "low_warning_observed": true,
+    "guard_mib": 4096,
+    "turn_interrupted": false
+  }
+}

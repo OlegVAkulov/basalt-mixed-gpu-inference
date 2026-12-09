@@ -1,0 +1,9 @@
+{
+  "text_tokens": 199954,
+  "sha256": "413fbbafc63db7653bb22be049eb21f8529bd9b016e4171981d9bd5d830b91c0",
+  "expected": {
+    "release_code": "HARBOR-74162-ND",
+    "north_rule": "зелёный пропуск",
+    "last_check": "MAPLE-30847-VT"
+  }
+}

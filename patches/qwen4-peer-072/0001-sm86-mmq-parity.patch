@@ -1,0 +1,181 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 823e0613..2c406093 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -31,6 +31,7 @@ option(WERROR "Treat compiler warnings as errors" OFF)
+ # Optional peer architectures: building the peer-tier kernels for sm_89 (Ada) in addition to sm_120
+ # allows a non-Blackwell card to serve as the expert tier, but adds build time.
+ option(PEER_ADA "Compile peer kernels for sm_89 (Ada) in addition to sm_120" OFF)
++option(PEER_AMPERE "Compile peer kernels for sm_86 (Ampere) in addition to sm_120" OFF)
+ option(BASALT_NVTX "NVTX ranges and marks in domain basalt (header-only, no cost without a tool attached)" ON)
+ # The define and the include stay global on purpose: trace.hpp's inline Scope/mark must compile the same in every
+ # translation unit. A CUDA toolkit installed without its nvtx3 headers builds with NVTX off.
+@@ -883,8 +884,15 @@ endif()
+ # Peer-tier compilation: the expert-window decode kernels, the peer prefill mmq/iota kernels and the
+ # small utility kernels that run on the peer card additionally compile for sm_89 (Ada), so a non-Blackwell
+ # card can serve as the expert tier. Must be set BEFORE the targets that compile these files are defined.
++set(BASALT_PEER_ARCH_FLAGS)
+ if(PEER_ADA)
+   add_compile_definitions(BASALT_PEER_ADA=1)
++  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_89,code=sm_89")
++endif()
++if(PEER_AMPERE)
++  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_86,code=sm_86")
++endif()
++if(BASALT_PEER_ARCH_FLAGS)
+   set_source_files_properties(
+     src/models/qwen4exp/kernels/dec_moe.cu
+     src/models/qwen4exp/kernels/dec_moe_peer_q0_m0.cu
+@@ -924,7 +932,7 @@ if(PEER_ADA)
+     src/kernels/cuda/elementwise.cu
+     src/models/deepseek41/prefill_ffn.cu   # swiglu_split_clamped: the activation of DeepSeek's peer prompt share
+     src/models/hy4flash/kernels/ops.cu     # swiglu_split_clamped: the activation of Hy4-flash's peer prompt share
+-    PROPERTIES COMPILE_OPTIONS "--generate-code=arch=compute_89,code=sm_89")
++    PROPERTIES COMPILE_OPTIONS "${BASALT_PEER_ARCH_FLAGS}")
+ endif()
+ 
+ # ---- kernels ----
+@@ -2750,6 +2758,13 @@ if(BUILD_TESTING)
+   target_link_libraries(prefill_mmq_nvfp4_test PRIVATE mmq ${_gpu_runtime_target})
+   basalt_gpu_test(NAME prefill_mmq_nvfp4_test COMMAND prefill_mmq_nvfp4_test --no-bench)
+   set_tests_properties(prefill_mmq_nvfp4_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
++  if(PEER_AMPERE AND BASALT_MODEL_QWEN4EXP)
++    add_executable(prefill_mmq_qwen4_nvfp4_test tests/cuda/prefill_mmq_nvfp4_test.cpp)
++    target_compile_definitions(prefill_mmq_qwen4_nvfp4_test PRIVATE BASALT_QWEN4_NVFP4_TEST=1)
++    target_link_libraries(prefill_mmq_qwen4_nvfp4_test PRIVATE mmq ${_gpu_runtime_target})
++    basalt_gpu_test(NAME prefill_mmq_qwen4_nvfp4_test COMMAND prefill_mmq_qwen4_nvfp4_test --no-bench)
++    set_tests_properties(prefill_mmq_qwen4_nvfp4_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
++  endif()
+   add_executable(prefill_mmq_mxfp4_test tests/cuda/prefill_mmq_mxfp4_test.cpp)
+   target_link_libraries(prefill_mmq_mxfp4_test PRIVATE mmq ${_gpu_runtime_target})
+   basalt_gpu_test(NAME prefill_mmq_mxfp4_test COMMAND prefill_mmq_mxfp4_test --no-bench)
+diff --git a/src/prefill/mmq/mmq_common.cuh b/src/prefill/mmq/mmq_common.cuh
+index b08ac2a6..a9461913 100644
+--- a/src/prefill/mmq/mmq_common.cuh
++++ b/src/prefill/mmq/mmq_common.cuh
+@@ -25,8 +25,8 @@
+ #define GGML_COMMON_IMPL_CUDA
+ #include "basalt/ggml/ggml_common.h"
+ 
+-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 890
+-#error "the MMQ kernels are built for compute capability 8.9 (an Ada peer) and 12.0 only"
++#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 860
++#error "MMQ requires compute capability 8.6 or newer"
+ #endif
+ 
+ #define WARP_SIZE 32
+diff --git a/tests/cuda/prefill_mmq_nvfp4_test.cpp b/tests/cuda/prefill_mmq_nvfp4_test.cpp
+index a942910d..1952b1ec 100644
+--- a/tests/cuda/prefill_mmq_nvfp4_test.cpp
++++ b/tests/cuda/prefill_mmq_nvfp4_test.cpp
+@@ -37,7 +37,12 @@
+ namespace {
+ namespace mmq = basalt::prefill::mmq;
+ 
+-constexpr int N = 2560, FF = 640, K = 10, GROUP = 16;
++#if defined(BASALT_QWEN4_NVFP4_TEST)
++constexpr int N = 2048, FF = 512, K = 8;
++#else
++constexpr int N = 2560, FF = 640, K = 10;
++#endif
++constexpr int GU = 2 * FF, GROUP = 16;
+ constexpr size_t GU_ROW = (size_t) N / 64 * 36, D_ROW = (size_t) FF / 64 * 36;
+ constexpr size_t UP_OFF = GU_ROW * FF, DOWN_OFF = 2 * UP_OFF, TAIL_OFF = DOWN_OFF + D_ROW * N, BYTES = TAIL_OFF + 16;
+ 
+@@ -163,9 +168,9 @@ constexpr size_t TAIL = 4096;
+ struct Bufs {
+     Dev xq, gu, h, hq, dm, ident, bounds, grp_gu, grp_d;
+     Bufs(int64_t rows, size_t nb)
+-        : xq(mmq::q8_bytes(rows, N)), gu((size_t) rows * 1280 * 4), h((size_t) rows * FF * 4),
++        : xq(mmq::q8_bytes(rows, N)), gu((size_t) rows * GU * 4), h((size_t) rows * FF * 4),
+           hq(mmq::q8_bytes(rows, FF)), dm((size_t) rows * N * 4), ident((size_t) rows * 4), bounds(nb * 4),
+-          grp_gu(GROUP * mmq::matrix_bytes(GGML_TYPE_NVFP4, 1280, N) + TAIL),
++          grp_gu(GROUP * mmq::matrix_bytes(GGML_TYPE_NVFP4, GU, N) + TAIL),
+           grp_d(GROUP * mmq::matrix_bytes(GGML_TYPE_NVFP4, N, FF) + TAIL + GROUP * 16) {}
+     float* scales() const { return (float*) (grp_d.as<uint8_t>() + GROUP * mmq::matrix_bytes(GGML_TYPE_NVFP4, N, FF) + TAIL); }
+ };
+@@ -173,7 +178,7 @@ struct Bufs {
+ // expert_mmq.cpp's sequence for one layer; `grouped`: one gather launch per group, else one per expert
+ void run_mmq(mmq::Context& ctx, Bufs& b, const Layer& L, const float* x_dev, const int32_t* src_dev,
+              const std::vector<const uint8_t*>& blob, bool grouped, cudaStream_t s) {
+-    const size_t gub = mmq::matrix_bytes(GGML_TYPE_NVFP4, 1280, N), db = mmq::matrix_bytes(GGML_TYPE_NVFP4, N, FF);
++    const size_t gub = mmq::matrix_bytes(GGML_TYPE_NVFP4, GU, N), db = mmq::matrix_bytes(GGML_TYPE_NVFP4, N, FF);
+     const int64_t rows = (int64_t) L.T * K;
+     const size_t n = L.order.size();
+     ck(cudaMemcpyAsync(b.bounds.p, L.bh.data(), L.bh.size() * 4, cudaMemcpyHostToDevice, s), "bounds");
+@@ -206,11 +211,11 @@ void run_mmq(mmq::Context& ctx, Bufs& b, const Layer& L, const float* x_dev, con
+         ck(cudaMemsetAsync(b.grp_d.as<uint8_t>() + (size_t) ngx * db, 0, TAIL, s), "tail");
+         const int32_t* rel = b.bounds.as<int32_t>() + n + 1 + g * (GROUP + 1);
+         mmq::Product gu;
+-        gu.w = b.grp_gu.p; gu.type = GGML_TYPE_NVFP4; gu.w_rows = 1280; gu.w_cols = N; gu.expert_bytes = gub;
++        gu.w = b.grp_gu.p; gu.type = GGML_TYPE_NVFP4; gu.w_rows = GU; gu.w_cols = N; gu.expert_bytes = gub;
+         gu.n = ngx; gu.xq = b.xq.p; gu.bounds = b.bounds.as<int32_t>() + j0; gu.ids = b.ident.as<int32_t>();
+-        gu.total_rows = rows; gu.max_rows = maxr; gu.dst = b.gu.as<float>(); gu.ld_dst = 1280;
++        gu.total_rows = rows; gu.max_rows = maxr; gu.dst = b.gu.as<float>(); gu.ld_dst = GU;
+         ctx.run(gu, s);
+-        mmq::swiglu(b.gu.as<float>() + r0 * 1280, b.h.as<float>() + r0 * FF, nr, FF, false, s, b.scales(), rel, ngx);
++        mmq::swiglu(b.gu.as<float>() + r0 * GU, b.h.as<float>() + r0 * FF, nr, FF, false, s, b.scales(), rel, ngx);
+         mmq::quantize(b.h.as<float>() + r0 * FF, nullptr, b.hq.p, GGML_TYPE_NVFP4, FF, FF, nr, s);
+         mmq::Product dn;
+         dn.w = b.grp_d.p; dn.type = GGML_TYPE_NVFP4; dn.w_rows = N; dn.w_cols = FF; dn.expert_bytes = db;
+@@ -262,12 +267,12 @@ int parity(cudaStream_t s) {
+     ck(cudaDeviceSynchronize(), "sentinel");
+     run_mmq(ctx, b, L, x_dev.as<float>(), src_dev.as<int32_t>(), blob, true, s);
+     ck(cudaStreamSynchronize(s), "sync");
+-    const std::vector<float> y = download(b.dm, (size_t) rows * N), ygu = download(b.gu, (size_t) rows * 1280);
++    const std::vector<float> y = download(b.dm, (size_t) rows * N), ygu = download(b.gu, (size_t) rows * GU);
+     const bool same_gather = std::memcmp(y.data(), y1.data(), y.size() * 4) == 0;
+ 
+     // the references, an expert at a time on all cores
+     std::vector<float> r_same((size_t) rows * N), r_dbl((size_t) rows * N), r_f16((size_t) rows * N),
+-                       r_gu((size_t) rows * 1280);
++                       r_gu((size_t) rows * GU);
+     const auto* tr = ggml_get_type_traits(GGML_TYPE_NVFP4);
+     parallel(E, [&](int e) {
+         if (L.cnt[(size_t) e] == 0) return;
+@@ -297,8 +302,8 @@ int parity(cudaStream_t s) {
+                     g16 += (double) wg16[c] * x16[(size_t) c];
+                     u16 += (double) wu16[c] * x16[(size_t) c];
+                 }
+-                r_gu[(size_t) p * 1280 + k] = (float) g;
+-                r_gu[(size_t) p * 1280 + FF + k] = (float) u;
++                r_gu[(size_t) p * GU + k] = (float) g;
++                r_gu[(size_t) p * GU + FF + k] = (float) u;
+                 g *= sg; u *= su; gd *= sg; ud *= su;
+                 h[(size_t) k] = (float) (g / (1.0 + std::exp(-g)) * u * sd);   // MMQ's H carries s_down
+                 hd[(size_t) k] = (float) (gd / (1.0 + std::exp(-gd)) * ud);
+@@ -328,12 +333,12 @@ int parity(cudaStream_t s) {
+     double ge2 = 0, gr2 = 0, gworst = 0;
+     for (int64_t p = 0; p < rows; ++p) {
+         double me = 0, mr = 0;
+-        for (int c = 0; c < 1280; ++c) {
+-            const double d = (double) ygu[(size_t) p * 1280 + c] - r_gu[(size_t) p * 1280 + c];
++        for (int c = 0; c < GU; ++c) {
++            const double d = (double) ygu[(size_t) p * GU + c] - r_gu[(size_t) p * GU + c];
+             ge2 += d * d;
+-            gr2 += (double) r_gu[(size_t) p * 1280 + c] * r_gu[(size_t) p * 1280 + c];
++            gr2 += (double) r_gu[(size_t) p * GU + c] * r_gu[(size_t) p * GU + c];
+             me = std::max(me, std::fabs(d));
+-            mr = std::max(mr, (double) std::fabs(r_gu[(size_t) p * 1280 + c]));
++            mr = std::max(mr, (double) std::fabs(r_gu[(size_t) p * GU + c]));
+         }
+         if (mr > 0) gworst = std::max(gworst, me / mr);
+     }
+@@ -390,7 +395,7 @@ void bench(cudaStream_t s) {
+     ck(cudaEventSynchronize(e1), "bench");
+     float ms = 0;
+     cudaEventElapsedTime(&ms, e0, e1);
+-    const double us = 1e3 * ms / R, flop = 2.0 * (double) rows * (1280.0 * N + (double) N * FF);
++    const double us = 1e3 * ms / R, flop = 2.0 * (double) rows * ((double) GU * N + (double) N * FF);
+     std::printf("bench: NVFP4 MMQ layer, %d tokens x top %d over %d experts (%zu with rows): %.1f us, %.1f TFLOP/s "
+                 "(gathers + q8_1 + gate/up + SwiGLU + down)\n", T, K, E, L.order.size(), us, flop / us * 1e-6);
+ }
+@@ -406,7 +411,7 @@ int main(int argc, char** argv) {
+     bool do_bench = true;
+     for (int i = 1; i < argc; ++i) if (std::strcmp(argv[i], "--no-bench") == 0) do_bench = false;
+     try {
+-        if (!mmq::fits(GGML_TYPE_NVFP4, 1280) || !mmq::fits(GGML_TYPE_NVFP4, N)) {
++        if (!mmq::fits(GGML_TYPE_NVFP4, GU) || !mmq::fits(GGML_TYPE_NVFP4, N)) {
+             std::printf("MMQ has no NVFP4 tile on this device\n");
+             return 1;
+         }

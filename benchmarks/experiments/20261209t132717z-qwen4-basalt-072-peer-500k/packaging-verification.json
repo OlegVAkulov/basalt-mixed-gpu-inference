@@ -1,0 +1,28 @@
+{
+  "version": "0.7.2",
+  "release_tag": "v0.7.2-peer.1",
+  "upstream_revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+  "source_revision": "07b2bb0850eecbf9b3043d28d8597a443a01ee7c",
+  "peer_ampere": true,
+  "platform": "windows-x64",
+  "qualified_engine_sha256": "60419f188d7f3e507a3014148a1b8006cc4cf0524c602e51c40c22a28438adf7",
+  "distributed_engine_sha256": "ae1957d9e148eae6bf7263d066c2df719432ad68cf7360658d6a41e5e97bf878",
+  "vision_sha256": "0f21b802d414881b602036c46e4ac973ab7259932f90a00c80d5ddf9eccb7367",
+  "normalized_cuda_diagnostic_paths": [
+    "include/basalt/kernels/fp8_tma/common.cuh",
+    "include/basalt/kernels/fp8_tma/fp8_gemm.cuh",
+    "src/models/qwen4exp/kernels/hc_fp8_mix.cu",
+    "src/prefill/mmq/instances/../mmq.cuh",
+    "src/prefill/mmq/mmq_host.cu"
+  ],
+  "model_sha256": "09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0",
+  "build_and_measurement_report": "https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/tree/main/benchmarks/experiments/20261209t132717z-qwen4-basalt-072-peer-500k",
+  "archive": "basalt-v0.7.2-peer.1-windows-x64.zip",
+  "archive_bytes": 89672250,
+  "archive_sha256": "1cb5186c01f984e5aa31128caf5fcb1ec347f5e0906a2b9d4dde6e290f830d64",
+  "members": 93,
+  "smoke": {
+    "basalt_version": "v0.7.2",
+    "basalt_vision_help": "passed"
+  }
+}

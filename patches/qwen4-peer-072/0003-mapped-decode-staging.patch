@@ -1,0 +1,54 @@
+diff --git a/src/core/peer_experts.cpp b/src/core/peer_experts.cpp
+index 054028bf..0190a33d 100644
+--- a/src/core/peer_experts.cpp
++++ b/src/core/peer_experts.cpp
+@@ -184,6 +184,11 @@ bool PeerExperts::prepare(int device, ExpertSource& src, int64_t n_layers, int64
+               " devices; set CUDA_VISIBLE_DEVICES)";
+         return false;
+     }
++    int major = 0, minor = 0;
++    if (!ck(cudaDeviceGetAttribute(&major, cudaDevAttrComputeCapabilityMajor, device), "compute capability", err) ||
++        (major == 8 && !ck(cudaDeviceGetAttribute(&minor, cudaDevAttrComputeCapabilityMinor, device), "compute capability", err)))
++        return false;
++    const bool map_plan = major == 8 && minor == 6;
+     n_layers_ = n_layers;
+     n_expert_ = n_expert;
+     n_embd_ = n_embd;
+@@ -202,6 +207,7 @@ bool PeerExperts::prepare(int device, ExpertSource& src, int64_t n_layers, int64
+         ck(cudaHostAlloc((void**) &h_x_, (size_t) g_cap * n_embd * sizeof(float), cudaHostAllocPortable | cudaHostAllocMapped), "input staging", err) &&
+         ck(cudaHostAlloc((void**) &h_out_, (size_t) g_cap * n_embd * sizeof(float), cudaHostAllocPortable | cudaHostAllocMapped), "result staging", err) &&
+         ck(cudaHostAlloc(&h_meta_, sizeof(Meta), cudaHostAllocPortable | cudaHostAllocMapped), "plan staging", err) &&
++        (!map_plan || ck(cudaHostGetDevicePointer(&meta_map_, h_meta_, 0), "mapped plan", err)) &&
+         ck(cudaMalloc((void**) &d_x_, (size_t) g_cap * n_embd * sizeof(float)), "input", err) &&
+         ck(cudaMalloc((void**) &d_out_, (size_t) g_cap * n_embd * sizeof(float)), "result", err) &&
+         ck(cudaMalloc(&d_meta_, sizeof(Meta)), "plan", err) &&
+@@ -574,12 +580,23 @@ bool PeerExperts::launch_layout(int64_t layer, const kernels::NativeExpertLayout
+     launched_rows_ = rows;
+     On on(device_);
+     const cudaStream_t s = stream_;
+-    // direct: x is the verifier's pinned (portable) doorbell row block - copied from where it is
+-    if (!direct) std::memcpy(h_x_, x, (size_t) (n_tok * n_embd_) * sizeof(float));
+-    if (!ck(cudaMemcpyAsync(d_x_, direct ? x : h_x_, (size_t) (n_tok * n_embd_) * sizeof(float), cudaMemcpyHostToDevice, s), "input", err) ||
+-        !ck(cudaMemcpyAsync(d_meta_, h_meta_, sizeof(Meta), cudaMemcpyHostToDevice, s), "plan", err))
+-        return false;
+-    basalt::kernels::quantize_q8_1_rows(d_x_, n_tok, n_embd_, d_q8_, s);
++    if (direct && n_tok == 1 && meta_map_ != nullptr) {
++        // A single mapped input row and its plan can be read in the quantize launch.
++        if (x != x_host_) {
++            if (!ck(cudaHostGetDevicePointer((void**) &x_map_, const_cast<float*>(x), 0), "mapped activations", err))
++                return false;
++            x_host_ = x;
++        }
++        basalt::kernels::quantize_q8_1_rows_copy(x_map_, n_tok, n_embd_, d_q8_, meta_map_, d_meta_,
++                                                 (int) (sizeof(Meta) / 4), s);
++    } else {
++        // The verifier's direct input is already pinned and portable.
++        if (!direct) std::memcpy(h_x_, x, (size_t) (n_tok * n_embd_) * sizeof(float));
++        if (!ck(cudaMemcpyAsync(d_x_, direct ? x : h_x_, (size_t) (n_tok * n_embd_) * sizeof(float), cudaMemcpyHostToDevice, s), "input", err) ||
++            !ck(cudaMemcpyAsync(d_meta_, h_meta_, sizeof(Meta), cudaMemcpyHostToDevice, s), "plan", err))
++            return false;
++        basalt::kernels::quantize_q8_1_rows(d_x_, n_tok, n_embd_, d_q8_, s);
++    }
+     Meta* dm = (Meta*) d_meta_;
+     basalt::kernels::native_grouped_set_mma_hint(rows >= 2 * groups);   // several entries per expert
+     basalt::kernels::native_expert_grouped(L, dm->ptr, dm->start, dm->count, dm->dst, dm->tok, groups, rows, d_q8_,

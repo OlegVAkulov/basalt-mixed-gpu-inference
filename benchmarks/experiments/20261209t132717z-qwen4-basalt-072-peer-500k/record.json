@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "id": "20261209t132717z-qwen4-basalt-072-peer-500k",
+  "task": "Qwen4 NVFP4 on Windows · Basalt 0.7.2 Peer 500K, Vision and compaction",
+  "status": "passed",
+  "started_at": "2026-12-09T13:27:17.235Z",
+  "finished_at": "2026-12-09T15:03:07.334Z",
+  "runtime": {
+    "basalt_upstream_revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "gpu_source_revision": "07b2bb0850eecbf9b3043d28d8597a443a01ee7c",
+    "server_source_revision": "07b2bb0850eecbf9b3043d28d8597a443a01ee7c",
+    "gpu_binary_sha256": "60419f188d7f3e507a3014148a1b8006cc4cf0524c602e51c40c22a28438adf7",
+    "patches": [
+      "patches/qwen4-peer-072/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-072/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-072/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-072/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "9d50f2fabe6d78389e9ad26c013ac9d2bb45edd0",
+      "quantization": "NVFP4",
+      "weights_sha256": "09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": "Remaining-room auto in working Basalt profile",
+      "mtp_spec": 8,
+      "suffix_draft": 0,
+      "expert_cache_main": 4600,
+      "gpu_mode": "peer",
+      "peer_exclusive": true,
+      "resident_experts": true
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "Working startup placement of weights, in GiB: 10.1 primary, 8.8 peer, 1.0 system RAM."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 5750.099,
+    "api_requests": 68,
+    "agent_steps_started": null,
+    "agent_steps_completed": 67,
+    "tool_calls": 75,
+    "prefill_tokens_per_s": null,
+    "decode_tokens_per_s": 126.61005080100121,
+    "ttft_s": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": 107670,
+    "cached_tokens_total": null,
+    "peak_prompt_tokens": 418851,
+    "vram_by_gpu": [
+      {
+        "gpu": "RTX 5060 Ti",
+        "peak_live_task_bytes": 15121883136
+      },
+      {
+        "gpu": "RTX 3060",
+        "peak_live_task_bytes": 12267048960
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "nominal_interval_s": 2,
+      "scope": "Two live task turns; GPU history also supplies early samples"
+    }
+  },
+  "prompt": {
+    "path": "long-recall-200k.txt",
+    "sha256": "413fbbafc63db7653bb22be049eb21f8529bd9b016e4171981d9bd5d830b91c0"
+  },
+  "artifact": null,
+  "checks": [
+    {
+      "name": "500K working Peer startup",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "3b82cafaef1cabe6849ec4d16a7ca54600d58c9afa0a77966aabe60877f6c76d"
+      }
+    },
+    {
+      "name": "Both live Harness turns completed",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "3b82cafaef1cabe6849ec4d16a7ca54600d58c9afa0a77966aabe60877f6c76d"
+      }
+    },
+    {
+      "name": "Dynamic image ingestion",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "3b82cafaef1cabe6849ec4d16a7ca54600d58c9afa0a77966aabe60877f6c76d"
+      }
+    },
+    {
+      "name": "Full summary compaction",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "3b82cafaef1cabe6849ec4d16a7ca54600d58c9afa0a77966aabe60877f6c76d"
+      }
+    },
+    {
+      "name": "Three exact post-summary control strings",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "3b82cafaef1cabe6849ec4d16a7ca54600d58c9afa0a77966aabe60877f6c76d"
+      }
+    }
+  ],
+  "errors": [
+    "One first-turn search tool reported an error. Both live turns completed.",
+    "Available RAM briefly crossed the guard threshold as a warning during summary generation."
+  ],
+  "unfinished": [
+    "Matched 0.7.1 and 0.7.2 performance comparison on the same request set",
+    "Full numerical quality evaluation of the current PR #442 head"
+  ],
+  "visual_limitations": [],
+  "notes": [
+    "API counts, decode rate, output tokens and VRAM summarize the two real-task turns. The maximum prompt includes the later synthetic test.",
+    "Elapsed time spans the whole session evidence window, including idle time and approvals. The measurement file gives per-turn times.",
+    "The source tree and working engine SHA-256 describe the tested lab runtime. See release notes for the downloadable artifact."
+  ],
+  "supporting_files": [
+    {
+      "path": "report.md",
+      "sha256": "d90d19ca1266c51d4a695decc901f1e8ab1c7fa55ad06b3ad57a7f4430278210"
+    },
+    {
+      "path": "build.md",
+      "sha256": "6623cc46ee9e0346fe72741934f0e2216eff41abbabb0bbce0cb28c633d218f9"
+    },
+    {
+      "path": "expected.json",
+      "sha256": "8b93dd183c2fc6dbefdd460405cbf1eec7880034c95ac91ddac0bc237e98013d"
+    },
+    {
+      "path": "measurements.json",
+      "sha256": "3b82cafaef1cabe6849ec4d16a7ca54600d58c9afa0a77966aabe60877f6c76d"
+    },
+    {
+      "path": "packaging-verification.json",
+      "sha256": "77920a6ad4bed107fa8ddcc1c5f53fc30b35c59665609efe77ceb6d9ab038123"
+    }
+  ],
+  "outcome_summary": "Both live turns completed on 0.7.2 Peer. Image ingestion, 418,851 input tokens, full compaction and exact 3/3 post-summary recall were observed."
+}

@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B NVFP4 on mixed GPUs
 
+The December 9 follow-up moved the working service to Basalt 0.7.2 and the updated MTP pack. The [0.7.2 report](../benchmarks/experiments/20261209t132717z-qwen4-basalt-072-peer-500k/report.md) covers two live turns, dynamic Vision, the 418,851-token archive input and 3/3 exact recall after full summary compaction. [Windows release](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.7.2-peer.1)
+
 We launched Qwen4 locally on Windows on December 6–7, 2026. The working Basalt 0.7.1 build runs on an RTX 5060 Ti 16 GB (SM120) with an RTX 3060 12 GB (SM86) as an expert peer. It serves one slot with a 500,000-token window, int8 KV, dynamic Vision and strict MTP at `spec 8`. The work uses the pinned [Qwen4 NVFP4 pack](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/tree/6c7102b35b5ab96076652f771ad25fb6df8d5062) and the [four lab patches](../patches/qwen4-peer-sm86/). The earlier Single and Peer runs remain in the [experiment history](experiment-history.md).
 
 ## Verified results

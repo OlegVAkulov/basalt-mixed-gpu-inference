@@ -1,5 +1,7 @@
 # Patch series
 
+The [Qwen4 v0.7.2 Peer build](../benchmarks/experiments/20261209t132717z-qwen4-basalt-072-peer-500k/build.md) uses [four separate patches](qwen4-peer-072/) replayed on the upstream v0.7.2 tag. Their combined tree is `d7d639a1692741adef4770f3e0eeef6e2b52655a`.
+
 Apply in this order on Basalt PR #442 head `3b1d7c11a6ff7faebeed6d60bbcc8f4ef8b47bb7`. The files are Git diffs extracted from the measured source chain. The original source commit IDs below are provenance; the replay uses the same tree content after applying the diffs to the pinned base.
 
 | Patch | Local commit | Change |
