@@ -6,6 +6,8 @@
 
 ## Qwen4-35B-A3B NVFP4 on two GPUs
 
+The same Windows build ran **Qwen4 Unbound v1.1** on the original loopback endpoint. Two Harness turns completed with eight HTTP 200 responses. [Live Unbound test](benchmarks/experiments/20261209t172457z-qwen4-unbound-peer-500k-live/report.md)
+
 The December 9 Windows release runs Basalt **0.7.2 Peer** with RTX 5060 Ti + RTX 3060, 500,000 tokens and the updated NVFP4 MTP pack. The live Harness test passed Vision. Full compaction replaced the synthetic archive with a summary and the follow-up recovered **3/3 exact values**. [Download the Windows release](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.7.2-peer.1) · [Tests and build instructions](benchmarks/experiments/20261209t132717z-qwen4-basalt-072-peer-500k/report.md)
 
 We launched Qwen4 on Windows with patched Basalt 0.7.1, an RTX 5060 Ti and an RTX 3060. The 500,000-token Peer profile uses int8 KV and strict MTP. A direct API trial processed 490,015 input tokens and passed separate Vision and tool checks. Harness then completed a live turn after compaction. [Qwen4 results and scope](docs/qwen4-peer-500k.md) · [490K and Vision evidence](benchmarks/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Live Harness evidence](benchmarks/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md) · [Basalt 0.7.1 candidate retest](benchmarks/experiments/20261208t043451z-qwen4-peer-071-candidate-490k-vision/report.md) · [Vision fix and final acceptance](benchmarks/experiments/20261208t045244z-qwen4-peer-071-candidate-490k-vision/report.md)

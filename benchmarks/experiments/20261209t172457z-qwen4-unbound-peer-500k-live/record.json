@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "20261209t172457z-qwen4-unbound-peer-500k-live",
+  "task": "Qwen4 Unbound v1.1 · Basalt 0.7.2 Peer 500K in an existing Harness session",
+  "status": "passed",
+  "started_at": "2026-12-09T17:24:57Z",
+  "finished_at": "2026-12-09T17:28:57Z",
+  "runtime": {
+    "basalt_upstream_revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "gpu_source_revision": "07b2bb0850eecbf9b3043d28d8597a443a01ee7c",
+    "server_source_revision": "07b2bb0850eecbf9b3043d28d8597a443a01ee7c",
+    "gpu_binary_sha256": "60419f188d7f3e507a3014148a1b8006cc4cf0524c602e51c40c22a28438adf7",
+    "patches": [
+      "patches/qwen4-peer-072/0001-sm86-mmq-parity.patch",
+      "patches/qwen4-peer-072/0002-qwen4-sm86-peer-admission.patch",
+      "patches/qwen4-peer-072/0003-mapped-decode-staging.patch",
+      "patches/qwen4-peer-072/0004-copy-active-peer-plan-ranges.patch"
+    ],
+    "model": {
+      "repository": "nokeepai/Qwen4-35B-A3B-Unbound-Basalt",
+      "revision": "13105dfd922d4d464ba9c4e8140e3a3de2d8453e",
+      "quantization": "NVFP4",
+      "weights_sha256": "388d39cc116ded5efc377b336d66e9fffb79885adf96fcbeacd2fe15347306fa"
+    },
+    "inference": {
+      "context_tokens": 500000,
+      "kv_cache": "int8",
+      "dspark_spec": null,
+      "vision": "dynamic",
+      "slots": 1,
+      "reasoning_effort": null,
+      "output_budget_policy": "Remaining-room auto in working Basalt profile",
+      "mtp_spec": 8,
+      "suffix_draft": 0,
+      "expert_cache_main": 4600,
+      "gpu_mode": "peer",
+      "peer_exclusive": true,
+      "resident_experts": true
+    },
+    "expert_placement": {
+      "primary": null,
+      "peer": null,
+      "cpu": null,
+      "basis": "At startup 7.6 GiB of experts on RTX 5060 Ti, 9.3 GiB on RTX 3060, and 0.0 GiB in system RAM (rounded)."
+    }
+  },
+  "metrics": {
+    "elapsed_s": 240,
+    "api_requests": 8,
+    "agent_steps_started": 8,
+    "agent_steps_completed": null,
+    "tool_calls": 8,
+    "prefill_tokens_per_s": 8013.1,
+    "decode_tokens_per_s": 117.1,
+    "ttft_s": 29.2,
+    "prompt_tokens_total": 1965840,
+    "output_tokens_total": 21210,
+    "cached_tokens_total": 1725645,
+    "peak_prompt_tokens": 253632,
+    "vram_by_gpu": [
+      {
+        "gpu": "NVIDIA GeForce RTX 5060 Ti",
+        "peak_live_task_bytes": 15556673536
+      },
+      {
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "peak_live_task_bytes": 12353273856
+      }
+    ],
+    "process_ram_peak_mib": null,
+    "system_ram_peak_sampled_mib": null,
+    "sampling": {
+      "first": "2026-12-09T17:25:58Z",
+      "nominal_interval_s": 1.7,
+      "coverage": "Starts during decode of the first request, after cold prefill; covers the second turn."
+    }
+  },
+  "prompt": null,
+  "artifact": null,
+  "checks": [
+    {
+      "name": "Two Harness turns completed",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "1b09e70bbae6deb65c1821f6e73b11225fe861cc212e25cac8da5e3065b14bf2"
+      }
+    },
+    {
+      "name": "Eight OpenAI requests returned HTTP 200",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "1b09e70bbae6deb65c1821f6e73b11225fe861cc212e25cac8da5e3065b14bf2"
+      }
+    },
+    {
+      "name": "Both GPUs aligned with the Peer configuration",
+      "status": "pass",
+      "evidence": {
+        "path": "measurements.json",
+        "sha256": "1b09e70bbae6deb65c1821f6e73b11225fe861cc212e25cac8da5e3065b14bf2"
+      }
+    }
+  ],
+  "errors": [],
+  "unfinished": [
+    "Matched-prompt stock comparison and Unbound Vision/summary compaction tests."
+  ],
+  "visual_limitations": [
+    "The monitored turns used text only."
+  ],
+  "notes": [
+    "Private task prompts and raw operational traces are omitted.",
+    "GPU sampling started after cold prefill."
+  ],
+  "outcome_summary": "8/8 HTTP 200 after the switch; 117.1 tok/s weighted decode.",
+  "supporting_files": [
+    {
+      "path": "report.md",
+      "sha256": "99afd7bbea1d443858d3b1ddfe8a93d099a8711b80bb8fd70f3a7b1d192b3154"
+    }
+  ]
+}

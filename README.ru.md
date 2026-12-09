@@ -6,6 +6,8 @@
 
 ## Qwen4-35B-A3B NVFP4 на двух видеокартах
 
+На той же Windows-сборке проверил **Qwen4 Unbound v1.1** на штатном порту. Два хода Harness завершились, все восемь запросов получили HTTP 200. [Замеры Unbound](benchmarks/experiments/20261209t172457z-qwen4-unbound-peer-500k-live/report.md)
+
 В релизе от 9 декабря работает Basalt **0.7.2 Peer** на RTX 5060 Ti и RTX 3060 с окном 500 000 токенов и обновлённым MTP. Harness обработал изображение. После полной свёртки Qwen восстановил **3 из 3 контрольных значений посимвольно**. [Скачать сборку для Windows](https://github.com/OlegVAkulov/basalt-mixed-gpu-inference/releases/tag/v0.7.2-peer.1) · [Замеры и воспроизведение](benchmarks/experiments/20261209t132717z-qwen4-basalt-072-peer-500k/report.md)
 
 Запустили Qwen4 на Windows с Basalt 0.7.1, RTX 5060 Ti и RTX 3060. Профиль Peer использует окно 500 000 токенов, int8 KV и строгий MTP. Прямой API-прогон обработал 490 015 входных токенов. Отдельные запросы проверили Vision и вызов инструмента. В живой сессии Harness после свёртки завершил тот же ход. [Сводка по Qwen4](docs/qwen4-peer-500k.md) · [Отчёт по 490K и Vision](benchmarks/experiments/20261207t075524z-qwen4-peer-exclusive-500000/report.md) · [Отчёт о свёртке](benchmarks/experiments/20261207t100602z-qwen4-peer-500000-live-harness-compaction/report.md) · [Повторная приёмка кандидата Basalt 0.7.1](benchmarks/experiments/20261208t043451z-qwen4-peer-071-candidate-490k-vision/report.md) · [Исправление Vision и итоговая приёмка](benchmarks/experiments/20261208t045244z-qwen4-peer-071-candidate-490k-vision/report.md)

@@ -1,0 +1,170 @@
+{
+  "purpose": "Verify the replaced weights on the usual local endpoint with an existing Harness session",
+  "endpoint": "http://127.0.0.1:18131/v1",
+  "compatibility_alias": "qwen4-35b-a3b-nvfp4-win-500000-peer",
+  "turns": [
+    {
+      "ordinal": 1,
+      "started_at": "2026-12-09T17:24:57Z",
+      "finished_at": "2026-12-09T17:26:55Z",
+      "reason": "completed",
+      "requests": 3,
+      "decode_tokens_per_s": 110.89,
+      "tool_calls": 2
+    },
+    {
+      "ordinal": 2,
+      "started_at": "2026-12-09T17:27:15Z",
+      "finished_at": "2026-12-09T17:28:57Z",
+      "reason": "completed",
+      "requests": 5,
+      "decode_tokens_per_s": 122.65,
+      "tool_calls": 6
+    }
+  ],
+  "http_status_counts": {
+    "200": 8,
+    "503": 0
+  },
+  "requests": [
+    {
+      "id": "r_0001",
+      "prompt_tokens": 232794,
+      "reused": 0,
+      "output_tokens": 8535,
+      "decode_tok_s": 113.1,
+      "prompt_ms": 29051.6,
+      "pcie_share": 0.611,
+      "drafts_accepted": 5901,
+      "drafts_offered": 8205,
+      "ttft_s": 29.2
+    },
+    {
+      "id": "r_0002",
+      "prompt_tokens": 241373,
+      "reused": 241328,
+      "output_tokens": 187,
+      "decode_tok_s": 108.8,
+      "prompt_ms": 264.0,
+      "pcie_share": 0.653,
+      "drafts_accepted": 138,
+      "drafts_offered": 191,
+      "ttft_s": 0.36
+    },
+    {
+      "id": "r_0003",
+      "prompt_tokens": 241630,
+      "reused": 241559,
+      "output_tokens": 760,
+      "decode_tok_s": 91.2,
+      "prompt_ms": 256.7,
+      "pcie_share": 0.504,
+      "drafts_accepted": 408,
+      "drafts_offered": 704,
+      "ttft_s": 0.34
+    },
+    {
+      "id": "r_0004",
+      "prompt_tokens": 242406,
+      "reused": 241626,
+      "output_tokens": 6179,
+      "decode_tok_s": 116.3,
+      "prompt_ms": 1070.4,
+      "pcie_share": 0.574,
+      "drafts_accepted": 4358,
+      "drafts_offered": 5950,
+      "ttft_s": 1.17
+    },
+    {
+      "id": "r_0005",
+      "prompt_tokens": 248731,
+      "reused": 242402,
+      "output_tokens": 3250,
+      "decode_tok_s": 150.3,
+      "prompt_ms": 1440.4,
+      "pcie_share": 0.644,
+      "drafts_accepted": 2675,
+      "drafts_offered": 3159,
+      "ttft_s": 1.52
+    },
+    {
+      "id": "r_0006",
+      "prompt_tokens": 252059,
+      "reused": 251980,
+      "output_tokens": 1131,
+      "decode_tok_s": 107.6,
+      "prompt_ms": 192.4,
+      "pcie_share": 0.513,
+      "drafts_accepted": 720,
+      "drafts_offered": 1052,
+      "ttft_s": 0.28
+    },
+    {
+      "id": "r_0007",
+      "prompt_tokens": 253215,
+      "reused": 253189,
+      "output_tokens": 347,
+      "decode_tok_s": 121.0,
+      "prompt_ms": 147.0,
+      "pcie_share": 0.52,
+      "drafts_accepted": 246,
+      "drafts_offered": 332,
+      "ttft_s": 0.23
+    },
+    {
+      "id": "r_0008",
+      "prompt_tokens": 253632,
+      "reused": 253561,
+      "output_tokens": 821,
+      "decode_tok_s": 109.8,
+      "prompt_ms": 188.9,
+      "pcie_share": 0.489,
+      "drafts_accepted": 526,
+      "drafts_offered": 791,
+      "ttft_s": 0.28
+    }
+  ],
+  "sampled_gpu_memory": {
+    "NVIDIA GeForce RTX 5060 Ti": {
+      "peak_mib": 14836,
+      "total_mib": 16311,
+      "samples": 91
+    },
+    "NVIDIA GeForce RTX 3060": {
+      "peak_mib": 11781,
+      "total_mib": 12288,
+      "samples": 91
+    }
+  },
+  "gpu_sampling_scope": {
+    "first": "2026-12-09T17:25:58Z",
+    "nominal_interval_s": 1.7,
+    "coverage": "Starts during decode of the first request, after cold prefill; covers the second turn."
+  },
+  "decode_tokens_per_s": 117.1,
+  "previous_stock_turn": {
+    "started_at": "2026-12-09T16:47:03Z",
+    "finished_at": "2026-12-09T16:52:17Z",
+    "requests": 11,
+    "decode_tokens_per_s": 115.55,
+    "input_token_range": [
+      206452,
+      231736
+    ],
+    "individual_rates": [
+      104.3,
+      112.1,
+      116.6,
+      131.7,
+      122.2,
+      141.1,
+      127.8,
+      110.6,
+      100.7,
+      115.4,
+      100.6
+    ],
+    "same_chat": true,
+    "matched_prompts": false
+  }
+}
